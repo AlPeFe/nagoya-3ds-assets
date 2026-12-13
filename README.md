@@ -25,7 +25,17 @@ Ubicada en `assets/scene_nagoya_street/`:
 - `mod_nagoya_street_props_3ds.glb` — Parada `市バス 栄`, marquesina con cristal ahumado, espejo convexo de esquina (*kābu mirā*), expendedoras, buzón postal (`〒`), semáforo, postes de hormigón con transformadores y cables con catenaria, árboles de follaje oliva natural.
 - `atlas_nagoya_serious_512.png` — Atlas único `512×512` con desgaste por lluvia, grano de asfalto, rodadas y ventanas oscuras con persianas.
 
-### 3. Documentación y Pipeline
+### 3. Escena jugable en Godot 4 (GL Compatibility / 3DS)
+- `project.godot` — Proyecto **Godot 4.3+** configurado con el renderizador `gl_compatibility` (cercano al pipeline de gama baja/portátil) y relación de aspecto 5:3 de Nintendo 3DS (`800×480` por defecto).
+- `godot/nagoya_street.tscn` + `godot/orbit_camera.gd` — Escena interactiva que carga `scene_nagoya_serious_3ds.glb` con sol dinámico, farolas urbanas, niebla atmosférica y HUD ligero.
+  - **Abrir:** importa `project.godot` en Godot 4.3+ (por ejemplo desde **Godots**) y pulsa **F5**.
+  - **Controles:**
+    - `Arrastrar clic izquierdo`: orbitar la cámara alrededor de la calle y el bus.
+    - `Rueda del ratón`: acercar / alejar zoom.
+    - `1` / `2` / `3`: cambiar iluminación entre **Tarde**, **Anochecer** y **Noche**.
+    - `R`: alternar entre resolución nativa de 3DS (`400×240`) y `2x` (`800×480`).
+
+### 4. Documentación y Pipeline
 - **[Guía de Estilo y Hardware 3DS (PICA200)](docs/3DS_STYLE_GUIDE.md)** — Reglas de dirección artística, presupuestos de polígonos/VRAM, estrategia de *lightmapping* y flujo de adaptación de modelos.
 - `scripts/` — Scripts reproducibles en Python/Blender (`paint_nagoya_serious_atlas.py`, `build_nagoya_serious_3ds.py`, `adapt_bus_3ds.py`).
 

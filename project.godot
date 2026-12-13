@@ -1,0 +1,23 @@
+; Engine configuration file.
+; Open directly in Godot 4.3+ (via Godots) and press F5 to run the Nagoya 3DS scene.
+
+config_version=5
+
+[application]
+
+config/name="Nagoya 3DS Street Scene"
+run/main_scene="res://godot/nagoya_street.tscn"
+config/features=PackedStringArray("4.3", "GL Compatibility")
+
+[display]
+
+window/size/viewport_width=800
+window/size/viewport_height=480
+window/stretch/mode="viewport"
+window/stretch/aspect="keep"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/canvas_textures/default_texture_filter=1

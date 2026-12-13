@@ -1,0 +1,87 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/scene_nagoya_street/scene_nagoya_serious_3ds.glb" id="1_scene"]
+[ext_resource type="Script" path="res://godot/orbit_camera.gd" id="2_cam"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
+sky_top_color = Color(0.22, 0.34, 0.56, 1)
+sky_horizon_color = Color(0.8, 0.56, 0.4, 1)
+ground_bottom_color = Color(0.2, 0.21, 0.24, 1)
+ground_horizon_color = Color(0.45, 0.42, 0.42, 1)
+
+[sub_resource type="Sky" id="Sky_1"]
+sky_material = SubResource("ProceduralSkyMaterial_1")
+
+[sub_resource type="Environment" id="Environment_1"]
+background_mode = 2
+sky = SubResource("Sky_1")
+ambient_light_source = 3
+ambient_light_energy = 0.55
+tonemap_mode = 2
+fog_enabled = true
+fog_light_color = Color(0.72, 0.56, 0.46, 1)
+fog_density = 0.012
+
+[node name="NagoyaStreet" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_1")
+
+[node name="SunNagoya" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.819152, -0.304044, 0.486475, 0, 0.848048, 0.529919, -0.573576, -0.434085, 0.69468, 0, 12, 0)
+light_color = Color(1, 0.84, 0.68, 1)
+light_energy = 1.65
+shadow_enabled = true
+shadow_bias = 0.04
+
+[node name="StreetLampL" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.2, 4.65, 0.62)
+light_color = Color(1, 0.82, 0.54, 1)
+light_energy = 0.6
+omni_range = 10.0
+omni_attenuation = 1.4
+
+[node name="StreetLampR" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.2, 4.65, 0.62)
+light_color = Color(1, 0.82, 0.54, 1)
+light_energy = 0.6
+omni_range = 10.0
+omni_attenuation = 1.4
+
+[node name="CafeLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 1.8, -2.8)
+light_color = Color(1, 0.85, 0.6, 1)
+light_energy = 0.8
+omni_range = 7.5
+omni_attenuation = 1.5
+
+[node name="NagoyaScene" parent="." instance=ExtResource("1_scene")]
+
+[node name="CameraRig" type="Node3D" parent="."]
+script = ExtResource("2_cam")
+
+[node name="Camera3D" type="Camera3D" parent="CameraRig"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.5, 5.6, 12.2)
+current = true
+fov = 48.0
+near = 0.2
+far = 160.0
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="Margin" type="MarginContainer" parent="HUD"]
+offset_right = 780.0
+offset_bottom = 36.0
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 8
+
+[node name="StatusLabel" type="Label" parent="HUD/Margin"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.94, 0.95, 0.97, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.85)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
+theme_override_font_sizes/font_size = 13
+text = "Nagoya 3DS  |  Tarde  |  800x480 (2x)  |  [1/2/3] Luz  [R] Res 3DS  [Arrastra] Orbitar"
