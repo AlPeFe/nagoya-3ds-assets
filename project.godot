@@ -16,6 +16,10 @@ window/size/viewport_height=480
 window/stretch/mode="viewport"
 window/stretch/aspect="keep"
 
+[filesystem]
+
+import/blender/enabled=false
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"
