@@ -2,6 +2,10 @@
 
 Assets 3D, texturas optimizadas y pipeline en **Blender 5.3** diseñados para un proyecto de estilo **Nintendo 3DS (GPU PICA200)** con dirección artística **seria y realista-estilizada** (inspirada en *Shin Megami Tensei IV*, *Tetsudou Nippon! Rosen Tabi*, *A-Train 3D* y *Shenmue*), pensados para ejecutarse en hardware real sin sobrecarga de geometría ni shaders pesados.
 
+![Calle Japonesa estilo Pokémon 3DS — Vista 3/4 Día](renders/render_pokemon_jp_day.png)
+![Calle Japonesa estilo Pokémon 3DS — Atardecer a pie de calle](renders/render_pokemon_jp_sunset.png)
+![Vista Nativa Nintendo 3DS 400x240](renders/render_pokemon_jp_3ds_400x240.png)
+
 ![Tarde en Nagoya — Render Cycles](renders/render_nagoya_afternoon.png)
 ![Anochecer en Nagoya — Farolas y LEDs del Bus](renders/render_nagoya_dusk.png)
 
@@ -25,15 +29,20 @@ Ubicada en `assets/scene_nagoya_street/`:
 - `mod_nagoya_street_props_3ds.glb` — Parada `市バス 栄`, marquesina con cristal ahumado, espejo convexo de esquina (*kābu mirā*), expendedoras, buzón postal (`〒`), semáforo, postes de hormigón con transformadores y cables con catenaria, árboles de follaje oliva natural.
 - `atlas_nagoya_serious_512.png` — Atlas único `512×512` con desgaste por lluvia, grano de asfalto, rodadas y ventanas oscuras con persianas.
 
-### 3. Escena jugable en Godot 4 (GL Compatibility / 3DS)
-- `project.godot` — Proyecto **Godot 4.3+** configurado con el renderizador `gl_compatibility` (cercano al pipeline de gama baja/portátil) y relación de aspecto 5:3 de Nintendo 3DS (`800×480` por defecto).
-- `godot/nagoya_street.tscn` + `godot/orbit_camera.gd` — Escena interactiva que carga `scene_nagoya_serious_3ds.glb` con sol dinámico, farolas urbanas, niebla atmosférica y HUD ligero.
-  - **Abrir:** importa `project.godot` en Godot 4.3+ (por ejemplo desde **Godots**) y pulsa **F5**.
-  - **Controles:**
-    - `Arrastrar clic izquierdo`: orbitar la cámara alrededor de la calle y el bus.
-    - `Rueda del ratón`: acercar / alejar zoom.
-    - `1` / `2` / `3`: cambiar iluminación entre **Tarde**, **Anochecer** y **Noche**.
-    - `R`: alternar entre resolución nativa de 3DS (`400×240`) y `2x` (`800×480`).
+### 3. Escena Calle Japonesa estilo Pokémon 3DS (`Malie / Hau'oli × Luminalia`)
+Ubicada en `assets/scene_pokemon_jp_3ds/`:
+- `scene_pokemon_jp_3ds.glb` / `scene_pokemon_jp_3ds.blend` — Calle urbana japonesa con **7.378 triángulos en total** (incluyendo el bus municipal de Nagoya `NS-355`), tejados *kawara* verde esmaltado, tienda tradicional *machiya* con *noren* índigo y paneles *shoji*, cafetería urbana *kissa* con toldo rayado y jardineras, farolas japonesas de doble linterna, parada de bus `市バス 栄`, expendedora, buzón rojo (`〒`), árboles low-poly pintados a mano y sombras de contacto AO.
+- `atlas_pokemon_jp_3ds_512.png` + `atlas_pokemon_jp_3ds_emissive.png` + `props_pokemon_jp_3ds_512.png` — Atlas pintados a mano con degradados cálidos y mapa emisivo para ventanas.
+- Scripts reproducibles: `scripts/paint_pokemon_jp_3ds_atlas.py` y `scripts/build_pokemon_jp_3ds_street.py`.
+
+### 4. Escenas jugables en Godot 4 (GL Compatibility / 3DS)
+- `project.godot` — Proyecto **Godot 4.3+ / 4.8** con renderizador `gl_compatibility` y relación de aspecto 5:3 de Nintendo 3DS (`800×480` con conmutador a `400×240`).
+- `godot/pokemon_jp_street.tscn` (escena principal) + `godot/pokemon_jp_camera.gd`:
+  - `Arrastrar clic izquierdo` / `Rueda`: orbitar y zoom.
+  - `1` / `2` / `3`: **Día (Sol/Luna)**, **Atardecer (Luminalia)** y **Noche**.
+  - `C`: alternar entre **Cámara 3/4 de mapa** y **Cámara a pie de calle**.
+  - `R`: alternar entre resolución nativa de 3DS (**`400×240`**) y `2x` (**`800×480`**).
+- `godot/nagoya_street.tscn` + `godot/orbit_camera.gd` — Escena urbana seria alternativa.
 
 ### 4. Documentación y Pipeline
 - **[Guía de Estilo y Hardware 3DS (PICA200)](docs/3DS_STYLE_GUIDE.md)** — Reglas de dirección artística, presupuestos de polígonos/VRAM, estrategia de *lightmapping* y flujo de adaptación de modelos.
