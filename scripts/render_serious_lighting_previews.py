@@ -39,6 +39,32 @@ for path, loc, rz in [
                 o.rotation_euler = (0, 0, rz)
 sc.frame_set(1)
 
+# Make imported SM3DS_InkOutline materials backface-culled & shadow-free in Cycles!
+for m in bpy.data.materials:
+    if "InkOutline" in m.name and m.use_nodes:
+        nt = m.node_tree
+        nt.nodes.clear()
+        out = nt.nodes.new("ShaderNodeOutputMaterial")
+        geom = nt.nodes.new("ShaderNodeNewGeometry")
+        lp = nt.nodes.new("ShaderNodeLightPath")
+        sub = nt.nodes.new("ShaderNodeMath")
+        sub.operation = "SUBTRACT"
+        sub.inputs[0].default_value = 1.0
+        nt.links.new(geom.outputs["Backfacing"], sub.inputs[1])
+        mul = nt.nodes.new("ShaderNodeMath")
+        mul.operation = "MULTIPLY"
+        nt.links.new(sub.outputs["Value"], mul.inputs[0])
+        nt.links.new(lp.outputs["Is Camera Ray"], mul.inputs[1])
+        trans = nt.nodes.new("ShaderNodeBsdfTransparent")
+        ink = nt.nodes.new("ShaderNodeEmission")
+        ink.inputs["Color"].default_value = (0.04, 0.032, 0.052, 1.0)
+        ink.inputs["Strength"].default_value = 1.0
+        mix = nt.nodes.new("ShaderNodeMixShader")
+        nt.links.new(mul.outputs["Value"], mix.inputs["Fac"])
+        nt.links.new(trans.outputs["BSDF"], mix.inputs[1])
+        nt.links.new(ink.outputs["Emission"], mix.inputs[2])
+        nt.links.new(mix.outputs["Shader"], out.inputs["Surface"])
+
 # Subtle desaturation & atmospheric realism on world sky
 w = bpy.data.worlds.new("SeriousSky")
 sc.world = w
@@ -158,6 +184,18 @@ set_mat_emissions(0.32, 0.40, 0.45, 0.65, 0.90, 0.82)
 sc.view_settings.exposure = -0.15
 sc.render.filepath = os.path.join(RENDER_DIR, "render_main_street_serious_afternoon.png")
 bpy.ops.render.render(write_still=True)
+
+# --- RENDER 1B: Close-up Bus Stop Shot showing all 3 new Pokemon 3DS characters next to Nagoya Bus! ---
+co.location = Vector((-7.6, -0.4, 2.25))
+co.rotation_euler = (Vector((-4.2, 4.1, 1.25)) - co.location).to_track_quat("-Z", "Y").to_euler()
+cd.lens = 42.0
+sc.render.filepath = os.path.join(RENDER_DIR, "render_bus_driver_street.png")
+bpy.ops.render.render(write_still=True)
+
+# Restore dramatic 3/4 avenue camera for Night render
+co.location = Vector((-16.2, -13.5, 9.6))
+co.rotation_euler = (Vector((3.2, 4.4, 2.2)) - co.location).to_track_quat("-Z", "Y").to_euler()
+cd.lens = 32.0
 
 # --- RENDER 2: Moody Urban Night (Sodium streetlamps, glowing shops & sweeping bus headlights!) ---
 rmp.color_ramp.elements[0].position, rmp.color_ramp.elements[0].color = 0.0, (0.05, 0.07, 0.14, 1.0)

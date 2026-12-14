@@ -53,24 +53,18 @@ Ubicada en `assets/characters_base/` (todos con topología simétrica limpia en 
 ![Arquetipos Base 3DS — Vista Frontal](renders/render_archetypes_front.png)
 ![Prueba de Escala en Sakae-machi Main Street](renders/render_archetypes_street_scale.png)
 
-### 5. Personajes Vestidos Estilo Pokémon 3DS (Esperando el Bus)
-Construidos directamente sobre los arquetipos `base_adult_male.glb` y `base_child_male.glb` en `assets/characters_bus_wait/`, con rostros anime pintados a mano, ropa 3D con transferencia automática de pesos del esqueleto, pose esperando el bus, animación `Idle_Wait` en bucle e integrados ya en la parada `市バス 栄` de Godot:
-- `char_kid_bus_wait.glb` / `.blend` — Niño entrenador con gorra roja y blanca, pelo con flequillo 3D, camiseta a rayas azul/blanco, chaleco ámbar, pantalón corto azul marino, mochila roja/crema y zapatillas deportivas.
-- `char_adult_bus_wait.glb` / `.blend` — Adulto urbano con pelo azul marino a capas, chaqueta casual verde oliva sobre camisa crema con corbata, pantalones chinos oscuros con cinturón, bandolera de cuero cruzada y zapatos urbanos.
-- Scripts reproducibles: `scripts/paint_pokemon_char_textures.py` y `scripts/build_bus_waiting_characters.py`.
+### 5. Personajes Estilo Pokémon Sol y Luna 3DS (Cel-Shading + Contorno de Tinta)
+Reconstruidos con proporciones **4.4–5.1 cabezas**, rostros anime esculpidos con ojos verticales expresivos, mechones gráficos de pelo, ropa unificada con costuras pintadas en tinta (`1024×1024`), contorno oscuro (*inverted-hull outline*) y cel-shading nativo (`DIFFUSE_TOON`) en Godot 4:
+- `assets/characters_bus_wait/char_kid_bus_wait.glb` / `.blend` — Estudiante japonés estilo Elio 3DS (gorra urbana con emblema, camiseta a rayas azul/blanco, mochila escolar, bermudas cargo con puños rojos, piernas limpias sin bolas de unión y zapatillas).
+- `assets/characters_bus_wait/char_adult_bus_wait.glb` / `.blend` — Adulto urbano joven (flequillo asimétrico, chaqueta abierta verde pizarra con bolsillos en tinta, corbata, cinturón de cuero con hebilla dorada, bandolera y botas).
+- `assets/npc_bus_driver/npc_bus_driver_base_01.glb` y `npc_bus_driver_salute.glb` — Guía de autobús (`TOKYO BUS バス案内 × Pokémon 3DS`), uniforme azul marino con bolsillos ribeteados en verde jade, botones dorados, gorra de plato con emblema dorado centrado, guantes blancos saludando a la visera y portapapeles de horarios.
+- Scripts reproducibles: `scripts/sm3ds_char_lib.py`, `scripts/paint_sm3ds_textures.py` y `scripts/build_sm3ds_characters.py`.
 
-![Personajes Pokémon 3DS — Estudio](renders/render_bus_chars_studio.png)
-![Adulto y Niño esperando el Bus de Nagoya en Sakae-machi](renders/render_bus_chars_waiting.png)
-
-### 6. NPC Guía / Conductor de Bus (`NPC_BUS_DRIVER_BASE_01` — Tokyo Bus Annai × Pokémon 3DS)
-Ubicado en `assets/npc_bus_driver/`, modelado pieza a pieza en **Blender 5.3** con paleta exacta (`#1E293B` Navy, `#15803D` Jade Green, `#93C5FD` Sky Blue, `#EAB308` Gold, guantes blancos y bandolera de cuero marrón), cabeza anime esculpida con barbilla y orejas 3D, gorra de plato con emblema dorado del bus, brazalete `TOKYO BUS バス案内`, acreditación en el pecho, esqueleto humanoide `Armature` completo e integrado en la parada de Godot:
-- `npc_bus_driver_base_01.glb` / `.blend` — Modelo base riggeado en pose A (Frente / Perfil / Espalda).
-- `npc_bus_driver_salute.glb` / `.blend` — Variante saludando a la visera con portapapeles verde jade y animación `Idle_Salute` en bucle.
-- Scripts reproducibles: `scripts/paint_bus_driver_textures.py` y `scripts/build_npc_bus_driver.py`.
-
-![NPC_BUS_DRIVER_BASE_01 — Turnaround 4 vistas](renders/render_bus_driver_turnaround.png)
-![NPC_BUS_DRIVER_BASE_01 — Detalle cabeza y uniforme](renders/render_bus_driver_closeup.png)
-![NPC_BUS_DRIVER_BASE_01 en Sakae-machi](renders/render_bus_driver_street.png)
+![Personajes Pokémon Sol y Luna 3DS — Lineup completo](renders/render_sm3ds_chars_lineup.png)
+![Personajes Pokémon Sol y Luna 3DS — Primeros planos](renders/render_sm3ds_chars_closeups.png)
+![NPC Guía de Bus — Turnaround 4 vistas](renders/render_bus_driver_turnaround.png)
+![NPC Guía de Bus — Retrato 3/4](renders/render_bus_driver_closeup.png)
+![Los 3 personajes en la parada de Sakae-machi](renders/render_bus_driver_street.png)
 
 ### 7. Escenas jugables en Godot 4 (GL Compatibility / 3DS)
 - `project.godot` — Proyecto **Godot 4.3+ / 4.8** con renderizador `gl_compatibility`, sombras direccionales `4096×4096` suaves y relación de aspecto 5:3 de Nintendo 3DS (`800×480` con conmutador a `400×240`).

@@ -82,6 +82,7 @@ func _start_character_idles() -> void:
 	for cname in ["WaitingAdult", "WaitingKid", "BusGuideNPC"]:
 		var ch := get_node_or_null("../" + cname)
 		if ch != null:
+			_apply_character_cel_shading(ch)
 			var ap := ch.find_child("AnimationPlayer", true, false) as AnimationPlayer
 			if ap != null:
 				var anims := ap.get_animation_list()
@@ -90,6 +91,25 @@ func _start_character_idles() -> void:
 					if anim != null:
 						anim.loop_mode = Animation.LOOP_LINEAR
 					ap.play(anims[0])
+
+func _apply_character_cel_shading(node: Node) -> void:
+	if node is MeshInstance3D:
+		var mi := node as MeshInstance3D
+		if mi.mesh:
+			for i in range(mi.mesh.get_surface_count()):
+				var mat := mi.get_active_material(i)
+				if mat is StandardMaterial3D:
+					var smat := mat as StandardMaterial3D
+					if smat.resource_name.contains("InkOutline"):
+						smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+						smat.cull_mode = BaseMaterial3D.CULL_BACK
+						smat.no_depth_test = false
+					else:
+						smat.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+						smat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+						smat.roughness = 0.92
+	for child in node.get_children():
+		_apply_character_cel_shading(child)
 
 func _collect_scene_refs(node: Node) -> void:
 	if node is Node3D and node.name.begins_with("NagoyaBus") and not node.name.ends_with("AO"):
