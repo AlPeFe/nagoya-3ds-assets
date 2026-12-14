@@ -6,7 +6,7 @@ config_version=5
 [application]
 
 config/name="Nagoya 3DS Street Scene"
-run/main_scene="res://godot/pokemon_jp_street.tscn"
+run/main_scene="res://godot/pokemon_main_street.tscn"
 config/features=PackedStringArray("4.3", "GL Compatibility")
 
 [display]
