@@ -39,7 +39,19 @@ Ubicada en `assets/scene_pokemon_jp_3ds/`:
 - `atlas_pokemon_jp_3ds_512.png` + `atlas_pokemon_jp_3ds_emissive.png` + `props_pokemon_jp_3ds_512.png` — Atlas pintados a mano con degradados cálidos y mapa emisivo para ventanas.
 - Scripts reproducibles: `scripts/paint_pokemon_jp_3ds_atlas.py` y `scripts/build_pokemon_jp_3ds_street.py`.
 
-### 4. Escenas jugables en Godot 4 (GL Compatibility / 3DS)
+### 4. Librería de Arquetipos Base de Personajes ("Monigotes" Canvas)
+Ubicada en `assets/characters_base/` (todos con topología simétrica limpia en quads, UVs desplegadas, **2.432 triángulos** y esqueleto humanoide `Armature` listo para animar en Blender y Godot 4):
+- `base_child_male.glb` (`1.13 m`) y `base_child_female.glb` (`1.09 m`) — Arquetipos **Niño / Niña**.
+- `base_teen_male.glb` (`1.55 m`) y `base_teen_female.glb` (`1.49 m`) — Arquetipos **Adolescente M / F** (escala protagonista Pokémon Sol y Luna).
+- `base_adult_male.glb` (`1.80 m`) y `base_adult_female.glb` (`1.69 m`) — Arquetipos **Adulto / Adulta**.
+- `pokemon_3ds_base_archetypes.blend` — Librería maestra editable en Blender 5.3 (incluye los 6 modelos riggeados + colección `Editable_Cages` con modificadores `Mirror` + `Subsurf` no destructivos).
+- `base_archetypes_lineup.glb` — Los 6 arquetipos en fila para referencia de escala.
+- Script reproducible: `scripts/build_character_archetypes_3ds.py`.
+
+![Arquetipos Base 3DS — Vista Frontal](renders/render_archetypes_front.png)
+![Prueba de Escala en Sakae-machi Main Street](renders/render_archetypes_street_scale.png)
+
+### 5. Escenas jugables en Godot 4 (GL Compatibility / 3DS)
 - `project.godot` — Proyecto **Godot 4.3+ / 4.8** con renderizador `gl_compatibility` y relación de aspecto 5:3 de Nintendo 3DS (`800×480` con conmutador a `400×240`).
 - `godot/pokemon_jp_street.tscn` (escena principal) + `godot/pokemon_jp_camera.gd`:
   - `Arrastrar clic izquierdo` / `Rueda`: orbitar y zoom.
