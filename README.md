@@ -51,7 +51,16 @@ Ubicada en `assets/characters_base/` (todos con topología simétrica limpia en 
 ![Arquetipos Base 3DS — Vista Frontal](renders/render_archetypes_front.png)
 ![Prueba de Escala en Sakae-machi Main Street](renders/render_archetypes_street_scale.png)
 
-### 5. Escenas jugables en Godot 4 (GL Compatibility / 3DS)
+### 5. Personajes Vestidos Estilo Pokémon 3DS (Esperando el Bus)
+Construidos directamente sobre los arquetipos `base_adult_male.glb` y `base_child_male.glb` en `assets/characters_bus_wait/`, con rostros anime pintados a mano, ropa 3D con transferencia automática de pesos del esqueleto, pose esperando el bus, animación `Idle_Wait` en bucle e integrados ya en la parada `市バス 栄` de Godot:
+- `char_kid_bus_wait.glb` / `.blend` — Niño entrenador con gorra roja y blanca, pelo con flequillo 3D, camiseta a rayas azul/blanco, chaleco ámbar, pantalón corto azul marino, mochila roja/crema y zapatillas deportivas.
+- `char_adult_bus_wait.glb` / `.blend` — Adulto urbano con pelo azul marino a capas, chaqueta casual verde oliva sobre camisa crema con corbata, pantalones chinos oscuros con cinturón, bandolera de cuero cruzada y zapatos urbanos.
+- Scripts reproducibles: `scripts/paint_pokemon_char_textures.py` y `scripts/build_bus_waiting_characters.py`.
+
+![Personajes Pokémon 3DS — Estudio](renders/render_bus_chars_studio.png)
+![Adulto y Niño esperando el Bus de Nagoya en Sakae-machi](renders/render_bus_chars_waiting.png)
+
+### 6. Escenas jugables en Godot 4 (GL Compatibility / 3DS)
 - `project.godot` — Proyecto **Godot 4.3+ / 4.8** con renderizador `gl_compatibility` y relación de aspecto 5:3 de Nintendo 3DS (`800×480` con conmutador a `400×240`).
 - `godot/pokemon_jp_street.tscn` (escena principal) + `godot/pokemon_jp_camera.gd`:
   - `Arrastrar clic izquierdo` / `Rueda`: orbitar y zoom.

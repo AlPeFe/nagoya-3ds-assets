@@ -47,9 +47,23 @@ func _ready() -> void:
 		if child is OmniLight3D:
 			_lamps.append(child)
 	_collect_scene_refs(scene_root)
+	_start_character_idles()
 	_apply_resolution_mode(0)
 	_apply_camera_preset(0)
 	_apply_lighting(0)
+
+func _start_character_idles() -> void:
+	for cname in ["WaitingAdult", "WaitingKid"]:
+		var ch := get_node_or_null("../" + cname)
+		if ch != null:
+			var ap := ch.find_child("AnimationPlayer", true, false) as AnimationPlayer
+			if ap != null:
+				var anims := ap.get_animation_list()
+				if anims.size() > 0:
+					var anim := ap.get_animation(anims[0])
+					if anim != null:
+						anim.loop_mode = Animation.LOOP_LINEAR
+					ap.play(anims[0])
 
 func _collect_scene_refs(node: Node) -> void:
 	if node is Node3D and node.name.begins_with("NagoyaBus") and not node.name.ends_with("AO"):
