@@ -1,9 +1,10 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="PackedScene" path="res://assets/scene_pokemon_main_street/scene_pokemon_main_street.glb" id="1_scene"]
 [ext_resource type="Script" path="res://godot/main_street_controller.gd" id="2_cam"]
 [ext_resource type="PackedScene" path="res://assets/characters_bus_wait/char_adult_bus_wait.glb" id="3_adult"]
 [ext_resource type="PackedScene" path="res://assets/characters_bus_wait/char_kid_bus_wait.glb" id="4_kid"]
+[ext_resource type="PackedScene" path="res://assets/npc_bus_driver/npc_bus_driver_salute.glb" id="5_driver"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
 sky_top_color = Color(0.16, 0.46, 0.86, 1)
@@ -109,10 +110,13 @@ omni_attenuation = 1.35
 [node name="MainStreetScene" parent="." instance=ExtResource("1_scene")]
 
 [node name="WaitingAdult" parent="." instance=ExtResource("3_adult")]
-transform = Transform3D(0.913545, 0, 0.406737, 0, 1, 0, -0.406737, 0, 0.913545, -5.15, 0.18, -4.45)
+transform = Transform3D(0.913545, 0, 0.406737, 0, 1, 0, -0.406737, 0, 0.913545, -5.65, 0.18, -4.55)
 
 [node name="WaitingKid" parent="." instance=ExtResource("4_kid")]
-transform = Transform3D(0.866025, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866025, -4.05, 0.18, -4.3)
+transform = Transform3D(0.866025, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866025, -4.65, 0.18, -4.35)
+
+[node name="BusGuideNPC" parent="." instance=ExtResource("5_driver")]
+transform = Transform3D(0.898794, 0, 0.438371, 0, 1, 0, -0.438371, 0, 0.898794, -3.55, 0.18, -4.35)
 
 [node name="CameraRig" type="Node3D" parent="."]
 script = ExtResource("2_cam")

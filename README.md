@@ -60,7 +60,17 @@ Construidos directamente sobre los arquetipos `base_adult_male.glb` y `base_chil
 ![Personajes Pokémon 3DS — Estudio](renders/render_bus_chars_studio.png)
 ![Adulto y Niño esperando el Bus de Nagoya en Sakae-machi](renders/render_bus_chars_waiting.png)
 
-### 6. Escenas jugables en Godot 4 (GL Compatibility / 3DS)
+### 6. NPC Guía / Conductor de Bus (`NPC_BUS_DRIVER_BASE_01` — Tokyo Bus Annai × Pokémon 3DS)
+Ubicado en `assets/npc_bus_driver/`, modelado pieza a pieza en **Blender 5.3** con paleta exacta (`#1E293B` Navy, `#15803D` Jade Green, `#93C5FD` Sky Blue, `#EAB308` Gold, guantes blancos y bandolera de cuero marrón), cabeza anime esculpida con barbilla y orejas 3D, gorra de plato con emblema dorado del bus, brazalete `TOKYO BUS バス案内`, acreditación en el pecho, esqueleto humanoide `Armature` completo e integrado en la parada de Godot:
+- `npc_bus_driver_base_01.glb` / `.blend` — Modelo base riggeado en pose A (Frente / Perfil / Espalda).
+- `npc_bus_driver_salute.glb` / `.blend` — Variante saludando a la visera con portapapeles verde jade y animación `Idle_Salute` en bucle.
+- Scripts reproducibles: `scripts/paint_bus_driver_textures.py` y `scripts/build_npc_bus_driver.py`.
+
+![NPC_BUS_DRIVER_BASE_01 — Turnaround 4 vistas](renders/render_bus_driver_turnaround.png)
+![NPC_BUS_DRIVER_BASE_01 — Detalle cabeza y uniforme](renders/render_bus_driver_closeup.png)
+![NPC_BUS_DRIVER_BASE_01 en Sakae-machi](renders/render_bus_driver_street.png)
+
+### 7. Escenas jugables en Godot 4 (GL Compatibility / 3DS)
 - `project.godot` — Proyecto **Godot 4.3+ / 4.8** con renderizador `gl_compatibility` y relación de aspecto 5:3 de Nintendo 3DS (`800×480` con conmutador a `400×240`).
 - `godot/pokemon_jp_street.tscn` (escena principal) + `godot/pokemon_jp_camera.gd`:
   - `Arrastrar clic izquierdo` / `Rueda`: orbitar y zoom.

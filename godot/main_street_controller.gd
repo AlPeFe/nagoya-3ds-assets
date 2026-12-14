@@ -53,7 +53,7 @@ func _ready() -> void:
 	_apply_lighting(0)
 
 func _start_character_idles() -> void:
-	for cname in ["WaitingAdult", "WaitingKid"]:
+	for cname in ["WaitingAdult", "WaitingKid", "BusGuideNPC"]:
 		var ch := get_node_or_null("../" + cname)
 		if ch != null:
 			var ap := ch.find_child("AnimationPlayer", true, false) as AnimationPlayer
