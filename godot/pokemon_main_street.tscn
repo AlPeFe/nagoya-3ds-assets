@@ -7,11 +7,14 @@
 [ext_resource type="PackedScene" path="res://assets/npc_bus_driver/npc_bus_driver_salute.glb" id="5_driver"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
-sky_top_color = Color(0.16, 0.46, 0.86, 1)
-sky_horizon_color = Color(0.54, 0.76, 0.92, 1)
-sky_energy_multiplier = 0.72
-ground_bottom_color = Color(0.22, 0.28, 0.34, 1)
-ground_horizon_color = Color(0.46, 0.6, 0.72, 1)
+sky_top_color = Color(0.18, 0.29, 0.46, 1)
+sky_horizon_color = Color(0.68, 0.62, 0.56, 1)
+sky_curve = 0.22
+sky_energy_multiplier = 0.68
+ground_bottom_color = Color(0.14, 0.16, 0.2, 1)
+ground_horizon_color = Color(0.42, 0.42, 0.44, 1)
+sun_angle_max = 14.0
+sun_curve = 0.18
 
 [sub_resource type="Sky" id="Sky_1"]
 sky_material = SubResource("ProceduralSkyMaterial_1")
@@ -20,24 +23,32 @@ sky_material = SubResource("ProceduralSkyMaterial_1")
 background_mode = 2
 sky = SubResource("Sky_1")
 ambient_light_source = 2
-ambient_light_color = Color(0.52, 0.64, 0.82, 1)
-ambient_light_energy = 0.3
+ambient_light_color = Color(0.36, 0.45, 0.6, 1)
+ambient_light_energy = 0.26
 reflected_light_source = 1
 tonemap_mode = 4
-tonemap_exposure = 0.78
+tonemap_exposure = 0.8
+glow_enabled = true
+glow_intensity = 0.22
+glow_strength = 0.72
+glow_bloom = 0.06
+glow_blend_mode = 1
+glow_hdr_threshold = 1.15
 fog_enabled = true
-fog_light_color = Color(0.58, 0.76, 0.9, 1)
-fog_density = 0.0032
+fog_light_color = Color(0.56, 0.56, 0.58, 1)
+fog_light_energy = 0.85
+fog_density = 0.0068
 adjustment_enabled = true
-adjustment_contrast = 1.04
-adjustment_saturation = 1.06
+adjustment_brightness = 0.96
+adjustment_contrast = 1.1
+adjustment_saturation = 0.86
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_HUD"]
 content_margin_left = 14.0
 content_margin_top = 8.0
 content_margin_right = 14.0
 content_margin_bottom = 8.0
-bg_color = Color(0.08, 0.11, 0.16, 0.7)
+bg_color = Color(0.07, 0.09, 0.13, 0.76)
 corner_radius_top_left = 8
 corner_radius_top_right = 8
 corner_radius_bottom_right = 8
@@ -49,63 +60,101 @@ corner_radius_bottom_left = 8
 environment = SubResource("Environment_1")
 
 [node name="SunTown" type="DirectionalLight3D" parent="."]
-transform = Transform3D(0.829038, -0.402196, 0.38867, 0, 0.694658, 0.71934, -0.559193, -0.59636, 0.575899, 0, 18, 0)
-light_color = Color(1, 0.94, 0.84, 1)
-light_energy = 0.82
+transform = Transform3D(0.766044, -0.271654, 0.582563, 0, 0.906308, 0.422618, -0.642788, -0.323744, 0.694272, 0, 20, 0)
+light_color = Color(1, 0.87, 0.72, 1)
+light_energy = 1.05
 shadow_enabled = true
-shadow_opacity = 0.56
-shadow_bias = 0.04
+shadow_opacity = 0.72
+shadow_bias = 0.035
+shadow_normal_bias = 1.2
+shadow_blur = 1.4
+directional_shadow_mode = 2
+directional_shadow_split_1 = 0.08
+directional_shadow_split_2 = 0.22
+directional_shadow_split_3 = 0.5
+directional_shadow_blend_splits = true
+directional_shadow_max_distance = 80.0
 
 [node name="StreetLamps" type="Node3D" parent="."]
 
 [node name="LampNW" type="OmniLight3D" parent="StreetLamps"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.2, 3.15, -4.15)
-light_color = Color(1, 0.84, 0.5, 1)
-light_energy = 0.0
-omni_range = 10.5
-omni_attenuation = 1.35
+light_color = Color(1, 0.76, 0.44, 1)
+light_energy = 0.25
+omni_range = 11.0
+omni_attenuation = 1.5
 
 [node name="LampN1" type="OmniLight3D" parent="StreetLamps"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.6, 3.15, -4.15)
-light_color = Color(1, 0.84, 0.5, 1)
-light_energy = 0.0
-omni_range = 10.5
-omni_attenuation = 1.35
+light_color = Color(1, 0.76, 0.44, 1)
+light_energy = 0.25
+omni_range = 11.0
+omni_attenuation = 1.5
 
 [node name="LampN2" type="OmniLight3D" parent="StreetLamps"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2, 3.15, -4.15)
-light_color = Color(1, 0.84, 0.5, 1)
-light_energy = 0.0
-omni_range = 10.5
-omni_attenuation = 1.35
+light_color = Color(1, 0.76, 0.44, 1)
+light_energy = 0.25
+omni_range = 11.0
+omni_attenuation = 1.5
 
 [node name="LampN3" type="OmniLight3D" parent="StreetLamps"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.4, 3.15, -4.15)
-light_color = Color(1, 0.84, 0.5, 1)
-light_energy = 0.0
-omni_range = 10.5
-omni_attenuation = 1.35
+light_color = Color(1, 0.76, 0.44, 1)
+light_energy = 0.25
+omni_range = 11.0
+omni_attenuation = 1.5
 
 [node name="LampN4" type="OmniLight3D" parent="StreetLamps"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.0, 3.15, -4.15)
-light_color = Color(1, 0.84, 0.5, 1)
-light_energy = 0.0
-omni_range = 10.5
-omni_attenuation = 1.35
+light_color = Color(1, 0.76, 0.44, 1)
+light_energy = 0.25
+omni_range = 11.0
+omni_attenuation = 1.5
 
 [node name="LampS1" type="OmniLight3D" parent="StreetLamps"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4, 3.15, 4.15)
-light_color = Color(1, 0.84, 0.5, 1)
-light_energy = 0.0
-omni_range = 10.5
-omni_attenuation = 1.35
+light_color = Color(1, 0.76, 0.44, 1)
+light_energy = 0.25
+omni_range = 11.0
+omni_attenuation = 1.5
 
 [node name="LampS2" type="OmniLight3D" parent="StreetLamps"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.8, 3.15, 4.15)
-light_color = Color(1, 0.84, 0.5, 1)
-light_energy = 0.0
-omni_range = 10.5
-omni_attenuation = 1.35
+light_color = Color(1, 0.76, 0.44, 1)
+light_energy = 0.25
+omni_range = 11.0
+omni_attenuation = 1.5
+
+[node name="ShopSpills" type="Node3D" parent="."]
+
+[node name="SpillMachiya" type="OmniLight3D" parent="ShopSpills"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.0, 1.85, -6.2)
+light_color = Color(1, 0.74, 0.36, 1)
+light_energy = 0.35
+omni_range = 6.5
+omni_attenuation = 1.6
+
+[node name="SpillCafe" type="OmniLight3D" parent="ShopSpills"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.0, 1.85, -6.2)
+light_color = Color(1, 0.76, 0.4, 1)
+light_energy = 0.35
+omni_range = 7.0
+omni_attenuation = 1.6
+
+[node name="SpillRamen" type="OmniLight3D" parent="ShopSpills"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.2, 2.1, -6.1)
+light_color = Color(1, 0.52, 0.28, 1)
+light_energy = 0.4
+omni_range = 6.5
+omni_attenuation = 1.6
+
+[node name="SpillKonbini" type="OmniLight3D" parent="ShopSpills"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.4, 2.0, -5.8)
+light_color = Color(0.84, 0.94, 0.98, 1)
+light_energy = 0.45
+omni_range = 7.5
+omni_attenuation = 1.5
 
 [node name="MainStreetScene" parent="." instance=ExtResource("1_scene")]
 
@@ -131,7 +180,7 @@ far = 240.0
 [node name="HUD" type="CanvasLayer" parent="."]
 
 [node name="Margin" type="MarginContainer" parent="HUD"]
-offset_right = 1420.0
+offset_right = 1520.0
 offset_bottom = 60.0
 theme_override_constants/margin_left = 18
 theme_override_constants/margin_top = 16
@@ -146,6 +195,6 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_HUD")
 
 [node name="StatusLabel" type="Label" parent="HUD/Margin/Panel"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.95, 0.96, 0.98, 1)
+theme_override_colors/font_color = Color(0.94, 0.95, 0.97, 1)
 theme_override_font_sizes/font_size = 18
-text = "栄町大通り Sakae-machi  |  Día  |  Cám: 3/4 Avenida  |  Bus: ON  |  1080p  |  [1/2/3] Luz  [C] Cám  [B] Bus  [R] Res  [F11]"
+text = "栄町大通り  |  Tarde Urbana  |  Cám: 3/4 Avenida  |  Bus: ON  |  1080p  |  [1-4] Luz  [C] Cám  [B] Bus  [R] Res  [F11]"

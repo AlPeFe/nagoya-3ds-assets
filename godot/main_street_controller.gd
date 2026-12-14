@@ -1,11 +1,11 @@
 extends Node3D
-## Interactive "Sakae-machi Main Street" (Pokemon 3DS Japanese City Main Avenue) controller.
+## Interactive "Sakae-machi Main Street" controller with grounded, cinematic Japanese urban lighting.
 ##
 ## Controls:
 ##   Left-drag   : Orbit camera
-##   WASD/Arrows : Explore along the 60m main avenue
+##   WASD/Arrows : Explore along the main avenue
 ##   Scroll      : Zoom in / out
-##   1 / 2 / 3   : Daylight (AgX balanced) / Sunset (Lumiose) / Night
+##   1 / 2 / 3 / 4 : Late Afternoon (serious) / Overcast Tokyo / Golden Dusk / Urban Night
 ##   C           : Cycle camera (3/4 Avenue -> Street Walk -> Follow Bus)
 ##   B           : Toggle Nagoya City Bus driving & stopping at the bus stop
 ##   R           : Cycle resolution (1080p -> 720p HD -> 400x240 3DS)
@@ -21,12 +21,13 @@ extends Node3D
 @onready var sun: DirectionalLight3D = get_node("../SunTown")
 @onready var world_env: WorldEnvironment = get_node("../WorldEnvironment")
 @onready var lamp_group: Node3D = get_node("../StreetLamps")
+@onready var shop_group: Node3D = get_node("../ShopSpills")
 @onready var scene_root: Node3D = get_node("../MainStreetScene")
 @onready var status_label: Label = get_node("../HUD/Margin/Panel/StatusLabel")
 
 var _dragging := false
 var _res_mode := 0      # 0 = 1080p, 1 = 720p HD, 2 = 400x240 3DS
-var _time_mode := 0     # 0 = Day, 1 = Sunset, 2 = Night
+var _time_mode := 0     # 0 = Late Afternoon, 1 = Overcast, 2 = Golden Dusk, 3 = Urban Night
 var _cam_preset := 0    # 0 = 3/4 Avenue, 1 = Street Walk, 2 = Follow Bus
 var _bus_drive := true
 var _bus_node: Node3D = null
@@ -35,7 +36,10 @@ var _bus_wait := 3.0
 var _bus_stopped_this_pass := false
 var _bus_bob_t := 0.0
 var _emissive_mats: Array[StandardMaterial3D] = []
+var _arch_mat: StandardMaterial3D = null
 var _lamps: Array[OmniLight3D] = []
+var _shop_spills: Array[OmniLight3D] = []
+var _bus_headlights: Array[SpotLight3D] = []
 
 const BUS_STOP_X := 1.2
 const BUS_MAX_SPEED := 5.2
@@ -46,11 +50,33 @@ func _ready() -> void:
 	for child in lamp_group.get_children():
 		if child is OmniLight3D:
 			_lamps.append(child)
+	for child in shop_group.get_children():
+		if child is OmniLight3D:
+			_shop_spills.append(child)
 	_collect_scene_refs(scene_root)
+	_attach_bus_headlights()
 	_start_character_idles()
 	_apply_resolution_mode(0)
 	_apply_camera_preset(0)
 	_apply_lighting(0)
+
+func _attach_bus_headlights() -> void:
+	if _bus_node == null:
+		return
+	for dz in [-0.72, 0.72]:
+		var spot := SpotLight3D.new()
+		spot.name = "BusHeadlight"
+		spot.light_color = Color(1.0, 0.94, 0.80)
+		spot.light_energy = 0.0
+		spot.spot_range = 16.0
+		spot.spot_angle = 34.0
+		spot.spot_attenuation = 1.35
+		spot.spot_angle_attenuation = 1.6
+		# Bus faces -X in Godot; place headlights at front bumper (-4.95, 0.85, dz) aiming along -X & slightly down
+		spot.position = Vector3(-4.95, 0.85, dz)
+		spot.rotation_degrees = Vector3(-9.0, 90.0, 0.0)
+		_bus_node.add_child(spot)
+		_bus_headlights.append(spot)
 
 func _start_character_idles() -> void:
 	for cname in ["WaitingAdult", "WaitingKid", "BusGuideNPC"]:
@@ -76,6 +102,8 @@ func _collect_scene_refs(node: Node) -> void:
 				var mat := mi.get_active_material(i)
 				if mat is StandardMaterial3D:
 					var smat := mat as StandardMaterial3D
+					if smat.resource_name == "Town_Arch_Atlas":
+						_arch_mat = smat
 					if smat.emission_enabled and not _emissive_mats.has(smat):
 						_emissive_mats.append(smat)
 	for child in node.get_children():
@@ -93,7 +121,7 @@ func _set_scene_emission(win_e: float, shop_e: float, lantern_e: float, chochin_
 		elif n.begins_with("NagoyaBus"):
 			mat.emission_energy_multiplier = bus_e
 		elif n.begins_with("Town_Signal"):
-			mat.emission_energy_multiplier = 1.4
+			mat.emission_energy_multiplier = 1.5
 		else:
 			mat.emission_energy_multiplier = win_e
 
@@ -102,7 +130,7 @@ func _process(delta: float) -> void:
 	_handle_keyboard_pan(delta)
 	if _cam_preset == 2 and _bus_node != null:
 		var bp := _bus_node.global_position
-		target = target.lerp(Vector3(bp.x, 2.0, bp.z), clamp(delta * 5.0, 0.0, 1.0))
+		target = target.lerp(Vector3(bp.x, 2.0, bp.z), clampf(delta * 5.0, 0.0, 1.0))
 		_update_camera()
 
 func _update_bus(delta: float) -> void:
@@ -148,8 +176,8 @@ func _handle_keyboard_pan(delta: float) -> void:
 		var right := Vector3(cos(yaw), 0.0, -sin(yaw))
 		var forward := Vector3(sin(yaw), 0.0, cos(yaw))
 		var delta_move := (right * move_x + forward * move_z).normalized() * pan_speed * delta
-		target.x = clamp(target.x + delta_move.x, -25.0, 24.0)
-		target.z = clamp(target.z + delta_move.z, -12.0, 12.0)
+		target.x = clampf(target.x + delta_move.x, -25.0, 24.0)
+		target.z = clampf(target.z + delta_move.z, -12.0, 12.0)
 		_update_camera()
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -157,14 +185,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			_dragging = event.pressed
 		elif event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
-			distance = clamp(distance * 0.90, 5.5, 48.0)
+			distance = clampf(distance * 0.90, 5.5, 48.0)
 			_update_camera()
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed:
-			distance = clamp(distance * 1.10, 5.5, 48.0)
+			distance = clampf(distance * 1.10, 5.5, 48.0)
 			_update_camera()
 	elif event is InputEventMouseMotion and _dragging:
 		yaw -= event.relative.x * 0.0065
-		pitch = clamp(pitch + event.relative.y * 0.0065, 0.03, 1.18)
+		pitch = clampf(pitch + event.relative.y * 0.0065, 0.03, 1.18)
 		_update_camera()
 	elif event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
@@ -174,6 +202,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_apply_lighting(1)
 			KEY_3:
 				_apply_lighting(2)
+			KEY_4:
+				_apply_lighting(3)
 			KEY_C:
 				_apply_camera_preset((_cam_preset + 1) % 3)
 			KEY_B:
@@ -190,19 +220,19 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _apply_camera_preset(preset: int) -> void:
 	_cam_preset = preset
-	if preset == 0:    # Sun & Moon 3/4 Elevated Main Avenue
+	if preset == 0:
 		target = Vector3(2.5, 2.4, -3.2)
 		distance = 31.0
 		yaw = -0.68
 		pitch = 0.43
 		cam.fov = 38.0
-	elif preset == 1:  # Lumiose Eye-Level Avenue Walk
-		target = Vector3(4.5, 2.4, -3.5)
+	elif preset == 1:
+		target = Vector3(4.5, 2.35, -3.5)
 		distance = 17.5
 		yaw = -1.28
 		pitch = 0.06
 		cam.fov = 44.0
-	else:              # Follow Nagoya City Bus
+	else:
 		if _bus_node != null:
 			target = Vector3(_bus_node.global_position.x, 2.0, _bus_node.global_position.z)
 		distance = 14.5
@@ -241,6 +271,14 @@ func _apply_resolution_mode(mode: int) -> void:
 		status_label.add_theme_font_size_override("font_size", 8)
 	_refresh_hud()
 
+func _set_lights(lamp_e: float, spill_e: float, headlight_e: float) -> void:
+	for l in _lamps:
+		l.light_energy = lamp_e
+	for s in _shop_spills:
+		s.light_energy = spill_e
+	for h in _bus_headlights:
+		h.light_energy = headlight_e
+
 func _apply_lighting(mode: int) -> void:
 	_time_mode = mode
 	var env: Environment = world_env.environment
@@ -248,68 +286,107 @@ func _apply_lighting(mode: int) -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	env.adjustment_enabled = true
 
-	if mode == 0:  # Balanced Sun & Moon Daylight (zero blown-out whites!)
-		env.tonemap_exposure = 0.78
-		env.ambient_light_color = Color(0.52, 0.64, 0.82)
-		env.ambient_light_energy = 0.30
+	if mode == 0:  # Serious Late Afternoon (Low raking sun, muted urban film palette, crisp long shadows)
+		env.tonemap_exposure = 0.80
+		env.adjustment_brightness = 0.96
+		env.adjustment_contrast = 1.10
+		env.adjustment_saturation = 0.86
+		env.ambient_light_color = Color(0.36, 0.45, 0.60)
+		env.ambient_light_energy = 0.26
+		sun.light_energy = 1.05
+		sun.light_color = Color(1.0, 0.87, 0.72)
+		sun.shadow_opacity = 0.72
+		sun.rotation_degrees = Vector3(-25.0, -40.0, 0.0)
+		sky_mat.sky_top_color = Color(0.18, 0.29, 0.46)
+		sky_mat.sky_horizon_color = Color(0.68, 0.62, 0.56)
+		sky_mat.ground_bottom_color = Color(0.14, 0.16, 0.20)
+		sky_mat.ground_horizon_color = Color(0.42, 0.42, 0.44)
+		sky_mat.sky_energy_multiplier = 0.68
+		env.fog_light_color = Color(0.56, 0.56, 0.58)
+		env.fog_density = 0.0068
+		env.glow_intensity = 0.20
+		_set_lights(0.25, 0.35, 0.30)
+		_set_scene_emission(0.22, 0.32, 0.35, 0.45, 0.75)
+		if _arch_mat:
+			_arch_mat.roughness = 0.84
+	elif mode == 1:  # Moody Overcast Tokyo (Cool diffuse daylight, serious grounded SMT/Shenmue vibe)
+		env.tonemap_exposure = 0.82
+		env.adjustment_brightness = 0.95
+		env.adjustment_contrast = 1.08
+		env.adjustment_saturation = 0.80
+		env.ambient_light_color = Color(0.48, 0.54, 0.62)
+		env.ambient_light_energy = 0.42
+		sun.light_energy = 0.48
+		sun.light_color = Color(0.86, 0.90, 0.96)
+		sun.shadow_opacity = 0.42
+		sun.rotation_degrees = Vector3(-52.0, -28.0, 0.0)
+		sky_mat.sky_top_color = Color(0.32, 0.38, 0.46)
+		sky_mat.sky_horizon_color = Color(0.58, 0.62, 0.66)
+		sky_mat.ground_bottom_color = Color(0.16, 0.18, 0.22)
+		sky_mat.ground_horizon_color = Color(0.42, 0.45, 0.48)
+		sky_mat.sky_energy_multiplier = 0.62
+		env.fog_light_color = Color(0.54, 0.58, 0.62)
+		env.fog_density = 0.0095
+		env.glow_intensity = 0.28
+		_set_lights(0.85, 0.80, 1.40)
+		_set_scene_emission(0.62, 0.65, 0.85, 0.95, 1.15)
+		if _arch_mat:
+			_arch_mat.roughness = 0.64
+	elif mode == 2:  # Cinematic Golden-Dusk (Deep low sunset, long shadows, warm shop/lantern pools)
+		env.tonemap_exposure = 0.88
+		env.adjustment_brightness = 0.95
+		env.adjustment_contrast = 1.12
+		env.adjustment_saturation = 0.90
+		env.ambient_light_color = Color(0.30, 0.26, 0.38)
+		env.ambient_light_energy = 0.28
 		sun.light_energy = 0.82
-		sun.light_color = Color(1.0, 0.94, 0.84)
-		sun.shadow_opacity = 0.56
-		sun.rotation_degrees = Vector3(-46.0, -34.0, 0.0)
-		sky_mat.sky_top_color = Color(0.16, 0.46, 0.86)
-		sky_mat.sky_horizon_color = Color(0.54, 0.76, 0.92)
-		sky_mat.ground_bottom_color = Color(0.22, 0.28, 0.34)
-		sky_mat.ground_horizon_color = Color(0.46, 0.60, 0.72)
-		sky_mat.sky_energy_multiplier = 0.72
-		env.fog_light_color = Color(0.58, 0.76, 0.90)
-		env.fog_density = 0.0032
-		for l in _lamps:
-			l.light_energy = 0.0
-		_set_scene_emission(0.06, 0.14, 0.05, 0.22, 0.55)
-	elif mode == 1:  # Lumiose Coral-Amber Sunset
-		env.tonemap_exposure = 0.90
-		env.ambient_light_color = Color(0.46, 0.34, 0.44)
-		env.ambient_light_energy = 0.34
-		sun.light_energy = 0.74
-		sun.light_color = Color(1.0, 0.56, 0.32)
-		sun.shadow_opacity = 0.66
-		sun.rotation_degrees = Vector3(-20.0, -48.0, 0.0)
-		sky_mat.sky_top_color = Color(0.26, 0.20, 0.42)
-		sky_mat.sky_horizon_color = Color(0.92, 0.50, 0.34)
-		sky_mat.ground_bottom_color = Color(0.12, 0.10, 0.16)
-		sky_mat.ground_horizon_color = Color(0.40, 0.25, 0.28)
-		sky_mat.sky_energy_multiplier = 0.74
-		env.fog_light_color = Color(0.66, 0.40, 0.34)
-		env.fog_density = 0.0065
-		for l in _lamps:
-			l.light_energy = 1.65
-		_set_scene_emission(1.15, 0.95, 1.60, 1.55, 1.35)
-	else:  # Japanese Town Night
-		env.tonemap_exposure = 0.96
-		env.ambient_light_color = Color(0.14, 0.20, 0.34)
-		env.ambient_light_energy = 0.32
-		sun.light_energy = 0.18
-		sun.light_color = Color(0.46, 0.60, 0.90)
-		sun.shadow_opacity = 0.74
-		sun.rotation_degrees = Vector3(-52.0, -25.0, 0.0)
-		sky_mat.sky_top_color = Color(0.03, 0.05, 0.12)
-		sky_mat.sky_horizon_color = Color(0.09, 0.13, 0.24)
-		sky_mat.ground_bottom_color = Color(0.02, 0.03, 0.06)
-		sky_mat.ground_horizon_color = Color(0.06, 0.08, 0.14)
-		sky_mat.sky_energy_multiplier = 0.66
-		env.fog_light_color = Color(0.07, 0.10, 0.18)
-		env.fog_density = 0.0085
-		for l in _lamps:
-			l.light_energy = 2.65
-		_set_scene_emission(1.55, 1.25, 2.10, 2.00, 1.80)
+		sun.light_color = Color(1.0, 0.52, 0.28)
+		sun.shadow_opacity = 0.78
+		sun.rotation_degrees = Vector3(-12.0, -52.0, 0.0)
+		sky_mat.sky_top_color = Color(0.14, 0.14, 0.28)
+		sky_mat.sky_horizon_color = Color(0.76, 0.38, 0.26)
+		sky_mat.ground_bottom_color = Color(0.08, 0.08, 0.12)
+		sky_mat.ground_horizon_color = Color(0.30, 0.20, 0.22)
+		sky_mat.sky_energy_multiplier = 0.64
+		env.fog_light_color = Color(0.46, 0.30, 0.28)
+		env.fog_density = 0.0088
+		env.glow_intensity = 0.38
+		_set_lights(1.85, 1.45, 3.20)
+		_set_scene_emission(1.25, 1.05, 1.75, 1.75, 1.55)
+		if _arch_mat:
+			_arch_mat.roughness = 0.72
+	else:  # Quiet Urban Night (Deep navy night, pools of warm streetlamp light & sweeping bus headlights)
+		env.tonemap_exposure = 0.94
+		env.adjustment_brightness = 0.96
+		env.adjustment_contrast = 1.14
+		env.adjustment_saturation = 0.88
+		env.ambient_light_color = Color(0.10, 0.15, 0.26)
+		env.ambient_light_energy = 0.24
+		sun.light_energy = 0.16
+		sun.light_color = Color(0.42, 0.56, 0.86)
+		sun.shadow_opacity = 0.82
+		sun.rotation_degrees = Vector3(-48.0, -24.0, 0.0)
+		sky_mat.sky_top_color = Color(0.02, 0.03, 0.08)
+		sky_mat.sky_horizon_color = Color(0.06, 0.09, 0.17)
+		sky_mat.ground_bottom_color = Color(0.01, 0.02, 0.04)
+		sky_mat.ground_horizon_color = Color(0.04, 0.06, 0.10)
+		sky_mat.sky_energy_multiplier = 0.58
+		env.fog_light_color = Color(0.05, 0.07, 0.14)
+		env.fog_density = 0.0105
+		env.glow_intensity = 0.48
+		_set_lights(2.90, 2.15, 5.20)
+		_set_scene_emission(1.65, 1.35, 2.25, 2.15, 1.95)
+		if _arch_mat:
+			_arch_mat.roughness = 0.56
 	_refresh_hud()
 
 func _refresh_hud() -> void:
 	if status_label == null:
 		return
-	var times := ["Día", "Atardecer", "Noche"]
+	var times := ["Tarde Urbana", "Nublado", "Ocaso", "Noche"]
 	var cams := ["3/4 Avenida", "Paseo Calle", "Bus NS-355"]
 	var res_names := ["1080p", "720p HD", "400x240 3DS"]
 	var bus_txt := "ON" if _bus_drive else "PAUSA"
-	status_label.text = "栄町大通り Sakae-machi  |  %s  |  Cám: %s  |  Bus: %s  |  %s  |  [1/2/3] Luz  [C] Cám  [B] Bus  [R] Res  [F11]" % [times[_time_mode], cams[_cam_preset], bus_txt, res_names[_res_mode]]
+	status_label.text = "栄町大通り  |  %s  |  Cám: %s  |  Bus: %s  |  %s  |  [1-4] Luz  [C] Cám  [B] Bus  [R] Res  [F11]" % [times[_time_mode], cams[_cam_preset], bus_txt, res_names[_res_mode]]

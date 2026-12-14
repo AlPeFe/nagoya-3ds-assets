@@ -2,6 +2,8 @@
 
 Assets 3D, texturas optimizadas y pipeline en **Blender 5.3** diseñados para un proyecto de estilo **Nintendo 3DS (GPU PICA200)** con dirección artística **seria y realista-estilizada** (inspirada en *Shin Megami Tensei IV*, *Tetsudou Nippon! Rosen Tabi*, *A-Train 3D* y *Shenmue*), pensados para ejecutarse en hardware real sin sobrecarga de geometría ni shaders pesados.
 
+![Sakae-machi Main Street — Iluminación Urbana Seria (Tarde)](renders/render_main_street_serious_afternoon.png)
+![Sakae-machi Main Street — Iluminación Urbana Seria (Noche con faros y comercios)](renders/render_main_street_serious_night.png)
 ![Sakae-machi Main Street — Vista 3/4 Avenida Día](renders/render_main_street_overworld_day.png)
 ![Sakae-machi Main Street — Bulevar Atardecer con Torre Sakae y Bus](renders/render_main_street_boulevard_sunset.png)
 ![Sakae-machi Main Street — Plaza de la Fuente y Konbini](renders/render_main_street_plaza_day.png)
@@ -71,12 +73,15 @@ Ubicado en `assets/npc_bus_driver/`, modelado pieza a pieza en **Blender 5.3** c
 ![NPC_BUS_DRIVER_BASE_01 en Sakae-machi](renders/render_bus_driver_street.png)
 
 ### 7. Escenas jugables en Godot 4 (GL Compatibility / 3DS)
-- `project.godot` — Proyecto **Godot 4.3+ / 4.8** con renderizador `gl_compatibility` y relación de aspecto 5:3 de Nintendo 3DS (`800×480` con conmutador a `400×240`).
-- `godot/pokemon_jp_street.tscn` (escena principal) + `godot/pokemon_jp_camera.gd`:
-  - `Arrastrar clic izquierdo` / `Rueda`: orbitar y zoom.
-  - `1` / `2` / `3`: **Día (Sol/Luna)**, **Atardecer (Luminalia)** y **Noche**.
-  - `C`: alternar entre **Cámara 3/4 de mapa** y **Cámara a pie de calle**.
+- `project.godot` — Proyecto **Godot 4.3+ / 4.8** con renderizador `gl_compatibility`, sombras direccionales `4096×4096` suaves y relación de aspecto 5:3 de Nintendo 3DS (`800×480` con conmutador a `400×240`).
+- `godot/pokemon_main_street.tscn` (escena principal **Sakae-machi Main Street**) + `godot/main_street_controller.gd`:
+  - Iluminación urbana cinematográfica y sobria con **tone mapping AgX**, etalonaje desaturado con contraste fílmico, sombras PSSM de 4 cascadas, luz ambiental azul fría, bruma aérea, 4 focos de derrame cálido desde los comercios (`ShopSpills`) y **2 faros `SpotLight3D` dinámicos en el bus en movimiento**.
+  - `WASD` / `Flechas`: mover la cámara por la avenida. `Arrastrar clic izquierdo` / `Rueda`: orbitar y zoom.
+  - `1` / `2` / `3` / `4`: **Tarde Urbana** (por defecto), **Nublado**, **Ocaso** y **Noche**.
+  - `C`: alternar entre **Vista 3/4**, **Avenida a pie de calle** y **Plaza de la fuente**.
+  - `B`: pausar o reanudar la circulación del autobús `NS-355`.
   - `R`: alternar entre resolución nativa de 3DS (**`400×240`**) y `2x` (**`800×480`**).
+- `godot/pokemon_jp_street.tscn` + `godot/pokemon_jp_camera.gd` — Tramo de calle japonesa compacta.
 - `godot/nagoya_street.tscn` + `godot/orbit_camera.gd` — Escena urbana seria alternativa.
 
 ### 4. Documentación y Pipeline

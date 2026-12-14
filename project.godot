@@ -1,5 +1,5 @@
 ; Engine configuration file.
-; Run directly with Godot 4.3+ / 4.8 (F11 fullscreen, 1/2/3 lighting, C camera, R resolution).
+; Run directly with Godot 4.3+ / 4.8 (F11 fullscreen, 1-4 serious lighting, C camera, B bus, R resolution).
 
 config_version=5
 
@@ -27,4 +27,7 @@ import/blender/enabled=false
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 anti_aliasing/quality/msaa_3d=2
+lights_and_shadows/directional_shadow/size=4096
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
+lights_and_shadows/positional_shadow/soft_shadow_filter_quality=2
 textures/canvas_textures/default_texture_filter=1

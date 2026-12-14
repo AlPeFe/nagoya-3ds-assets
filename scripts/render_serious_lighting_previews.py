@@ -1,0 +1,177 @@
+#!/usr/bin/env python3
+"""
+Render 2 Serious, Grounded Japanese Urban Lighting previews of Sakae-machi Main Street
+with the Nagoya Bus & our 3 characters at the bus stop:
+  1. render_main_street_serious_afternoon.png (Low raking sun, long shadows, muted filmic AgX palette)
+  2. render_main_street_serious_night.png     (Moody urban night, sodium streetlamps, shop spill & bus headlights)
+"""
+
+import bpy
+import math
+import os
+from mathutils import Vector
+
+REPO_ROOT  = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+STREET_GLB = os.path.join(REPO_ROOT, "assets", "scene_pokemon_main_street", "scene_pokemon_main_street.glb")
+DRIVER_GLB = os.path.join(REPO_ROOT, "assets", "npc_bus_driver", "npc_bus_driver_salute.glb")
+ADULT_GLB  = os.path.join(REPO_ROOT, "assets", "characters_bus_wait", "char_adult_bus_wait.glb")
+KID_GLB    = os.path.join(REPO_ROOT, "assets", "characters_bus_wait", "char_kid_bus_wait.glb")
+RENDER_DIR = os.path.join(REPO_ROOT, "renders")
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+sc = bpy.context.scene
+
+bpy.ops.import_scene.gltf(filepath=STREET_GLB)
+
+# Place our 3 characters right at the bus stop (matching Godot placement!)
+for path, loc, rz in [
+    (ADULT_GLB,  (-5.65, 4.55, 0.18), math.radians(-24)),
+    (KID_GLB,    (-4.65, 4.35, 0.18), math.radians(-30)),
+    (DRIVER_GLB, (-3.55, 4.35, 0.18), math.radians(-26)),
+]:
+    if os.path.exists(path):
+        before = set(sc.objects)
+        bpy.ops.import_scene.gltf(filepath=path)
+        for o in sc.objects:
+            if o not in before and o.parent is None:
+                o.location = loc
+                o.rotation_mode = "XYZ"
+                o.rotation_euler = (0, 0, rz)
+sc.frame_set(1)
+
+# Subtle desaturation & atmospheric realism on world sky
+w = bpy.data.worlds.new("SeriousSky")
+sc.world = w
+w.use_nodes = True
+wt = w.node_tree
+bg = wt.nodes.get("Background")
+tc = wt.nodes.new("ShaderNodeTexCoord")
+sep = wt.nodes.new("ShaderNodeSeparateXYZ")
+rmp = wt.nodes.new("ShaderNodeValToRGB")
+wt.links.new(tc.outputs["Generated"], sep.inputs["Vector"])
+wt.links.new(sep.outputs["Z"], rmp.inputs["Fac"])
+wt.links.new(rmp.outputs["Color"], bg.inputs["Color"])
+
+# Sun Light
+sd = bpy.data.lights.new("SunSerious", type="SUN")
+sd.angle = math.radians(1.6)  # crisp grounded architectural shadows
+so = bpy.data.objects.new("SunSerious", sd)
+sc.collection.objects.link(so)
+
+# Sodium-vapor Streetlamps
+lamps = []
+for i, (lx, ly) in enumerate([(-19.2, 4.15), (-8.6, 4.15), (-2.2, 4.15), (6.4, 4.15), (15.0, 4.15), (-2.4, -4.15), (9.8, -4.15)]):
+    ld = bpy.data.lights.new(f"Lamp_{i}", type="POINT")
+    ld.color = (1.0, 0.74, 0.40)
+    ld.shadow_soft_size = 0.32
+    lo = bpy.data.objects.new(f"Lamp_{i}", ld)
+    lo.location = (lx, ly, 3.15)
+    sc.collection.objects.link(lo)
+    lamps.append(ld)
+
+# Warm Shop Spill Lights
+spills = []
+for i, (sx, sy, col) in enumerate([
+    (-5.0, 6.2, (1.0, 0.72, 0.34)),
+    ( 2.0, 6.2, (1.0, 0.74, 0.38)),
+    (10.2, 6.1, (1.0, 0.50, 0.26)),
+    (-23.4, 5.8, (0.82, 0.94, 1.0)),
+]):
+    ld = bpy.data.lights.new(f"Spill_{i}", type="POINT")
+    ld.color = col
+    ld.shadow_soft_size = 0.55
+    lo = bpy.data.objects.new(f"Spill_{i}", ld)
+    lo.location = (sx, sy, 1.85)
+    sc.collection.objects.link(lo)
+    spills.append(ld)
+
+# Bus Headlights (SpotLights sweeping down the asphalt!)
+headlights = []
+for dy in (-0.72, 0.72):
+    hd = bpy.data.lights.new(f"BusHead_{dy}", type="SPOT")
+    hd.color = (1.0, 0.94, 0.78)
+    hd.spot_size = math.radians(48)
+    hd.spot_blend = 0.45
+    hd.shadow_soft_size = 0.12
+    ho = bpy.data.objects.new(f"BusHead_{dy}", hd)
+    ho.location = (-3.75, 1.65 + dy, 0.85)
+    ho.rotation_euler = (Vector((-15.0, 1.65 + dy, 0.0)) - ho.location).to_track_quat("-Z", "Y").to_euler()
+    sc.collection.objects.link(ho)
+    headlights.append(hd)
+
+
+def set_mat_emissions(win_e, shop_e, lamp_e, chochin_e, bus_e, road_rough):
+    for m in bpy.data.materials:
+        if not m.use_nodes:
+            continue
+        bsdf = m.node_tree.nodes.get("Principled BSDF")
+        if not bsdf:
+            continue
+        n = m.name
+        if "Town_Arch_Atlas" in n:
+            bsdf.inputs["Roughness"].default_value = road_rough
+        elif "Town_Arch_Windows" in n:
+            bsdf.inputs["Emission Strength"].default_value = win_e
+        elif "Town_Shops_Glow" in n:
+            bsdf.inputs["Emission Strength"].default_value = shop_e
+        elif "Town_Lantern_Glow" in n:
+            bsdf.inputs["Emission Strength"].default_value = lamp_e
+        elif "Town_Chochin_Glow" in n:
+            bsdf.inputs["Emission Strength"].default_value = chochin_e
+        elif "NagoyaBus" in n:
+            bsdf.inputs["Emission Strength"].default_value = bus_e
+
+
+# Dramatic 3/4 Avenue Camera showing bus, 3 characters, long shadows & distant Sakae Tower
+cd = bpy.data.cameras.new("CamSerious")
+cd.lens = 32.0
+co = bpy.data.objects.new("CamSerious", cd)
+co.location = Vector((-16.2, -13.5, 9.6))
+co.rotation_euler = (Vector((3.2, 4.4, 2.2)) - co.location).to_track_quat("-Z", "Y").to_euler()
+sc.collection.objects.link(co)
+sc.camera = co
+
+# Filmic AgX + Subtle Color Grading (grounded serious Japanese film tone)
+sc.render.engine = "CYCLES"
+sc.cycles.device = "CPU"
+sc.cycles.samples = 44
+sc.cycles.use_denoising = True
+sc.render.resolution_x = 1280
+sc.render.resolution_y = 720
+sc.view_settings.view_transform = "AgX"
+try:
+    sc.view_settings.look = "AgX - High Contrast"
+except Exception:
+    pass
+
+# --- RENDER 1: Serious Late Afternoon (Low raking sun, crisp long shadows, muted palette!) ---
+rmp.color_ramp.elements[0].position, rmp.color_ramp.elements[0].color = 0.0, (0.66, 0.60, 0.54, 1.0)
+rmp.color_ramp.elements[1].position, rmp.color_ramp.elements[1].color = 0.45, (0.18, 0.28, 0.44, 1.0)
+bg.inputs["Strength"].default_value = 0.58
+sd.energy = 3.8
+sd.color = (1.0, 0.85, 0.68)
+so.rotation_euler = (math.radians(66), math.radians(8), math.radians(-42))
+for l in lamps: l.energy = 25.0
+for s in spills: s.energy = 30.0
+for h in headlights: h.energy = 80.0
+set_mat_emissions(0.32, 0.40, 0.45, 0.65, 0.90, 0.82)
+sc.view_settings.exposure = -0.15
+sc.render.filepath = os.path.join(RENDER_DIR, "render_main_street_serious_afternoon.png")
+bpy.ops.render.render(write_still=True)
+
+# --- RENDER 2: Moody Urban Night (Sodium streetlamps, glowing shops & sweeping bus headlights!) ---
+rmp.color_ramp.elements[0].position, rmp.color_ramp.elements[0].color = 0.0, (0.05, 0.07, 0.14, 1.0)
+rmp.color_ramp.elements[1].position, rmp.color_ramp.elements[1].color = 0.50, (0.015, 0.025, 0.06, 1.0)
+bg.inputs["Strength"].default_value = 0.36
+sd.energy = 0.22
+sd.color = (0.42, 0.56, 0.86)
+so.rotation_euler = (math.radians(42), math.radians(10), math.radians(-24))
+for l in lamps: l.energy = 260.0
+for s in spills: s.energy = 160.0
+for h in headlights: h.energy = 950.0
+set_mat_emissions(1.85, 1.50, 2.80, 2.40, 2.10, 0.54)
+sc.view_settings.exposure = 0.15
+sc.render.filepath = os.path.join(RENDER_DIR, "render_main_street_serious_night.png")
+bpy.ops.render.render(write_still=True)
+
+print("Done! Serious Late Afternoon & Urban Night previews rendered.")
