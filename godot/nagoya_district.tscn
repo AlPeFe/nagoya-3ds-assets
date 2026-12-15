@@ -71,7 +71,7 @@ directional_shadow_split_1 = 0.07
 directional_shadow_split_2 = 0.22
 directional_shadow_split_3 = 0.52
 directional_shadow_blend_splits = true
-directional_shadow_max_distance = 135.0
+directional_shadow_max_distance = 210.0
 
 [node name="StreetSpills" type="Node3D" parent="."]
 
@@ -143,7 +143,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.8, 1.78, -5.1)
 current = true
 fov = 40.0
 near = 0.25
-far = 380.0
+far = 450.0
 
 [node name="HUD" type="CanvasLayer" parent="."]
 

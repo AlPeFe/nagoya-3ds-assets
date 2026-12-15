@@ -1,10 +1,17 @@
 extends Node3D
-## Interactive Nagoya Dense Urban District Controller (Tokyo Bus Guide / Shenmue x Nintendo 3DS)
+## Interactive Nagoya Closed-Loop Urban District Controller (Tokyo Bus Guide / 東京バス案内 x Nintendo 3DS)
+## Bus NS-355 drives a continuous 355.3 m rounded-corner city loop with 4 authentic Nagoya bus stops:
+##   1. 栄・広小路 (Sakae Bus Stop — under Pedestrian Overpass, beside our 3 PSX/3DS NPCs)
+##   2. 大須神社西 (Temple & Koban West Avenue)
+##   3. 大須公園南 (South Osu Boulevard — before the Meitetsu Railway Fumikiri Crossing!)
+##   4. 栄東オフィス前 (Sakae East Office Connector)
+##
 ## Controls:
-##   Mouse Drag / WASD / Wheel : Orbit, pan & zoom freely across the dense district
-##   [C] : Cycle 7 cameras (Avenida 4 Carriles, Cabina Bus Tokyo Bus Annai, 3/4 Distrito, Puente Peatonal, Callejón Sin Acera, Konbini y Templo, Seguir Bus)
+##   Mouse Drag / WASD / Wheel : Orbit, pan & zoom freely across the entire loop
+##   [C] : Cycle 8 cameras (Avenida 4 Carriles, Cabina Bus Annai [full loop!], 3/4 Distrito, Puente Peatonal,
+##         Callejón Sin Acera, Konbini y Templo, Cruce Fumikiri Sur, Seguir Bus)
 ##   [1-3] : 3 REAL CC0 Photographed 2K HDR Skies (Día Natural / Ocaso Japonés / Noche Urbana)
-##   [B] : Toggle Nagoya City Bus NS-355 route animation (passes under Hodokyo Overpass & stops at Sakae Bus Stop)
+##   [B] : Pause / Resume Bus NS-355 loop driving
 ##   [R] : Cycle 1080p / 720p HD / 400x240 Nintendo 3DS native resolution
 ##   [F11] : Toggle Fullscreen
 
@@ -19,8 +26,8 @@ var _sky_tex_day: Texture2D = preload("res://assets/scene_sakae_pilot/textures/s
 var _sky_tex_dusk: Texture2D = preload("res://assets/scene_sakae_pilot/textures/sky_nagoya_dusk_kloppenheim06_2k.hdr")
 var _sky_tex_night: Texture2D = preload("res://assets/scene_sakae_pilot/textures/sky_nagoya_night_kloppenheim07_2k.hdr")
 
-var target := Vector3(12.0, 2.8, -5.0)
-var distance := 24.5
+var target := Vector3(11.0, 2.9, -5.0)
+var distance := 24.8
 var yaw := -1.56
 var pitch := 0.04
 var _dragging := false
@@ -33,17 +40,34 @@ var _noren_nodes: Array[Node3D] = []
 var _noren_base_x: Array[float] = []
 var _spills: Array[OmniLight3D] = []
 
-# Animated Nagoya City Bus NS-355 driving Westbound along North outer lane (Z = -5.25), passing UNDER Overpass (X = +16.5)!
+# --- EXACT CLOSED 355.3 m ROUNDED-CORNER BUS LOOP PARAMETRIZATION (Blender XY -> Godot X, -Y) ---
+# Bus NS-355 local forward = -X at rotation.y = 0.0 (West).
+# Turning CCW around +Y: West=0, South=+PI/2, East=+PI, North=+3*PI/2.
+const LOOP_R := 6.5
+const ARC_LEN := PI * 0.5 * LOOP_R   # 10.2102 m per 90-deg corner
+const LEG_N_LEN := 107.0             # X: +53.5 -> -53.5 at Y_b = +5.25
+const LEG_W_LEN := 50.25             # Y_b: -1.25 -> -51.5 at X = -60.0
+const LEG_S_LEN := 107.0             # X: -53.5 -> +53.5 at Y_b = -58.0
+const LEG_E_LEN := 50.25             # Y_b: -51.5 -> -1.25 at X = +60.0
+const LOOP_TOTAL := LEG_N_LEN + ARC_LEN + LEG_W_LEN + ARC_LEN + LEG_S_LEN + ARC_LEN + LEG_E_LEN + ARC_LEN
+
+# 4 Authentic Nagoya Bus Stop arc-lengths along the closed loop!
+const STOP_S := [
+	52.3,                                                              # Stop 1: 栄・広小路 (X = +1.2, Sakae!)
+	LEG_N_LEN + ARC_LEN + 23.25,                                       # Stop 2: 大須神社西 (Y_b = -24.5, Temple!)
+	LEG_N_LEN + ARC_LEN + LEG_W_LEN + ARC_LEN + 43.5,                  # Stop 3: 大須公園南 (X = -10.0, before Fumikiri!)
+	LEG_N_LEN + ARC_LEN + LEG_W_LEN + ARC_LEN + LEG_S_LEN + ARC_LEN + 27.5,  # Stop 4: 栄東オフィス前 (Y_b = -24.0!)
+]
+const STOP_NAMES := ["栄・広小路", "大須神社西", "大須公園南", "栄東オフィス前"]
+
 var _bus_node: Node3D = null
 var _bus_running := true
-var _bus_x := 1.2
-var _bus_stop_wait := 3.6
-var _bus_stopped_once := true
-const BUS_START_X := 70.0
-const BUS_END_X := -66.0
-const BUS_STOP_X := 1.2
-const BUS_LANE_Z := -5.25
-const BUS_CRUISE_SPEED := 7.6
+var _bus_s := 52.3        # Start right at Sakae Bus Stop beside our 3 PSX/3DS NPCs!
+var _bus_wait := 3.6
+var _next_stop_idx := 1   # Next upcoming stop after Sakae
+var _bus_pos := Vector3(1.2, 0.02, -5.25)
+var _bus_yaw := 0.0
+const BUS_CRUISE_SPEED := 8.2
 
 const SKIP_VCOL_SUBSTRS := [
 	"Shoji", "KissaGlass", "Win2F", "OfficeGlass", "KonbiniGlass",
@@ -58,6 +82,7 @@ func _ready() -> void:
 			_spills.append(c)
 	_configure_district_materials(district_scene)
 	_start_npcs()
+	_apply_bus_pose(_bus_s)
 	_apply_camera_preset(0)
 	_apply_lighting(0)
 
@@ -69,7 +94,6 @@ func _configure_district_materials(node: Node) -> void:
 			_noren_base_x.append(n3.rotation.x)
 		elif n3.name.begins_with("NagoyaBus") and not n3.name.contains("AO") and _bus_node == null:
 			_bus_node = n3
-			_bus_x = _bus_node.position.x
 	if node is MeshInstance3D:
 		var mi := node as MeshInstance3D
 		if mi.mesh:
@@ -78,7 +102,6 @@ func _configure_district_materials(node: Node) -> void:
 				if mat is StandardMaterial3D:
 					var smat := mat as StandardMaterial3D
 					var mname := smat.resource_name
-					# UNIFIED ART DIRECTION: Same DIFFUSE_BURLEY shading curve across Environment, Bus & 3 NPCs!
 					smat.diffuse_mode = BaseMaterial3D.DIFFUSE_BURLEY
 					if mname.begins_with("Nagoya_"):
 						var use_vc := true
@@ -126,6 +149,86 @@ func _preserve_psx_npc(node: Node) -> void:
 	for child in node.get_children():
 		_preserve_psx_npc(child)
 
+func _loop_sample(s_in: float) -> Dictionary:
+	## Maps arc-length s in [0..LOOP_TOTAL) to exact Godot world (pos, yaw) & whether on a corner turn.
+	var s := fposmod(s_in, LOOP_TOTAL)
+	var xb := 0.0
+	var yb := 0.0
+	var ry := 0.0
+	var turning := false
+
+	var c1 := LEG_N_LEN
+	var c2 := c1 + ARC_LEN
+	var c3 := c2 + LEG_W_LEN
+	var c4 := c3 + ARC_LEN
+	var c5 := c4 + LEG_S_LEN
+	var c6 := c5 + ARC_LEN
+	var c7 := c6 + LEG_E_LEN
+
+	if s < c1:
+		# North Leg: Westbound along Sakae 4-Lane Boulevard
+		xb = 53.5 - s
+		yb = 5.25
+		ry = 0.0
+	elif s < c2:
+		# NW Corner: West -> South (center -53.5, -1.25)
+		var u := (s - c1) / ARC_LEN
+		var ang := u * PI * 0.5
+		xb = -53.5 - LOOP_R * sin(ang)
+		yb = -1.25 + LOOP_R * cos(ang)
+		ry = ang
+		turning = true
+	elif s < c3:
+		# West Leg: Southbound along Temple & Koban Avenue
+		xb = -60.0
+		yb = -1.25 - (s - c2)
+		ry = PI * 0.5
+	elif s < c4:
+		# SW Corner: South -> East (center -53.5, -51.5)
+		var u := (s - c3) / ARC_LEN
+		var ang := u * PI * 0.5
+		xb = -53.5 - LOOP_R * cos(ang)
+		yb = -51.5 - LOOP_R * sin(ang)
+		ry = PI * 0.5 + ang
+		turning = true
+	elif s < c5:
+		# South Leg: Eastbound along Osu Boulevard + across Railway Fumikiri!
+		xb = -53.5 + (s - c4)
+		yb = -58.0
+		ry = PI
+	elif s < c6:
+		# SE Corner: East -> North (center +53.5, -51.5)
+		var u := (s - c5) / ARC_LEN
+		var ang := u * PI * 0.5
+		xb = 53.5 + LOOP_R * sin(ang)
+		yb = -51.5 - LOOP_R * cos(ang)
+		ry = PI + ang
+		turning = true
+	elif s < c7:
+		# East Leg: Northbound along Sakae East Office Connector
+		xb = 60.0
+		yb = -51.5 + (s - c6)
+		ry = PI * 1.5
+	else:
+		# NE Corner: North -> West (center +53.5, -1.25)
+		var u := (s - c7) / ARC_LEN
+		var ang := u * PI * 0.5
+		xb = 53.5 + LOOP_R * cos(ang)
+		yb = -1.25 + LOOP_R * sin(ang)
+		ry = PI * 1.5 + ang
+		turning = true
+
+	return {"pos": Vector3(xb, 0.02, -yb), "yaw": ry, "turning": turning}
+
+func _apply_bus_pose(s_val: float) -> void:
+	var st := _loop_sample(s_val)
+	_bus_pos = st["pos"]
+	_bus_yaw = st["yaw"]
+	if _bus_node != null:
+		var bob := sin(_ambient_t * 11.0) * (0.004 if _bus_wait <= 0.0 else 0.001)
+		_bus_node.position = Vector3(_bus_pos.x, 0.02 + bob, _bus_pos.z)
+		_bus_node.rotation = Vector3(0.0, _bus_yaw, 0.0)
+
 func _process(delta: float) -> void:
 	_ambient_t += delta
 	for i in range(_noren_nodes.size()):
@@ -133,36 +236,47 @@ func _process(delta: float) -> void:
 		var freq := 0.95 + float(i % 3) * 0.25
 		_noren_nodes[i].rotation.x = _noren_base_x[i] + sin(_ambient_t * freq + phase) * 0.035
 
-	# Smooth Nagoya City Bus NS-355 drive cycle (East -> UNDER Pedestrian Overpass -> Shingoki -> Sakae Bus Bay -> West)
+	# Continuous 355m Closed-Loop Nagoya City Bus Driving Cycle!
 	if _bus_node != null and _bus_running:
-		if _bus_stop_wait > 0.0:
-			_bus_stop_wait -= delta
+		if _bus_wait > 0.0:
+			_bus_wait -= delta
 		else:
-			var dist_to_stop := _bus_x - BUS_STOP_X
-			var spd := BUS_CRUISE_SPEED
-			if not _bus_stopped_once and dist_to_stop > 0.0 and dist_to_stop < 15.0:
-				spd = clampf(dist_to_stop * 0.62, 1.0, BUS_CRUISE_SPEED)
-			elif _bus_stopped_once and absf(dist_to_stop) < 9.5:
-				spd = clampf(1.3 + absf(dist_to_stop) * 0.72, 1.3, BUS_CRUISE_SPEED)
-			_bus_x -= spd * delta
-			if not _bus_stopped_once and _bus_x <= BUS_STOP_X:
-				_bus_x = BUS_STOP_X
-				_bus_stop_wait = 4.2
-				_bus_stopped_once = true
-			if _bus_x < BUS_END_X:
-				_bus_x = BUS_START_X
-				_bus_stopped_once = false
-		_bus_node.position.x = _bus_x
-		_bus_node.position.z = BUS_LANE_Z
-		_bus_node.position.y = 0.02 + sin(_ambient_t * 11.0) * (0.004 if _bus_stop_wait <= 0.0 else 0.001)
+			var target_s: float = STOP_S[_next_stop_idx]
+			var dist_ahead := fposmod(target_s - _bus_s, LOOP_TOTAL)
+			var cur_st := _loop_sample(_bus_s)
+			var max_spd := 4.8 if cur_st["turning"] else BUS_CRUISE_SPEED
+			var spd := max_spd
+			# Smooth deceleration approaching each of the 4 Nagoya bus stops
+			if dist_ahead < 14.0:
+				spd = clampf(dist_ahead * 0.60, 1.0, max_spd)
+			# Smooth acceleration leaving previous stop
+			var prev_s: float = STOP_S[(_next_stop_idx + STOP_S.size() - 1) % STOP_S.size()]
+			var dist_since := fposmod(_bus_s - prev_s, LOOP_TOTAL)
+			if dist_since < 9.0:
+				spd = minf(spd, clampf(1.3 + dist_since * 0.72, 1.3, max_spd))
+
+			var step := spd * delta
+			if step >= dist_ahead:
+				_bus_s = target_s
+				_bus_wait = 3.8
+				_next_stop_idx = (_next_stop_idx + 1) % STOP_S.size()
+				_refresh_hud()
+			else:
+				_bus_s = fposmod(_bus_s + step, LOOP_TOTAL)
+		_apply_bus_pose(_bus_s)
 
 	if _cam_preset == 1 and _bus_node != null:
-		# TOKYO BUS GUIDE (東京バス案内) Driver-Eye Windshield View riding ahead of the moving bus!
-		var eye_pos := Vector3(_bus_x - 4.75, 2.26 + sin(_ambient_t * 9.0) * 0.008, BUS_LANE_Z + 0.35)
+		# TOKYO BUS GUIDE (東京バス案内) Driver-Eye Windshield View riding the ENTIRE 355m closed loop!
+		var fwd := Vector3(-cos(_bus_yaw), 0.0, sin(_bus_yaw))
+		var right := Vector3(sin(_bus_yaw), 0.0, cos(_bus_yaw))
+		var eye_pos := _bus_pos + fwd * 4.85 + right * 0.35 + Vector3(0.0, 2.26 + sin(_ambient_t * 9.0) * 0.008, 0.0)
+		var look_st := _loop_sample(_bus_s + 26.0)
+		var look_pt: Vector3 = look_st["pos"] + Vector3(0.0, 2.05, 0.0)
 		cam.global_position = eye_pos
-		cam.look_at(Vector3(_bus_x - 36.0, 2.05, BUS_LANE_Z + 0.15), Vector3.UP)
-	elif _cam_preset == 6 and _bus_node != null:
-		target = Vector3(_bus_x, 2.0, BUS_LANE_Z)
+		cam.look_at(look_pt, Vector3.UP)
+	elif _cam_preset == 7 and _bus_node != null:
+		# Smooth chase orbit following Bus NS-355 through every corner & under the Overpass!
+		target = _bus_pos + Vector3(0.0, 2.0, 0.0)
 		_update_camera()
 
 	var mx := 0.0
@@ -174,9 +288,9 @@ func _process(delta: float) -> void:
 	if (mx != 0.0 or mz != 0.0) and _cam_preset != 1:
 		var right := Vector3(cos(yaw), 0.0, -sin(yaw))
 		var fwd := Vector3(sin(yaw), 0.0, cos(yaw))
-		var mv := (right * mx + fwd * mz).normalized() * 14.0 * delta
-		target.x = clampf(target.x + mv.x, -72.0, 72.0)
-		target.z = clampf(target.z + mv.z, -46.0, 32.0)
+		var mv := (right * mx + fwd * mz).normalized() * 16.0 * delta
+		target.x = clampf(target.x + mv.x, -82.0, 82.0)
+		target.z = clampf(target.z + mv.z, -48.0, 82.0)
 		_update_camera()
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -184,21 +298,21 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			_dragging = event.pressed
 		elif event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
-			distance = clampf(distance * 0.90, 4.0, 72.0)
+			distance = clampf(distance * 0.90, 4.0, 120.0)
 			_update_camera()
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed:
-			distance = clampf(distance * 1.10, 4.0, 72.0)
+			distance = clampf(distance * 1.10, 4.0, 120.0)
 			_update_camera()
 	elif event is InputEventMouseMotion and _dragging and _cam_preset != 1:
 		yaw -= event.relative.x * 0.006
-		pitch = clampf(pitch + event.relative.y * 0.006, 0.01, 1.22)
+		pitch = clampf(pitch + event.relative.y * 0.006, 0.01, 1.25)
 		_update_camera()
 	elif event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
 			KEY_1: _apply_lighting(0)
 			KEY_2: _apply_lighting(1)
 			KEY_3: _apply_lighting(2)
-			KEY_C: _apply_camera_preset((_cam_preset + 1) % 7)
+			KEY_C: _apply_camera_preset((_cam_preset + 1) % 8)
 			KEY_B:
 				_bus_running = not _bus_running
 				_refresh_hud()
@@ -216,14 +330,14 @@ func _apply_camera_preset(p: int) -> void:
 			yaw = -1.56
 			pitch = 0.04
 			cam.fov = 40.0
-		1: # Cabina Bus (Tokyo Bus Annai Driver-Eye View!)
-			cam.fov = 46.0
-		2: # Vista 3/4 Amplia del Distrito
-			target = Vector3(3.0, 3.0, -5.0)
-			distance = 52.0
-			yaw = -0.68
-			pitch = 0.42
-			cam.fov = 38.0
+		1: # Cabina Bus (Tokyo Bus Annai Driver-Eye Full 355m Loop!)
+			cam.fov = 48.0
+		2: # Circuito Completo Aéreo (355m Closed Loop!)
+			target = Vector3(0.0, 2.0, 26.0)
+			distance = 112.0
+			yaw = -0.78
+			pitch = 0.56
+			cam.fov = 40.0
 		3: # Puente Peatonal (Hodokyo) sobre la Avenida
 			target = Vector3(17.5, 3.6, -1.0)
 			distance = 19.0
@@ -242,12 +356,18 @@ func _apply_camera_preset(p: int) -> void:
 			yaw = 1.50
 			pitch = 0.42
 			cam.fov = 44.0
-		6: # Seguir Bus NS-355 bajo el Puente Peatonal
-			target = Vector3(_bus_x, 2.0, BUS_LANE_Z)
-			distance = 13.5
+		6: # Cruce Fumikiri Sur (Bulevar Osu + Paso a Nivel Ferroviario!)
+			target = Vector3(22.0, 2.5, 56.5)
+			distance = 24.0
+			yaw = -1.50
+			pitch = 0.06
+			cam.fov = 42.0
+		7: # Seguir Bus NS-355 por todo el circuito
+			target = _bus_pos + Vector3(0.0, 2.0, 0.0)
+			distance = 14.5
 			yaw = -0.82
-			pitch = 0.14
-			cam.fov = 38.0
+			pitch = 0.16
+			cam.fov = 40.0
 	if p != 1:
 		_update_camera()
 	_refresh_hud()
@@ -262,42 +382,39 @@ func _apply_lighting(m: int) -> void:
 	var env: Environment = world_env.environment
 	var sky: PanoramaSkyMaterial = env.sky.sky_material
 	if m == 0:
-		# REAL Photographed Japanese Daytime Sky (Sunflowers PureSky 2K!)
 		sky.panorama = _sky_tex_day
 		sky.energy_multiplier = 1.25
 		env.sky_rotation = Vector3(0.0, 0.44, 0.0)
 		env.ambient_light_color = Color(0.56, 0.66, 0.78, 1)
 		env.ambient_light_energy = 0.72
 		env.fog_light_color = Color(0.75, 0.82, 0.89, 1)
-		env.fog_density = 0.0024
+		env.fog_density = 0.0022
 		env.tonemap_exposure = 0.94
 		sun.light_energy = 1.32
 		sun.light_color = Color(1.0, 0.96, 0.90)
 		sun.rotation_degrees = Vector3(-42.0, -30.0, 0.0)
 		for s in _spills: s.light_energy = 0.45
 	elif m == 1:
-		# REAL Photographed Japanese Yuyake Dusk Sky (Kloppenheim 06 PureSky 2K!)
 		sky.panorama = _sky_tex_dusk
 		sky.energy_multiplier = 1.05
 		env.sky_rotation = Vector3(0.0, 0.45, 0.0)
 		env.ambient_light_color = Color(0.52, 0.46, 0.56, 1)
 		env.ambient_light_energy = 0.52
 		env.fog_light_color = Color(0.76, 0.60, 0.50, 1)
-		env.fog_density = 0.0028
+		env.fog_density = 0.0026
 		env.tonemap_exposure = 0.92
 		sun.light_energy = 1.05
 		sun.light_color = Color(1.0, 0.66, 0.40)
 		sun.rotation_degrees = Vector3(-14.0, -48.0, 0.0)
 		for s in _spills: s.light_energy = 1.65
 	else:
-		# REAL Photographed Urban Night Sky (Kloppenheim 07 PureSky 2K!)
 		sky.panorama = _sky_tex_night
 		sky.energy_multiplier = 0.36
 		env.sky_rotation = Vector3(0.0, 0.70, 0.0)
 		env.ambient_light_color = Color(0.20, 0.28, 0.44, 1)
 		env.ambient_light_energy = 0.24
 		env.fog_light_color = Color(0.09, 0.13, 0.21, 1)
-		env.fog_density = 0.0032
+		env.fog_density = 0.0030
 		env.tonemap_exposure = 1.04
 		sun.light_energy = 0.18
 		sun.light_color = Color(0.48, 0.62, 0.92)
@@ -322,7 +439,8 @@ func _apply_res(r: int) -> void:
 func _refresh_hud() -> void:
 	if status_label == null: return
 	var tnames := ["Día Natural", "Ocaso Japonés", "Noche Urbana"]
-	var cnames := ["Avenida 4 Carriles", "Cabina Bus (Annai)", "3/4 Distrito", "Puente Peatonal", "Callejón Sin Acera", "Konbini y Templo", "Seguir Bus"]
+	var cnames := ["Avenida 4 Carriles", "Cabina Bus (Loop)", "Circuito Aéreo", "Puente Peatonal", "Callejón Sin Acera", "Konbini y Templo", "Fumikiri Sur", "Seguir Bus"]
 	var rnames := ["1080p", "720p HD", "400x240 3DS"]
 	var bstate := "ON" if _bus_running else "PAUSA"
-	status_label.text = "名古屋バス案内  |  %s  |  Cám: %s  |  Bus: %s  |  %s  |  [1-3] Cielo  [C] Cám  [B] Bus  [R] Res  [F11]" % [tnames[_time_mode], cnames[_cam_preset], bstate, rnames[_res_mode]]
+	var next_stop: String = STOP_NAMES[_next_stop_idx]
+	status_label.text = "名古屋バス案内 (Loop 355m)  |  Próx: %s  |  %s  |  Cám: %s  |  Bus: %s  |  %s  |  [1-3] Cielo [C] Cám [B] Bus [R] Res" % [next_stop, tnames[_time_mode], cnames[_cam_preset], bstate, rnames[_res_mode]]

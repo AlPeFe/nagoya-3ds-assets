@@ -3,6 +3,8 @@
 Assets 3D, texturas optimizadas y pipeline en **Blender 5.3** diseñados para un proyecto de estilo **Nintendo 3DS (GPU PICA200)** con dirección artística **seria y realista-estilizada** (inspirada en *Shin Megami Tensei IV*, *Tetsudou Nippon! Rosen Tabi*, *A-Train 3D* y *Shenmue*), pensados para ejecutarse en hardware real sin sobrecarga de geometría ni shaders pesados.
 
 ![Distrito Urbano Denso de Nagoya — Vista Cabina Bus estilo Tokyo Bus Guide (東京バス案内)](renders/render_nagoya_driver_cab.png)
+![Distrito Urbano Denso de Nagoya — Circuito Urbano Cerrado de 355 m (Vista Aérea)](renders/render_nagoya_loop_aerial.png)
+![Distrito Urbano Denso de Nagoya — Bulevar Sur Osu y Paso a Nivel Ferroviario Fumikiri (踏切)](renders/render_nagoya_south_fumikiri.png)
 ![Distrito Urbano Denso de Nagoya — Avenida 4 Carriles, Puente Peatonal Hodōkyō, Bus NS-355 y 3 NPCs](renders/render_nagoya_street_overpass.png)
 ![Distrito Urbano Denso de Nagoya — Vista 3/4 Completa (Mansions, Oficinas, Machiya, Kissa, Parque y Puente)](renders/render_nagoya_34_district.png)
 ![Distrito Urbano Denso de Nagoya — Callejón Residencial Sin Acera (路側帯) con Muros de Bloques y Portones](renders/render_nagoya_side_lane_walls.png)
@@ -92,11 +94,11 @@ Reconstruidos con proporciones **4.4–5.1 cabezas**, rostros anime esculpidos c
 
 ### 7. Escenas jugables en Godot 4 (GL Compatibility / 3DS)
 - `project.godot` — Proyecto **Godot 4.3+ / 4.8** con renderizador `gl_compatibility`, sombras direccionales `4096×4096` suaves y escena principal **`res://godot/nagoya_district.tscn`**.
-- `godot/nagoya_district.tscn` (escena principal **Distrito Urbano Denso de Nagoya**) + `godot/nagoya_district_controller.gd`:
-  - Ensamblada con el kit modular `scripts/nagoya_arch_kit.py` + `scripts/build_nagoya_dense_district.py` (`assets/scene_nagoya_district/scene_nagoya_district.glb` / `.blend`), texturas PBR CC0 reales (`Diffuse + Normal + Roughness`), Vertex Color AO horneado (`COLOR_0`), follaje *alpha-cutout* (`ALPHA_SCISSOR`) y cielo panorámico estático nublado `2K HDR`.
-  - Incluye avenida de **4 carriles** con mediana ajardinada, **puente peatonal elevado (*hodōkyō*)**, **mansions** residenciales de 5–6 plantas con balcones/AC/escalera exterior, **edificio de oficinas** de 7 plantas, **konbini con parking frontal de 5 plazas** y *kei-cars*, **callejón residencial sin acera elevada (`路側帯`)** flanqueado por casas tradicionales con muro de bloques *burokku-bei*, **parque de barrio** y **templo/santuario** con *torii*, *temizuya* y *hondō*, además de los **3 NPCs PSX/3DS** y el **Bus Municipal `NS-355`** pasando en tiempo real bajo el puente peatonal.
-  - `C`: alternar entre **6 cámaras** (`Avenida 4 Carriles`, `3/4 Distrito`, `Puente Peatonal`, `Callejón Sin Acera`, `Konbini y Templo`, `Seguir Bus`).
-  - `1` / `2` / `3`: **Tarde Nublada**, **Ocaso** y **Noche Urbana**. `B`: pausar/reanudar bus. `R`: `1080p` / `720p` / `400×240` (3DS). `F11`: pantalla completa.
+- `godot/nagoya_district.tscn` (escena principal **Circuito Urbano Cerrado de Nagoya — 355 m**) + `godot/nagoya_district_controller.gd`:
+  - Ensamblada con `scripts/nagoya_arch_kit.py`, `scripts/nagoya_loop_extension.py`, `scripts/harmonize_nagoya_art_direction.py` y `scripts/build_nagoya_dense_district.py` (`assets/scene_nagoya_district/scene_nagoya_district.glb` / `.blend`), texturas PBR CC0 armonizadas con filtrado bilateral, Vertex Color AO horneado (`COLOR_0`), follaje *alpha-cutout* (`ALPHA_SCISSOR`), sombreado unificado `DIFFUSE_BURLEY` y **3 cielos reales fotografiados CC0 `2K` HDRI** (`sunflowers_puresky`, `kloppenheim_06_puresky`, `kloppenheim_07_puresky`).
+  - Circuito completo de **355 m** con 4 intersecciones semaforizadas (*shingōki*), **4 paradas de bus** (`栄・広小路`, `大須神社西`, `大須公園南`, `栄東オフィス前`), avenida norte de 4 carriles con mediana y **puente peatonal (*hodōkyō*)**, **bulevar sur Osu con paso a nivel ferroviario (*fumikiri*, `踏切`)**, comisaría *kōban*, 2 *konbinis* con parking frontal, *mansions* de 5–6 plantas, torres de oficinas de 7 plantas, callejón sin acera (`路側帯`) con casas tras muros *burokku-bei*, parque de barrio y templo/santuario, con el **Bus Municipal `NS-355`** recorriendo todo el circuito en bucle continuo junto a los **3 NPCs PSX/3DS**.
+  - `C`: alternar entre **8 cámaras** (`Avenida 4 Carriles`, `Cabina Bus (Loop)`, `Circuito Aéreo`, `Puente Peatonal`, `Callejón Sin Acera`, `Konbini y Templo`, `Fumikiri Sur`, `Seguir Bus`).
+  - `1` / `2` / `3`: **Día Natural**, **Ocaso Japonés** y **Noche Urbana**. `B`: pausar/reanudar bus. `R`: `1080p` / `720p` / `400×240` (3DS). `F11`: pantalla completa.
 - `godot/sakae_pilot_block.tscn` + `godot/pilot_controller.gd` — Manzana Piloto Hero Block (`Machiya` + `Kissa`).
 - `godot/pokemon_main_street.tscn` (**Sakae-machi Main Street x3**) + `godot/main_street_controller.gd`:
   - Iluminación urbana cinematográfica y sobria con **tone mapping AgX**, etalonaje desaturado con contraste fílmico, sombras PSSM de 4 cascadas, luz ambiental azul fría, bruma aérea, 4 focos de derrame cálido desde los comercios (`ShopSpills`) y **2 faros `SpotLight3D` dinámicos en el bus en movimiento**.

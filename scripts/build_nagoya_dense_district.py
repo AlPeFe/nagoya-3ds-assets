@@ -30,6 +30,7 @@ if SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, SCRIPTS_DIR)
 
 import nagoya_arch_kit as K
+import nagoya_loop_extension as LOOP
 
 OUT_DIR    = os.path.join(REPO, "assets", "scene_nagoya_district")
 RENDER_DIR = os.path.join(REPO, "renders")
@@ -147,8 +148,8 @@ def build_road_network():
     sz = 0.18
     x_min, x_max = -78.0, 86.0
 
-    # Deep ground backing slab beneath the whole district (clean plain unmarked asphalt!)
-    K.make_arch_box("District_BaseGround", (4.0, 4.0, -0.18), (195.0, 145.0, 0.32), M["ASPHALT_PK"], c, uv_tile=6.0, vcol_ao=False)
+    # Deep ground backing slab beneath the whole closed loop (clean plain unmarked asphalt!)
+    K.make_arch_box("District_BaseGround", (2.0, -18.0, -0.18), (215.0, 185.0, 0.32), M["ASPHALT_PK"], c, uv_tile=6.0, vcol_ao=False)
 
     # 1. Twin 2-Lane Carriageways (4 lanes total!)
     build_crowned_carriageway("Avenue_North2Lanes", x_min, x_max,  0.55,  7.15, M["ASPHALT_2L"], c, tile_len=7.4)
@@ -156,8 +157,8 @@ def build_road_network():
     # Center median gap asphalt backing (under crosswalks & junctions)
     K.make_arch_box("Avenue_MedianBase", (3.0, 0.0, 0.004), (x_max - x_min, 1.24, 0.014), M["ASPHALT_PK"], c, uv_tile=3.0, vcol_ao=False)
 
-    # 2. Landscaped Central Concrete Median Strip (broken cleanly at West Crosswalk X=-13.5 & Side Lane X=+12.0!)
-    median_segs = [(-76.0, -16.0), (-11.0, 8.8), (15.2, 84.0)]
+    # 2. Landscaped Central Concrete Median Strip (broken cleanly at West/East Loop Intersections X=+-58, West Crosswalk X=-13.5 & Side Lane X=+12.0!)
+    median_segs = [(-78.0, -64.5), (-51.5, -16.0), (-11.0, 8.8), (15.2, 51.5), (64.5, 84.0)]
     for si, (mx0, mx1) in enumerate(median_segs):
         mlen = mx1 - mx0
         mcx = (mx0 + mx1) * 0.5
@@ -216,13 +217,21 @@ def build_road_network():
     K.make_arch_box("Konbini_Apron", (-34.5, 9.3, 0.03), (16.4, 4.2, 0.06), M["SIDEWALK"], c, uv_tile=2.2, vcol_ao=False)
     K.make_arch_box("Konbini_ApronCurb", (-34.5, 7.28, 0.03), (16.4, 0.22, 0.06), M["GRANITE"], c, uv_tile=1.6, bevel=0.015)
 
-    # 7. Continuous Raised Stone South Sidewalk (Y = -7.2 .. -24.5)
-    K.make_arch_box("Sidewalk_S", (3.0, -15.8, sz * 0.5), (x_max - x_min, 17.2, sz), M["SIDEWALK"], c, uv_tile=2.2, vcol_ao=False)
-    n_curb_s = 72
-    bw_s = (x_max - x_min) / float(n_curb_s)
-    for ci in range(n_curb_s):
-        cx = x_min + (ci + 0.5) * bw_s
-        K.make_arch_box(f"Curb_S_{ci:02d}", (cx, -7.28, sz * 0.5), (bw_s - 0.04, 0.20, sz), M["GRANITE"], c, uv_tile=1.4, bevel=0.022, vcol_bot=(0.60, 0.60, 0.62))
+    # 7. Raised Stone South Sidewalk (split cleanly at West X=-58 and East X=+58 Loop Intersections!)
+    south_sw_segs = [
+        ("SW", -78.0, -62.5),
+        ("SM", -53.5,  53.5),
+        ("SE",  62.5,  86.0),
+    ]
+    for tag, sx0, sx1 in south_sw_segs:
+        slen = sx1 - sx0
+        scx = (sx0 + sx1) * 0.5
+        K.make_arch_box(f"Sidewalk_S_{tag}", (scx, -15.8, sz * 0.5), (slen, 17.2, sz), M["SIDEWALK"], c, uv_tile=2.2, vcol_ao=False)
+        n_curb_s = max(2, int(slen / 1.9))
+        bw_s = slen / float(n_curb_s)
+        for ci in range(n_curb_s):
+            cx = sx0 + (ci + 0.5) * bw_s
+            K.make_arch_box(f"Curb_S_{tag}_{ci:02d}", (cx, -7.28, sz * 0.5), (bw_s - 0.04, 0.20, sz), M["GRANITE"], c, uv_tile=1.4, bevel=0.022, vcol_bot=(0.60, 0.60, 0.62))
 
     # 8. Yellow Tactile Braille Pads (Tenji) at Bus Stop & West Crosswalk!
     K.make_arch_box("Tenji_BusStop",  (-4.4,  7.62, sz + 0.007), (4.0, 0.34, 0.014), M["TENJI"], c, bevel=0.004, vcol_ao=False)
@@ -280,27 +289,23 @@ def build_all_buildings():
     K.build_jp_mansion(M, "South_Mansion_East", (29.5, -16.8, oz), math.pi, col_south, floors=6, wall_mat_key="MANSION_T1")
     # South-East Walled Traditional House!
     K.build_walled_ikkodate(M, "South_Walled_East", (43.5, -16.2, oz), math.pi, col_south, seed=47)
-    # Far-West South Mansion framing behind Temple
-    K.build_jp_mansion(M, "South_Mansion_FarW", (-53.0, -17.2, oz), math.pi, col_south, floors=5, wall_mat_key="MANSION_T1")
 
-    # === BACKGROUND DENSITY SKYLINE ROW (REAL ARCHITECTURAL BLOCKS — ZERO VOID EDGES!) ===
+    # === BACKGROUND DENSITY SKYLINE ROW (NORTH & INNER LOOP CORE — ZERO VOID EDGES!) ===
     K.build_office_building(M, "BG_Office_NW", (-34.5, 38.5, 0.0), 0.0, col_bg, floors=6)
     K.build_jp_mansion(M, "BG_Mansion_N1", (-17.5, 34.5, 0.0), 0.0, col_bg, floors=6, wall_mat_key="MANSION_T2")
     K.build_jp_mansion(M, "BG_Mansion_N2", (-5.5, 32.0, 0.0), 0.0, col_bg, floors=5, wall_mat_key="MANSION_T1")
     K.build_jp_mansion(M, "BG_Mansion_NE", (34.5, 35.0, 0.0), 0.0, col_bg, floors=6, wall_mat_key="MANSION_T1")
     K.build_office_building(M, "BG_Office_FarE", (59.5, 17.2, oz), 0.0, col_bg, floors=7)
     K.build_jp_mansion(M, "BG_Mansion_FarE2", (74.0, 17.0, oz), 0.0, col_bg, floors=6, wall_mat_key="MANSION_T1")
-    K.build_office_building(M, "BG_Office_FarES", (58.5, -17.2, oz), math.pi, col_bg, floors=6)
-    K.build_jp_mansion(M, "BG_Mansion_FarES2", (73.5, -17.0, oz), math.pi, col_bg, floors=5, wall_mat_key="MANSION_T2")
-    # Far-West avenue canyon closing blocks so West view disappears naturally into Nagoya city!
+    # Far-West North avenue closing blocks
     K.build_office_building(M, "BG_Office_FarWN", (-65.5, 17.2, oz), 0.0, col_bg, floors=6)
-    K.build_jp_mansion(M, "BG_Mansion_FarWS", (-67.0, -17.2, oz), math.pi, col_bg, floors=6, wall_mat_key="MANSION_T2")
     K.build_jp_mansion(M, "BG_Mansion_FarWN2", (-52.0, 35.0, 0.0), 0.0, col_bg, floors=6, wall_mat_key="MANSION_T1")
 
-    K.build_jp_mansion(M, "BG_Mansion_SW", (-36.0, -35.5, 0.0), math.pi, col_bg, floors=5, wall_mat_key="MANSION_T2")
+    # Inner-loop central city block core (back-to-back between Sakae South & Osu South Loop!)
+    K.build_jp_mansion(M, "BG_Mansion_SW", (-32.0, -34.5, 0.0), math.pi, col_bg, floors=5, wall_mat_key="MANSION_T2")
     K.build_jp_mansion(M, "BG_Mansion_SM", (-11.0, -33.5, 0.0), math.pi, col_bg, floors=6, wall_mat_key="MANSION_T1")
     K.build_office_building(M, "BG_Office_SE", (10.5, -34.5, 0.0), math.pi, col_bg, floors=6)
-    K.build_jp_mansion(M, "BG_Mansion_SE", (36.0, -34.5, 0.0), math.pi, col_bg, floors=6, wall_mat_key="MANSION_T2")
+    K.build_jp_mansion(M, "BG_Mansion_SE", (32.5, -34.5, 0.0), math.pi, col_bg, floors=6, wall_mat_key="MANSION_T2")
 
     # Distant Iconic Nagoya TV Tower (Mirai Tower) down the East vanishing point of the 4-lane avenue!
     tx_t, ty_t = 88.0, 0.0
@@ -627,6 +632,8 @@ def build_tokyo_bus_guide_traffic_furniture(c, oz):
 build_road_network()
 build_all_buildings()
 build_street_life()
+# Closed 355m Tokyo Bus Guide Urban Loop (West Temple/Koban Ave + South Osu Boulevard w/ Fumikiri + East Office Ave!)
+LOOP.build_nagoya_loop_extension(M, col_roads, col_south, col_bg, col_props, col_trees, col_bus)
 
 # Integrate Nagoya City Bus (NS-355) in North outer bus lane (Y = +5.25), gliding under Overpass at X=+16.5!
 bpy.ops.import_scene.gltf(filepath=BUS_GLB)
@@ -789,10 +796,16 @@ shoot((-34.0, -34.0, 22.0), (4.0, 6.0, 3.0), 28.0, "render_nagoya_34_district.pn
 # 4. Narrow Flush Residential Side Lane WITH NO RAISED SIDEWALK (路側帯) + Walled Ikkodate Houses + Kabu Mira + Natural Sky!
 shoot((12.0, 12.2, 1.72), (11.6, 36.0, 2.5), 28.0, "render_nagoya_side_lane_walls.png")
 
-# 5. West District: Konbini 5-Space Parking Lot + 6F Mansion + Neighborhood Park + Temple / Shrine Precinct!
+# 5. West District + NW Loop Intersection: Konbini Parking + Mansion + Park + Temple + Koban!
 shoot((-4.5, -1.0, 16.5), (-35.5, -2.5, 2.2), 23.0, "render_nagoya_konbini_temple.png")
 
-# 6. Authentic Nagoya Urban Night using REAL Photographed Night Sky (Kloppenheim 07 PureSky!)
+# 6. NEW LOOP QA 1: South Osu Boulevard + Railway Fumikiri Crossing (踏切) + Bus Stop #3 (Driver-level view!)
+shoot((-2.0, -58.0, 2.25), (32.0, -56.2, 2.6), 28.0, "render_nagoya_south_fumikiri.png")
+
+# 7. NEW LOOP QA 2: Full Elevated Aerial Overview of the Complete 355m Closed Nagoya Bus Loop!
+shoot((-78.0, -96.0, 68.0), (2.0, -24.0, 2.0), 26.0, "render_nagoya_loop_aerial.png")
+
+# 8. Authentic Nagoya Urban Night using REAL Photographed Night Sky (Kloppenheim 07 PureSky!)
 w_env.image = K.load_img(HDRI_NIGHT, lin_cs)
 w_map.inputs["Rotation"].default_value = (0.0, 0.0, math.radians(40))
 w_mixc.inputs[6].default_value = (0.03, 0.05, 0.09, 1.0)
