@@ -5,11 +5,11 @@
 [ext_resource type="PackedScene" path="res://assets/npc_nagoya_adult_psx3ds/npc_nagoya_adult_psx3ds.glb" id="3_adult"]
 [ext_resource type="PackedScene" path="res://assets/npc_nagoya_woman_psx3ds/npc_nagoya_woman_psx3ds.glb" id="4_woman"]
 [ext_resource type="PackedScene" path="res://assets/npc_nagoya_driver_psx3ds/npc_nagoya_driver_psx3ds.glb" id="5_driver"]
-[ext_resource type="Texture2D" path="res://assets/scene_sakae_pilot/textures/sky_kloofendal_48d_partly_cloudy_puresky_2k.hdr" id="6_sky"]
+[ext_resource type="Texture2D" path="res://assets/scene_sakae_pilot/textures/sky_nagoya_day_sunflowers_2k.hdr" id="6_sky_day"]
 
 [sub_resource type="PanoramaSkyMaterial" id="PanoramaSkyMaterial_1"]
-panorama = ExtResource("6_sky")
-energy_multiplier = 0.85
+panorama = ExtResource("6_sky_day")
+energy_multiplier = 1.25
 
 [sub_resource type="Sky" id="Sky_1"]
 sky_material = SubResource("PanoramaSkyMaterial_1")
@@ -17,27 +17,29 @@ sky_material = SubResource("PanoramaSkyMaterial_1")
 [sub_resource type="Environment" id="Environment_1"]
 background_mode = 2
 sky = SubResource("Sky_1")
-sky_rotation = Vector3(0, 2.0, 0)
+sky_rotation = Vector3(0, 0.44, 0)
 ambient_light_source = 3
-ambient_light_sky_contribution = 0.72
-ambient_light_color = Color(0.38, 0.48, 0.66, 1)
-ambient_light_energy = 0.54
+ambient_light_sky_contribution = 0.78
+ambient_light_color = Color(0.56, 0.66, 0.78, 1)
+ambient_light_energy = 0.72
 reflected_light_source = 1
 tonemap_mode = 4
-tonemap_exposure = 0.86
+tonemap_exposure = 0.94
 glow_enabled = true
-glow_intensity = 0.18
-glow_strength = 0.65
-glow_bloom = 0.05
-glow_hdr_threshold = 1.15
+glow_intensity = 0.16
+glow_strength = 0.60
+glow_bloom = 0.04
+glow_hdr_threshold = 1.20
 fog_enabled = true
-fog_light_color = Color(0.64, 0.69, 0.76, 1)
-fog_light_energy = 0.85
-fog_density = 0.0028
+fog_light_color = Color(0.75, 0.82, 0.89, 1)
+fog_light_energy = 0.96
+fog_density = 0.0024
+fog_aerial_perspective = 0.58
+fog_sky_affect = 0.30
 adjustment_enabled = true
-adjustment_brightness = 0.98
-adjustment_contrast = 1.07
-adjustment_saturation = 0.90
+adjustment_brightness = 1.01
+adjustment_contrast = 1.04
+adjustment_saturation = 0.94
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_HUD"]
 content_margin_left = 14.0
@@ -56,11 +58,11 @@ corner_radius_bottom_left = 8
 environment = SubResource("Environment_1")
 
 [node name="SunNagoya" type="DirectionalLight3D" parent="."]
-transform = Transform3D(0.788011, -0.326352, 0.521985, 0, 0.848048, 0.529919, -0.615661, -0.417582, 0.668271, 0, 35, 0)
-light_color = Color(1, 0.93, 0.84, 1)
-light_energy = 1.28
+transform = Transform3D(0.866025, -0.371572, 0.334565, 0, 0.669131, 0.743145, -0.5, -0.643582, 0.579484, 0, 35, 0)
+light_color = Color(1, 0.96, 0.90, 1)
+light_energy = 1.32
 shadow_enabled = true
-shadow_opacity = 0.78
+shadow_opacity = 0.72
 shadow_bias = 0.035
 shadow_normal_bias = 1.15
 shadow_blur = 1.25
@@ -76,49 +78,49 @@ directional_shadow_max_distance = 135.0
 [node name="SpillMachiya" type="OmniLight3D" parent="StreetSpills"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.0, 2.0, -10.2)
 light_color = Color(1, 0.74, 0.36, 1)
-light_energy = 0.55
+light_energy = 0.45
 omni_range = 8.5
 omni_attenuation = 1.5
 
 [node name="SpillKissa" type="OmniLight3D" parent="StreetSpills"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.4, 2.0, -10.4)
 light_color = Color(1, 0.76, 0.42, 1)
-light_energy = 0.55
+light_energy = 0.45
 omni_range = 8.5
 omni_attenuation = 1.5
 
 [node name="SpillKonbini" type="OmniLight3D" parent="StreetSpills"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34.5, 2.6, -19.2)
-light_color = Color(0.90, 0.96, 1.0, 1)
-light_energy = 0.85
+light_color = Color(0.92, 0.97, 1.0, 1)
+light_energy = 0.75
 omni_range = 14.0
 omni_attenuation = 1.4
 
 [node name="SpillOverpass" type="OmniLight3D" parent="StreetSpills"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.5, 4.6, -4.2)
 light_color = Color(0.92, 0.95, 1.0, 1)
-light_energy = 0.45
+light_energy = 0.40
 omni_range = 13.0
 omni_attenuation = 1.5
 
 [node name="SpillMedianW" type="OmniLight3D" parent="StreetSpills"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.0, 6.8, 0.0)
 light_color = Color(1, 0.82, 0.52, 1)
-light_energy = 0.65
+light_energy = 0.55
 omni_range = 16.0
 omni_attenuation = 1.4
 
 [node name="SpillMedianE" type="OmniLight3D" parent="StreetSpills"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.0, 6.8, 0.0)
 light_color = Color(1, 0.82, 0.52, 1)
-light_energy = 0.65
+light_energy = 0.55
 omni_range = 16.0
 omni_attenuation = 1.4
 
 [node name="SpillSideLane" type="OmniLight3D" parent="StreetSpills"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.0, 4.2, -26.0)
 light_color = Color(1, 0.80, 0.46, 1)
-light_energy = 0.50
+light_energy = 0.45
 omni_range = 12.0
 omni_attenuation = 1.5
 
@@ -137,16 +139,16 @@ transform = Transform3D(0.898794, 0, 0.438371, 0, 1, 0, -0.438371, 0, 0.898794, 
 script = ExtResource("2_ctrl")
 
 [node name="Camera3D" type="Camera3D" parent="CameraRig"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.2, 1.72, -5.1)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.8, 1.78, -5.1)
 current = true
-fov = 38.0
+fov = 40.0
 near = 0.25
-far = 360.0
+far = 380.0
 
 [node name="HUD" type="CanvasLayer" parent="."]
 
 [node name="Margin" type="MarginContainer" parent="HUD"]
-offset_right = 1680.0
+offset_right = 1760.0
 offset_bottom = 60.0
 theme_override_constants/margin_left = 18
 theme_override_constants/margin_top = 16
@@ -161,6 +163,6 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_HUD")
 
 [node name="StatusLabel" type="Label" parent="HUD/Margin/Panel"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.94, 0.95, 0.97, 1)
+theme_override_colors/font_color = Color(0.95, 0.96, 0.98, 1)
 theme_override_font_sizes/font_size = 17
-text = "名古屋・栄地区 (Nagoya Distrito Urbano)  |  Tarde Nublada  |  Cám: Avenida 4 Carriles  |  [1-3] Luz  [C] Cám  [B] Bus  [R] Res  [F11]"
+text = "名古屋バス案内 (Tokyo Bus Guide Style)  |  Día Natural  |  Cám: Avenida 4 Carriles  |  [1-3] Cielo  [C] Cám  [B] Bus  [R] Res  [F11]"

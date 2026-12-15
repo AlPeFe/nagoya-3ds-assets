@@ -34,7 +34,9 @@ import nagoya_arch_kit as K
 OUT_DIR    = os.path.join(REPO, "assets", "scene_nagoya_district")
 RENDER_DIR = os.path.join(REPO, "renders")
 TEX_DIR    = os.path.join(REPO, "assets", "scene_sakae_pilot", "textures")
-HDRI_SKY   = os.path.join(TEX_DIR, "sky_kloofendal_48d_partly_cloudy_puresky_2k.hdr")
+HDRI_DAY   = os.path.join(TEX_DIR, "sky_nagoya_day_sunflowers_2k.hdr")
+HDRI_DUSK  = os.path.join(TEX_DIR, "sky_nagoya_dusk_kloppenheim06_2k.hdr")
+HDRI_NIGHT = os.path.join(TEX_DIR, "sky_nagoya_night_kloppenheim07_2k.hdr")
 BUS_GLB    = os.path.join(REPO, "assets", "bus_nagoya_ns355", "nagoya_bus_3ds_512.glb")
 ADULT_GLB  = os.path.join(REPO, "assets", "npc_nagoya_adult_psx3ds", "npc_nagoya_adult_psx3ds.glb")
 WOMAN_GLB  = os.path.join(REPO, "assets", "npc_nagoya_woman_psx3ds", "npc_nagoya_woman_psx3ds.glb")
@@ -64,11 +66,20 @@ col_trees = make_col("District_Zelkova_Trees")
 col_bus   = make_col("District_Vehicles")
 
 M = K.create_material_palette()
-# Extra concrete utility pole material using plaster normal/roughness
+# Extra concrete utility pole + Tokyo Bus Guide municipal traffic materials
 M["CONC_POLE"] = K.make_pbr_mat(
     "Nagoya_ConcPole", K.T("tex_plaster_diff.png"), K.T("tex_plaster_norm.png"),
     rough_val=0.88, norm_str=0.45, tint=(0.74, 0.75, 0.77)
 )
+M["SIG_GREEN"]  = K.make_pbr_mat("Nagoya_SigGreen",  color=(0.10, 0.92, 0.56), rough_val=0.20, emit_val=3.2, use_vcol=False)
+M["SIG_AMBER"]  = K.make_pbr_mat("Nagoya_SigAmber",  color=(0.98, 0.64, 0.08), rough_val=0.22, emit_val=0.25, use_vcol=False)
+M["SIG_RED"]    = K.make_pbr_mat("Nagoya_SigRed",    color=(0.96, 0.14, 0.10), rough_val=0.20, emit_val=3.2, use_vcol=False)
+M["SIG_OFF"]    = K.make_pbr_mat("Nagoya_SigOff",    color=(0.06, 0.07, 0.08), rough_val=0.35, use_vcol=False)
+M["POST_RED"]   = K.make_pbr_mat("Nagoya_PostRed",   color=(0.68, 0.12, 0.10), rough_val=0.44, metallic=0.18)
+M["MIRROR_ORG"] = K.make_pbr_mat("Nagoya_MirrorOrg", color=(0.86, 0.36, 0.06), rough_val=0.42, metallic=0.15)
+M["MIRROR_GLS"] = K.make_pbr_mat("Nagoya_MirrorGls", color=(0.74, 0.78, 0.82), rough_val=0.06, metallic=0.92, use_vcol=False)
+M["VEND_GLOW"]  = K.make_pbr_mat("Nagoya_VendGlow",  color=(0.94, 0.97, 1.00), rough_val=0.24, emit_val=1.35, use_vcol=False)
+M["SIGN_BLUE"]  = K.make_pbr_mat("Nagoya_SignBlue",  color=(0.08, 0.32, 0.62), rough_val=0.40, use_vcol=False)
 
 
 # ---------------------------------------------------------------------------
@@ -484,6 +495,130 @@ def build_street_life():
     K.build_kei_car(M, "Avenue_Kei_Eastbound", (-10.5, -4.95, 0.02), 0.0, M["KEI_SILVER"], col_bus)
     K.build_kei_car(M, "SideLane_Kei_Parked",  (13.65, 31.8, 0.02), math.radians(90), M["KEI_WHITE"], col_bus)
 
+    # 9. TOKYO BUS GUIDE (東京バス案内) ROADSIDE TRAFFIC FURNITURE & STREET VARIETY!
+    build_tokyo_bus_guide_traffic_furniture(c, oz)
+
+
+def build_tokyo_bus_guide_traffic_furniture(c, oz):
+    """
+    Signature Tokyo Bus Guide (Dreamcast/PS2) road-corridor realism:
+      - Overhead Horizontal Japanese Traffic Signals (Shingoki) w/ 3-aspect hoods & pedestrian boxes
+      - White tubular sidewalk guardrails (Gado-paipu) at corners & crossings
+      - Crisp painted asphalt road arrows + Bus Stop Bay road box
+      - Orange-hooded convex corner mirror (Kabu Mira) at the flush Side Lane mouth
+      - Japanese red postbox (〒), glowing drink vending machines (Jidohanbaiki) & speed sign
+    """
+    # A. Horizontal Japanese Cantilever Traffic Signals (Shingoki!)
+    def build_shingoki(sname, px, py, arm_dir_y, green_on=True):
+        # arm_dir_y = -1 (extends South over North carriageway), +1 (extends North over South carriageway)
+        K.add_ao(M, f"{sname}_AO", px, py, oz, 0.68, 0.68, c)
+        K.make_cyl(f"{sname}_Base", (px, py, oz + 0.16), 0.22, 0.32, M["GRANITE"], c, segs=10)
+        K.make_cyl(f"{sname}_Pole", (px, py, oz + 3.25), 0.105, 6.20, M["PIPE_ALU"], c, segs=10, r2=0.085)
+        # Control box on pole
+        K.make_arch_box(f"{sname}_Ctrl", (px, py - arm_dir_y * 0.20, oz + 1.55), (0.28, 0.22, 0.56), M["WHITE_TRIM"], c, bevel=0.01)
+        # Overhead cantilever arm reaching over the 2-lane carriageway (length 4.4m at Z = 5.65m!)
+        ay_mid = py + arm_dir_y * 2.15
+        K.make_cyl(f"{sname}_Arm", (px, ay_mid, oz + 5.65), 0.068, 4.40, M["PIPE_ALU"], c, segs=8, rot=(math.pi * 0.5, 0, 0))
+        K.make_tube(f"{sname}_Brace", (px, py, oz + 5.05), (px, py + arm_dir_y * 1.45, oz + 5.65), 0.036, M["PIPE_ALU"], c, segs=6)
+        # Horizontal 3-aspect Japanese signal housing (1.36m wide across Y!)
+        sy = py + arm_dir_y * 3.35
+        K.make_arch_box(f"{sname}_Head", (px, sy, oz + 5.65), (0.28, 1.38, 0.42), M["PIPE_ALU"], c, bevel=0.018)
+        # 3 Lenses (Green, Amber, Red) + circular sun visors facing BOTH approaching directions (+X & -X)!
+        lens_cfg = [
+            (-0.42, M["SIG_GREEN"] if green_on else M["SIG_OFF"]),
+            ( 0.00, M["SIG_OFF"]),
+            ( 0.42, M["SIG_OFF"] if green_on else M["SIG_RED"]),
+        ]
+        for lx_sgn, ftag in [(-1.0, "W"), (1.0, "E")]:
+            for dy_l, lmat in lens_cfg:
+                K.make_cyl(f"{sname}_L_{ftag}_{dy_l:.2f}", (px + lx_sgn * 0.145, sy + dy_l, oz + 5.65), 0.125, 0.03, lmat, c, segs=12, rot=(0, math.pi * 0.5, 0))
+                K.make_arch_box(f"{sname}_Vis_{ftag}_{dy_l:.2f}", (px + lx_sgn * 0.24, sy + dy_l, oz + 5.79), (0.20, 0.26, 0.03), M["IRON"], c, vcol_ao=False)
+        # Pedestrian crossing signal box (Hokosha-yo Shingo) mounted lower at Z = 3.15m!
+        K.make_arch_box(f"{sname}_PedBox", (px, py + arm_dir_y * 0.34, oz + 3.15), (0.26, 0.22, 0.62), M["PIPE_ALU"], c, bevel=0.012)
+        K.make_arch_box(f"{sname}_PedR",   (px, py + arm_dir_y * 0.46, oz + 3.28), (0.16, 0.02, 0.18), M["SIG_RED"] if green_on else M["SIG_OFF"], c, vcol_ao=False)
+        K.make_arch_box(f"{sname}_PedG",   (px, py + arm_dir_y * 0.46, oz + 3.02), (0.16, 0.02, 0.18), M["SIG_OFF"] if green_on else M["SIG_GREEN"], c, vcol_ao=False)
+        # Small blue Japanese intersection name plaque beside the main signal head!
+        K.make_arch_box(f"{sname}_Plaq",   (px, py + arm_dir_y * 1.45, oz + 5.65), (0.06, 1.05, 0.34), M["SIGN_BLUE"], c, vcol_ao=False)
+        K.make_arch_box(f"{sname}_PlaqT",  (px, py + arm_dir_y * 1.45, oz + 5.65), (0.075, 0.72, 0.09), M["PAINT_WHITE"], c, vcol_ao=False)
+
+    # West Crosswalk traffic lights (Green for main 4-lane avenue so Bus NS-355 flows cleanly!)
+    build_shingoki("Shingoki_WestN", -11.0,  7.75, -1.0, green_on=True)
+    build_shingoki("Shingoki_WestS", -16.0, -7.75,  1.0, green_on=True)
+    # East Side-Lane Junction traffic light (before the Overpass!)
+    build_shingoki("Shingoki_EastN",  14.8,  7.75, -1.0, green_on=True)
+    build_shingoki("Shingoki_EastS",   9.2, -7.75,  1.0, green_on=True)
+
+    # B. Iconic White Japanese Tubular Pedestrian Guardrails (Gado-paipu) along Sidewalk Edges!
+    def build_guardrail(gname, x0, x1, gy):
+        length = abs(x1 - x0)
+        cx = (x0 + x1) * 0.5
+        n_posts = max(2, int(length / 1.9) + 1)
+        K.make_cyl(f"{gname}_Top", (cx, gy, oz + 0.78), 0.032, length, M["WHITE_TRIM"], c, segs=8, rot=(0, math.pi * 0.5, 0))
+        K.make_cyl(f"{gname}_Mid", (cx, gy, oz + 0.44), 0.024, length, M["WHITE_TRIM"], c, segs=8, rot=(0, math.pi * 0.5, 0))
+        for pi in range(n_posts):
+            px = x0 + (x1 - x0) * (pi / float(max(1, n_posts - 1)))
+            K.make_cyl(f"{gname}_P_{pi}", (px, gy, oz + 0.40), 0.034, 0.80, M["WHITE_TRIM"], c, segs=8)
+
+    build_guardrail("Guard_NW_Machiya", -11.2, -6.5,  7.52)
+    build_guardrail("Guard_NE_Kissa",     2.2,  8.3,  7.52)
+    build_guardrail("Guard_NE_Office",   27.0, 35.0,  7.52)
+    build_guardrail("Guard_SW_Park",    -11.4, -5.0, -7.52)
+    build_guardrail("Guard_SE_Mid",       1.8,  8.6, -7.52)
+
+    # C. Crisp Single-Polygon Painted Asphalt Lane Arrows (↑) & Bus Stop Bay Box!
+    def paint_arrow(aname, ax, ay, dir_x):
+        # Clean 7-vertex flat Japanese road arrow pointing strictly along dir_x (-1 West, +1 East)
+        bm = bmesh.new()
+        s = dir_x
+        pts = [
+            (-1.25 * s, -0.13), ( 0.45 * s, -0.13), ( 0.45 * s, -0.44),
+            ( 1.45 * s,  0.00),
+            ( 0.45 * s,  0.44), ( 0.45 * s,  0.13), (-1.25 * s,  0.13),
+        ]
+        vs = [bm.verts.new((ax + px, ay + py, 0.030)) for (px, py) in pts]
+        bm.faces.new(vs if s > 0 else list(reversed(vs)))
+        K.finish_mesh(aname, bm, M["PAINT_WHITE"], c)
+
+    for ai, ax in enumerate([-26.0, -6.4, 11.5, 25.0]):
+        paint_arrow(f"Arr_NOut_{ai}", ax,  5.35, -1.0)
+        paint_arrow(f"Arr_NIn_{ai}",  ax,  2.25, -1.0)
+        paint_arrow(f"Arr_SIn_{ai}",  ax, -2.25,  1.0)
+        paint_arrow(f"Arr_SOut_{ai}", ax, -5.35,  1.0)
+
+    # Marked Sakae Bus Stop Road Bay Box (X = -4.2 .. +6.8, outer North lane!)
+    K.make_arch_box("BusBay_LineS", (1.3, 3.68, 0.029), (11.2, 0.14, 0.008), M["PAINT_WHITE"], c, vcol_ao=False)
+    K.make_arch_box("BusBay_LineW", (-4.3, 5.28, 0.029), (0.14, 3.2, 0.008), M["PAINT_WHITE"], c, vcol_ao=False)
+    K.make_arch_box("BusBay_LineE", ( 6.9, 5.28, 0.029), (0.14, 3.2, 0.008), M["PAINT_WHITE"], c, vcol_ao=False)
+
+    # D. Orange-Hooded Convex Corner Mirror (Kabu Mira) at the Mouth of the Flush Side Lane!
+    mx, my = 9.05, 11.4
+    K.add_ao(M, "KabuMira_AO", mx, my, oz, 0.55, 0.55, c)
+    K.make_cyl("KabuMira_Pole", (mx, my, oz + 1.55), 0.042, 3.10, M["TENJI"], c, segs=8)
+    K.make_cyl("KabuMira_Rim",  (mx + 0.14, my - 0.14, oz + 2.75), 0.36, 0.10, M["MIRROR_ORG"], c, segs=16, rot=(math.pi * 0.5, 0, math.radians(-42)))
+    K.make_cyl("KabuMira_Gls",  (mx + 0.18, my - 0.18, oz + 2.75), 0.31, 0.04, M["MIRROR_GLS"], c, segs=16, rot=(math.pi * 0.5, 0, math.radians(-42)))
+
+    # E. Iconic Japanese Red Postbox (〒) outside Machiya + Glowing Vending Machines (Jidohanbaiki)!
+    px_p, py_p = -8.05, 8.32
+    K.add_ao(M, "Postbox_AO", px_p, py_p, oz, 0.72, 0.72, c)
+    K.make_cyl("Postbox_Leg",  (px_p, py_p, oz + 0.32), 0.075, 0.64, M["IRON"], c, segs=8)
+    K.make_arch_box("Postbox_Body", (px_p, py_p, oz + 0.96), (0.44, 0.42, 0.74), M["POST_RED"], c, bevel=0.025)
+    K.make_arch_box("Postbox_Cap",  (px_p, py_p, oz + 1.36), (0.48, 0.46, 0.08), M["POST_RED"], c, bevel=0.02)
+    K.make_arch_box("Postbox_Slot", (px_p, py_p - 0.215, oz + 1.18), (0.28, 0.03, 0.05), M["IRON"], c, vcol_ao=False)
+    K.make_arch_box("Postbox_Mark", (px_p, py_p - 0.215, oz + 0.94), (0.18, 0.02, 0.14), M["PAINT_WHITE"], c, vcol_ao=False)
+
+    # 2 Glowing Japanese Drink Vending Machines (beside Mansion #1 & Konbini!)
+    for vi, (vx, vy, vmat) in enumerate([(-14.2, 11.45, M["WHITE_TRIM"]), (-27.0, 19.6, M["SIGN_BLUE"])]):
+        K.add_ao(M, f"Vend_{vi}_AO", vx, vy, oz, 1.35, 0.95, c)
+        K.make_arch_box(f"Vend_{vi}_Body", (vx, vy, oz + 0.92), (1.06, 0.68, 1.84), vmat, c, bevel=0.02)
+        K.make_arch_box(f"Vend_{vi}_Disp", (vx, vy - 0.33, oz + 1.24), (0.88, 0.05, 0.86), M["VEND_GLOW"], c, vcol_ao=False)
+        K.make_arch_box(f"Vend_{vi}_Slot", (vx, vy - 0.33, oz + 0.42), (0.82, 0.06, 0.28), M["IRON"], c, vcol_ao=False)
+
+    # F. Slim Circular Japanese Road Sign (40 km/h) on North Sidewalk approaching Bus Stop
+    sx, sy = 6.2, 7.88
+    K.make_cyl("RoadSign_Pole", (sx, sy, oz + 1.65), 0.032, 3.30, M["PIPE_ALU"], c, segs=8)
+    K.make_cyl("RoadSign_Rim",  (sx, sy, oz + 3.05), 0.32, 0.035, M["POST_RED"], c, segs=18, rot=(0, math.pi * 0.5, 0))
+    K.make_cyl("RoadSign_Face", (sx, sy, oz + 3.05), 0.24, 0.042, M["PAINT_WHITE"], c, segs=18, rot=(0, math.pi * 0.5, 0))
+
 
 # ---------------------------------------------------------------------------
 # 4. ASSEMBLE DISTRICT -> IMPORT NAGOYA CITY BUS -> EXPORT GLB & .BLEND!
@@ -502,7 +637,7 @@ for o in list(scene.objects):
         o.location = (1.2, 5.25, 0.02)
         bus_main = o
 if bus_main is not None:
-    bao = K.add_ao(M, "NagoyaBus_AO", 0.0, 0.0, 0.0, 10.6, 3.2, col_bus)
+    bao = K.add_ao(M, "NagoyaBus_AO", 0.0, 0.0, 0.0, 9.6, 2.55, col_bus)
     bao.parent = bus_main
 
 # Export clean Godot-ready GLB & editable .blend (WITHOUT NPCs so Godot instances our 3 NPC GLBs cleanly!)
@@ -535,34 +670,64 @@ for path, loc, rz in [
                 o.rotation_euler = (0, 0, rz)
 scene.frame_set(1)
 
-# Static 2K Partly-Cloudy HDRI Panorama Sky (natural overcast-afternoon Japanese light, zero volumetric fog!)
-world = bpy.data.worlds.new("NagoyaCloudySky")
+# REAL PHOTOGRAPHED 2K CC0 JAPANESE-STYLE SKY (Sunflowers PureSky for Day, Kloppenheim 07 for Night!)
+# Uses Light Path -> Is Camera Ray so the visible sky is airy, bright & photographic while scene bounce stays crisp,
+# plus a seamless pale atmospheric horizon mist blending the lower hemisphere (zero dull grey void in 3/4 views!).
+world = bpy.data.worlds.new("NagoyaNaturalSky")
 scene.world = world
 world.use_nodes = True
 wt = world.node_tree
 wt.nodes.clear()
-w_out = wt.nodes.new("ShaderNodeOutputWorld")
-w_bg  = wt.nodes.new("ShaderNodeBackground")
-w_env = wt.nodes.new("ShaderNodeTexEnvironment")
 cs_names = [i.identifier for i in bpy.data.images.new("_tmp", 1, 1).colorspace_settings.bl_rna.properties["name"].enum_items]
-w_env.image = K.load_img(HDRI_SKY, "Linear Rec.709" if "Linear Rec.709" in cs_names else "Linear")
-w_map = wt.nodes.new("ShaderNodeMapping")
-w_map.inputs["Rotation"].default_value = (0.0, 0.0, math.radians(115))
-w_tc  = wt.nodes.new("ShaderNodeTexCoord")
+lin_cs = "Linear Rec.709" if "Linear Rec.709" in cs_names else "Linear"
+
+w_out  = wt.nodes.new("ShaderNodeOutputWorld")
+w_mixs = wt.nodes.new("ShaderNodeMixShader")
+w_bg_l = wt.nodes.new("ShaderNodeBackground")  # Lighting rays (natural diffuse sky bounce)
+w_bg_c = wt.nodes.new("ShaderNodeBackground")  # Direct camera rays (bright photographic sky!)
+w_lp   = wt.nodes.new("ShaderNodeLightPath")
+w_env  = wt.nodes.new("ShaderNodeTexEnvironment")
+w_env.image = K.load_img(HDRI_DAY, lin_cs)
+w_map  = wt.nodes.new("ShaderNodeMapping")
+# Rotate so clear airy Japanese sky-blue + sculpted sunlit cumulus sit directly down the +X East avenue & +Y side lane!
+w_map.inputs["Rotation"].default_value = (0.0, 0.0, math.radians(25))
+w_tc   = wt.nodes.new("ShaderNodeTexCoord")
+
+# Seamless luminous atmospheric mist over lower hemisphere (Z < +0.02) so elevated 3/4 views look soft & natural!
+w_sep  = wt.nodes.new("ShaderNodeSeparateXYZ")
+w_mr   = wt.nodes.new("ShaderNodeMapRange")
+w_mr.clamp = True
+w_mr.inputs["From Min"].default_value = -0.06
+w_mr.inputs["From Max"].default_value =  0.04
+w_mixc = wt.nodes.new("ShaderNodeMix")
+w_mixc.data_type = "RGBA"
+w_mixc.inputs[6].default_value = (0.58, 0.68, 0.78, 1.0)  # Luminous airy Japanese daytime horizon mist
+
 wt.links.new(w_tc.outputs["Generated"], w_map.inputs["Vector"])
 wt.links.new(w_map.outputs["Vector"], w_env.inputs["Vector"])
-wt.links.new(w_env.outputs["Color"], w_bg.inputs["Color"])
-w_bg.inputs["Strength"].default_value = 0.88
-wt.links.new(w_bg.outputs["Background"], w_out.inputs["Surface"])
+wt.links.new(w_tc.outputs["Generated"], w_sep.inputs["Vector"])
+wt.links.new(w_sep.outputs["Z"], w_mr.inputs["Value"])
+wt.links.new(w_mr.outputs["Result"], w_mixc.inputs["Factor"])
+wt.links.new(w_env.outputs["Color"], w_mixc.inputs[7])
 
-# Crisp grounded Japanese afternoon sun (angled cleanly into both the 4-lane avenue and flush side lane!)
+wt.links.new(w_mixc.outputs[2], w_bg_l.inputs["Color"])
+wt.links.new(w_mixc.outputs[2], w_bg_c.inputs["Color"])
+w_bg_l.inputs["Strength"].default_value = 1.05
+w_bg_c.inputs["Strength"].default_value = 1.48
+
+wt.links.new(w_lp.outputs["Is Camera Ray"], w_mixs.inputs["Fac"])
+wt.links.new(w_bg_l.outputs["Background"], w_mixs.inputs[1])
+wt.links.new(w_bg_c.outputs["Background"], w_mixs.inputs[2])
+wt.links.new(w_mixs.outputs["Shader"], w_out.inputs["Surface"])
+
+# Crisp, realistic Tokyo Bus Guide daytime sun (clear shadows without crushing dark alleys!)
 sd = bpy.data.lights.new("Sun_Nagoya", type="SUN")
-sd.energy = 3.2
-sd.color = (1.0, 0.93, 0.84)
-sd.angle = math.radians(1.5)
+sd.energy = 3.4
+sd.color = (1.0, 0.96, 0.90)
+sd.angle = math.radians(1.6)
 so = bpy.data.objects.new("Sun_Nagoya", sd)
 scene.collection.objects.link(so)
-so.rotation_euler = (math.radians(52), math.radians(8), math.radians(-32))
+so.rotation_euler = (math.radians(48), math.radians(10), math.radians(-30))
 
 # Warm shop/konbini/lamp spill lights (subtle by day, atmospheric by night!)
 spills = []
@@ -598,10 +763,10 @@ scene.render.resolution_x = 1280
 scene.render.resolution_y = 720
 scene.view_settings.view_transform = "AgX"
 try:
-    scene.view_settings.look = "AgX - High Contrast"
+    scene.view_settings.look = "AgX - Medium High Contrast"
 except Exception:
     pass
-scene.view_settings.exposure = -0.18
+scene.view_settings.exposure = 0.02
 
 
 def shoot(pos, target, lens, fname):
@@ -612,25 +777,32 @@ def shoot(pos, target, lens, fname):
     bpy.ops.render.render(write_still=True)
 
 
-# 1. Signature Street-Level 4-Lane Avenue + 3 NPCs + Nagoya Bus + Pedestrian Overpass + Office Tower + Cloudy Sky!
-shoot((-13.2, 5.1, 1.72), (16.5, 4.8, 3.3), 30.0, "render_nagoya_street_overpass.png")
+# 1. Signature Street-Level 4-Lane Avenue + Shingoki Signals + Guardrails + 3 NPCs + Bus + Overpass + Natural Sky!
+shoot((-13.8, 5.1, 1.78), (16.5, 4.8, 3.6), 29.0, "render_nagoya_street_overpass.png")
 
-# 2. Wide 3/4 Elevated District Overview (4-Lane Avenue, Median, Overpass, Mansions, Office, Machiya, Kissa, Park, Temple, Konbini!)
+# 2. TOKYO BUS GUIDE (東京バス案内) Bus-Driver Eye-Level View gliding down the 4-lane avenue toward the Overpass!
+shoot((-20.5, 5.25, 2.28), (18.0, 4.6, 3.2), 28.0, "render_nagoya_driver_cab.png")
+
+# 3. Wide 3/4 Elevated District Overview (Airy natural sky mist, zero dark grey horizon void!)
 shoot((-34.0, -34.0, 22.0), (4.0, 6.0, 3.0), 28.0, "render_nagoya_34_district.png")
 
-# 3. Narrow Flush Residential Side Lane WITH NO RAISED SIDEWALK (路側帯) + Walled Ikkodate Houses + Gates + Utility Wires!
-shoot((12.0, 12.2, 1.72), (11.6, 36.0, 2.3), 28.0, "render_nagoya_side_lane_walls.png")
+# 4. Narrow Flush Residential Side Lane WITH NO RAISED SIDEWALK (路側帯) + Walled Ikkodate Houses + Kabu Mira + Natural Sky!
+shoot((12.0, 12.2, 1.72), (11.6, 36.0, 2.5), 28.0, "render_nagoya_side_lane_walls.png")
 
-# 4. West District: Konbini 5-Space Parking Lot w/ Kei-Cars + 6F Mansion + Neighborhood Park + Temple / Shrine Precinct!
+# 5. West District: Konbini 5-Space Parking Lot + 6F Mansion + Neighborhood Park + Temple / Shrine Precinct!
 shoot((-4.5, -1.0, 16.5), (-35.5, -2.5, 2.2), 23.0, "render_nagoya_konbini_temple.png")
 
-# 5. Moody Nagoya Urban Night down the 4-Lane Avenue (Overpass + Bus + Glowing Machiya/Kissa/Office/Median Lamps!)
-w_bg.inputs["Strength"].default_value = 0.08
-sd.energy = 0.14
-sd.color = (0.48, 0.62, 0.92)
+# 6. Authentic Nagoya Urban Night using REAL Photographed Night Sky (Kloppenheim 07 PureSky!)
+w_env.image = K.load_img(HDRI_NIGHT, lin_cs)
+w_map.inputs["Rotation"].default_value = (0.0, 0.0, math.radians(40))
+w_mixc.inputs[6].default_value = (0.03, 0.05, 0.09, 1.0)
+w_bg_l.inputs["Strength"].default_value = 0.22
+w_bg_c.inputs["Strength"].default_value = 0.42
+sd.energy = 0.16
+sd.color = (0.50, 0.64, 0.94)
 for ld in spills:
     ld.energy *= 4.8
-scene.view_settings.exposure = 0.15
-shoot((-13.2, 5.1, 1.72), (16.5, 4.8, 3.3), 30.0, "render_nagoya_night_avenue.png")
+scene.view_settings.exposure = 0.12
+shoot((-13.8, 5.1, 1.78), (16.5, 4.8, 3.6), 29.0, "render_nagoya_night_avenue.png")
 
-print("NAGOYA DENSE URBAN DISTRICT BUILT & ALL 5 QA RENDERS COMPLETE!")
+print("NAGOYA TOKYO BUS GUIDE DISTRICT BUILT & ALL 6 QA RENDERS COMPLETE!")
