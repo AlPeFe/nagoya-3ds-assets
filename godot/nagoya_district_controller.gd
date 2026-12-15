@@ -7,11 +7,17 @@ extends Node3D
 ##   4. 栄東オフィス前 (Sakae East Office Connector)
 ##
 ## Controls:
-##   Mouse Drag / WASD / Wheel : Orbit, pan & zoom freely across the entire loop
-##   [C] : Cycle 8 cameras (Avenida 4 Carriles, Cabina Bus Annai [full loop!], 3/4 Distrito, Puente Peatonal,
-##         Callejón Sin Acera, Konbini y Templo, Cruce Fumikiri Sur, Seguir Bus)
+##   [G] : Toggle GODMODE Free-Fly Camera (full 360 deg yaw/pitch + 6-DOF flight anywhere in the city!)
+##         - Drag Left/Right Mouse (or [M] for Mouse-Lock FPS look, [ESC] to unlock) : Rotate camera freely
+##         - WASD / Arrows : Fly forward / back / strafe along look direction
+##         - E / Space (Up) & Q (Down) : Ascend / Descend vertically
+##         - Shift (Fast x2.6) / Ctrl (Slow precision x0.35) / Mouse Wheel : Adjust fly speed
+##         - [T] : Teleport camera right beside Bus NS-355
+##   [C] : Cycle 8 preset cameras (Avenida 4 Carriles, Cabina Bus Loop, Circuito Aéreo, Puente Peatonal,
+##         Callejón Sin Acera, Konbini y Templo, Fumikiri Sur, Seguir Bus)
 ##   [1-3] : 3 REAL CC0 Photographed 2K HDR Skies (Día Natural / Ocaso Japonés / Noche Urbana)
 ##   [B] : Pause / Resume Bus NS-355 loop driving
+##   [H] : Show / Hide HUD overlay (for clean screenshots)
 ##   [R] : Cycle 1080p / 720p HD / 400x240 Nintendo 3DS native resolution
 ##   [F11] : Toggle Fullscreen
 
@@ -20,12 +26,14 @@ extends Node3D
 @onready var world_env: WorldEnvironment = get_node("../WorldEnvironment")
 @onready var district_scene: Node3D = get_node("../DistrictScene")
 @onready var street_spills: Node3D = get_node("../StreetSpills")
+@onready var hud_layer: CanvasLayer = get_node("../HUD")
 @onready var status_label: Label = get_node("../HUD/Margin/Panel/StatusLabel")
 
 var _sky_tex_day: Texture2D = preload("res://assets/scene_sakae_pilot/textures/sky_nagoya_day_sunflowers_2k.hdr")
 var _sky_tex_dusk: Texture2D = preload("res://assets/scene_sakae_pilot/textures/sky_nagoya_dusk_kloppenheim06_2k.hdr")
 var _sky_tex_night: Texture2D = preload("res://assets/scene_sakae_pilot/textures/sky_nagoya_night_kloppenheim07_2k.hdr")
 
+# Orbit camera state
 var target := Vector3(11.0, 2.9, -5.0)
 var distance := 24.8
 var yaw := -1.56
@@ -36,13 +44,19 @@ var _time_mode := 0
 var _res_mode := 0
 var _ambient_t := 0.0
 
+# GODMODE Free-Fly Camera state (6-DOF flight + 360 deg yaw/pitch!)
+var _godmode := false
+var _god_pos := Vector3(-13.8, 4.5, -5.1)
+var _god_yaw := -1.57
+var _god_pitch := -0.10
+var _god_speed := 16.0
+var _mouse_captured := false
+
 var _noren_nodes: Array[Node3D] = []
 var _noren_base_x: Array[float] = []
 var _spills: Array[OmniLight3D] = []
 
 # --- EXACT CLOSED 355.3 m ROUNDED-CORNER BUS LOOP PARAMETRIZATION (Blender XY -> Godot X, -Y) ---
-# Bus NS-355 local forward = -X at rotation.y = 0.0 (West).
-# Turning CCW around +Y: West=0, South=+PI/2, East=+PI, North=+3*PI/2.
 const LOOP_R := 6.5
 const ARC_LEN := PI * 0.5 * LOOP_R   # 10.2102 m per 90-deg corner
 const LEG_N_LEN := 107.0             # X: +53.5 -> -53.5 at Y_b = +5.25
@@ -51,20 +65,19 @@ const LEG_S_LEN := 107.0             # X: -53.5 -> +53.5 at Y_b = -58.0
 const LEG_E_LEN := 50.25             # Y_b: -51.5 -> -1.25 at X = +60.0
 const LOOP_TOTAL := LEG_N_LEN + ARC_LEN + LEG_W_LEN + ARC_LEN + LEG_S_LEN + ARC_LEN + LEG_E_LEN + ARC_LEN
 
-# 4 Authentic Nagoya Bus Stop arc-lengths along the closed loop!
 const STOP_S := [
-	52.3,                                                              # Stop 1: 栄・広小路 (X = +1.2, Sakae!)
-	LEG_N_LEN + ARC_LEN + 23.25,                                       # Stop 2: 大須神社西 (Y_b = -24.5, Temple!)
-	LEG_N_LEN + ARC_LEN + LEG_W_LEN + ARC_LEN + 43.5,                  # Stop 3: 大須公園南 (X = -10.0, before Fumikiri!)
-	LEG_N_LEN + ARC_LEN + LEG_W_LEN + ARC_LEN + LEG_S_LEN + ARC_LEN + 27.5,  # Stop 4: 栄東オフィス前 (Y_b = -24.0!)
+	52.3,                                                                    # Stop 1: 栄・広小路 (Sakae!)
+	LEG_N_LEN + ARC_LEN + 23.25,                                             # Stop 2: 大須神社西 (Temple!)
+	LEG_N_LEN + ARC_LEN + LEG_W_LEN + ARC_LEN + 43.5,                        # Stop 3: 大須公園南 (before Fumikiri!)
+	LEG_N_LEN + ARC_LEN + LEG_W_LEN + ARC_LEN + LEG_S_LEN + ARC_LEN + 27.5,  # Stop 4: 栄東オフィス前 (East Office!)
 ]
 const STOP_NAMES := ["栄・広小路", "大須神社西", "大須公園南", "栄東オフィス前"]
 
 var _bus_node: Node3D = null
 var _bus_running := true
-var _bus_s := 52.3        # Start right at Sakae Bus Stop beside our 3 PSX/3DS NPCs!
+var _bus_s := 52.3
 var _bus_wait := 3.6
-var _next_stop_idx := 1   # Next upcoming stop after Sakae
+var _next_stop_idx := 1
 var _bus_pos := Vector3(1.2, 0.02, -5.25)
 var _bus_yaw := 0.0
 const BUS_CRUISE_SPEED := 8.2
@@ -150,7 +163,6 @@ func _preserve_psx_npc(node: Node) -> void:
 		_preserve_psx_npc(child)
 
 func _loop_sample(s_in: float) -> Dictionary:
-	## Maps arc-length s in [0..LOOP_TOTAL) to exact Godot world (pos, yaw) & whether on a corner turn.
 	var s := fposmod(s_in, LOOP_TOTAL)
 	var xb := 0.0
 	var yb := 0.0
@@ -166,12 +178,10 @@ func _loop_sample(s_in: float) -> Dictionary:
 	var c7 := c6 + LEG_E_LEN
 
 	if s < c1:
-		# North Leg: Westbound along Sakae 4-Lane Boulevard
 		xb = 53.5 - s
 		yb = 5.25
 		ry = 0.0
 	elif s < c2:
-		# NW Corner: West -> South (center -53.5, -1.25)
 		var u := (s - c1) / ARC_LEN
 		var ang := u * PI * 0.5
 		xb = -53.5 - LOOP_R * sin(ang)
@@ -179,12 +189,10 @@ func _loop_sample(s_in: float) -> Dictionary:
 		ry = ang
 		turning = true
 	elif s < c3:
-		# West Leg: Southbound along Temple & Koban Avenue
 		xb = -60.0
 		yb = -1.25 - (s - c2)
 		ry = PI * 0.5
 	elif s < c4:
-		# SW Corner: South -> East (center -53.5, -51.5)
 		var u := (s - c3) / ARC_LEN
 		var ang := u * PI * 0.5
 		xb = -53.5 - LOOP_R * cos(ang)
@@ -192,12 +200,10 @@ func _loop_sample(s_in: float) -> Dictionary:
 		ry = PI * 0.5 + ang
 		turning = true
 	elif s < c5:
-		# South Leg: Eastbound along Osu Boulevard + across Railway Fumikiri!
 		xb = -53.5 + (s - c4)
 		yb = -58.0
 		ry = PI
 	elif s < c6:
-		# SE Corner: East -> North (center +53.5, -51.5)
 		var u := (s - c5) / ARC_LEN
 		var ang := u * PI * 0.5
 		xb = 53.5 + LOOP_R * sin(ang)
@@ -205,12 +211,10 @@ func _loop_sample(s_in: float) -> Dictionary:
 		ry = PI + ang
 		turning = true
 	elif s < c7:
-		# East Leg: Northbound along Sakae East Office Connector
 		xb = 60.0
 		yb = -51.5 + (s - c6)
 		ry = PI * 1.5
 	else:
-		# NE Corner: North -> West (center +53.5, -1.25)
 		var u := (s - c7) / ARC_LEN
 		var ang := u * PI * 0.5
 		xb = 53.5 + LOOP_R * cos(ang)
@@ -229,6 +233,31 @@ func _apply_bus_pose(s_val: float) -> void:
 		_bus_node.position = Vector3(_bus_pos.x, 0.02 + bob, _bus_pos.z)
 		_bus_node.rotation = Vector3(0.0, _bus_yaw, 0.0)
 
+func _toggle_godmode(enable: bool) -> void:
+	_godmode = enable
+	if _godmode:
+		# Seamlessly inherit current camera position & orientation (zero jump!)
+		_god_pos = cam.global_position
+		var eul := cam.global_basis.get_euler()
+		_god_yaw = eul.y
+		_god_pitch = clampf(eul.x, -1.48, 1.48)
+		cam.fov = 52.0
+		_apply_god_camera()
+	else:
+		_set_mouse_capture(false)
+		_apply_camera_preset(_cam_preset)
+	_refresh_hud()
+
+func _set_mouse_capture(cap: bool) -> void:
+	_mouse_captured = cap
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if cap else Input.MOUSE_MODE_VISIBLE
+	_refresh_hud()
+
+func _apply_god_camera() -> void:
+	cam.global_position = _god_pos
+	var b := Basis(Vector3.UP, _god_yaw) * Basis(Vector3.RIGHT, _god_pitch)
+	cam.global_basis = b
+
 func _process(delta: float) -> void:
 	_ambient_t += delta
 	for i in range(_noren_nodes.size()):
@@ -246,10 +275,8 @@ func _process(delta: float) -> void:
 			var cur_st := _loop_sample(_bus_s)
 			var max_spd := 4.8 if cur_st["turning"] else BUS_CRUISE_SPEED
 			var spd := max_spd
-			# Smooth deceleration approaching each of the 4 Nagoya bus stops
 			if dist_ahead < 14.0:
 				spd = clampf(dist_ahead * 0.60, 1.0, max_spd)
-			# Smooth acceleration leaving previous stop
 			var prev_s: float = STOP_S[(_next_stop_idx + STOP_S.size() - 1) % STOP_S.size()]
 			var dist_since := fposmod(_bus_s - prev_s, LOOP_TOTAL)
 			if dist_since < 9.0:
@@ -265,8 +292,35 @@ func _process(delta: float) -> void:
 				_bus_s = fposmod(_bus_s + step, LOOP_TOTAL)
 		_apply_bus_pose(_bus_s)
 
+	# --- GODMODE 6-DOF FREE-FLY CAMERA ---
+	if _godmode:
+		var inp_f := 0.0
+		var inp_r := 0.0
+		var inp_u := 0.0
+		if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP): inp_f += 1.0
+		if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN): inp_f -= 1.0
+		if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT): inp_r += 1.0
+		if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT): inp_r -= 1.0
+		if Input.is_key_pressed(KEY_E) or Input.is_key_pressed(KEY_SPACE): inp_u += 1.0
+		if Input.is_key_pressed(KEY_Q): inp_u -= 1.0
+
+		if inp_f != 0.0 or inp_r != 0.0 or inp_u != 0.0:
+			var spd := _god_speed
+			if Input.is_key_pressed(KEY_SHIFT):
+				spd *= 2.6
+			elif Input.is_key_pressed(KEY_CTRL):
+				spd *= 0.35
+			var fwd := -cam.global_basis.z
+			var right := cam.global_basis.x
+			var move_vec := (fwd * inp_f + right * inp_r + Vector3.UP * inp_u)
+			if move_vec.length() > 0.001:
+				_god_pos += move_vec.normalized() * spd * delta
+				_god_pos.y = clampf(_god_pos.y, 0.45, 160.0)
+				_apply_god_camera()
+		return
+
+	# --- PRESET CAMERAS ---
 	if _cam_preset == 1 and _bus_node != null:
-		# TOKYO BUS GUIDE (東京バス案内) Driver-Eye Windshield View riding the ENTIRE 355m closed loop!
 		var fwd := Vector3(-cos(_bus_yaw), 0.0, sin(_bus_yaw))
 		var right := Vector3(sin(_bus_yaw), 0.0, cos(_bus_yaw))
 		var eye_pos := _bus_pos + fwd * 4.85 + right * 0.35 + Vector3(0.0, 2.26 + sin(_ambient_t * 9.0) * 0.008, 0.0)
@@ -275,7 +329,6 @@ func _process(delta: float) -> void:
 		cam.global_position = eye_pos
 		cam.look_at(look_pt, Vector3.UP)
 	elif _cam_preset == 7 and _bus_node != null:
-		# Smooth chase orbit following Bus NS-355 through every corner & under the Overpass!
 		target = _bus_pos + Vector3(0.0, 2.0, 0.0)
 		_update_camera()
 
@@ -295,24 +348,62 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
-		if event.button_index == MOUSE_BUTTON_LEFT:
+		if event.button_index == MOUSE_BUTTON_LEFT or event.button_index == MOUSE_BUTTON_RIGHT:
 			_dragging = event.pressed
 		elif event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
-			distance = clampf(distance * 0.90, 4.0, 120.0)
-			_update_camera()
+			if _godmode:
+				_god_speed = clampf(_god_speed * 1.18, 3.0, 80.0)
+				_refresh_hud()
+			else:
+				distance = clampf(distance * 0.90, 4.0, 130.0)
+				_update_camera()
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed:
-			distance = clampf(distance * 1.10, 4.0, 120.0)
+			if _godmode:
+				_god_speed = clampf(_god_speed / 1.18, 3.0, 80.0)
+				_refresh_hud()
+			else:
+				distance = clampf(distance * 1.10, 4.0, 130.0)
+				_update_camera()
+	elif event is InputEventMouseMotion:
+		if _godmode and (_dragging or _mouse_captured):
+			_god_yaw -= event.relative.x * 0.0045
+			_god_pitch = clampf(_god_pitch - event.relative.y * 0.0045, -1.48, 1.48)
+			_apply_god_camera()
+		elif not _godmode and _dragging and _cam_preset != 1:
+			yaw -= event.relative.x * 0.006
+			pitch = clampf(pitch + event.relative.y * 0.006, 0.01, 1.32)
 			_update_camera()
-	elif event is InputEventMouseMotion and _dragging and _cam_preset != 1:
-		yaw -= event.relative.x * 0.006
-		pitch = clampf(pitch + event.relative.y * 0.006, 0.01, 1.25)
-		_update_camera()
 	elif event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
+			KEY_G: _toggle_godmode(not _godmode)
+			KEY_M:
+				if not _godmode:
+					_toggle_godmode(true)
+				_set_mouse_capture(not _mouse_captured)
+			KEY_ESCAPE:
+				if _mouse_captured:
+					_set_mouse_capture(false)
+			KEY_T:
+				if _godmode and _bus_node != null:
+					var fwd := Vector3(-cos(_bus_yaw), 0.0, sin(_bus_yaw))
+					_god_pos = _bus_pos - fwd * 12.0 + Vector3(0.0, 4.2, 0.0)
+					cam.global_position = _god_pos
+					cam.look_at(_bus_pos + Vector3(0.0, 2.0, 0.0), Vector3.UP)
+					var eul := cam.global_basis.get_euler()
+					_god_yaw = eul.y
+					_god_pitch = clampf(eul.x, -1.48, 1.48)
+					_apply_god_camera()
+			KEY_H:
+				if hud_layer != null:
+					hud_layer.visible = not hud_layer.visible
 			KEY_1: _apply_lighting(0)
 			KEY_2: _apply_lighting(1)
 			KEY_3: _apply_lighting(2)
-			KEY_C: _apply_camera_preset((_cam_preset + 1) % 8)
+			KEY_C:
+				if _godmode:
+					_set_mouse_capture(false)
+					_godmode = false
+				_apply_camera_preset((_cam_preset + 1) % 8)
 			KEY_B:
 				_bus_running = not _bus_running
 				_refresh_hud()
@@ -439,8 +530,12 @@ func _apply_res(r: int) -> void:
 func _refresh_hud() -> void:
 	if status_label == null: return
 	var tnames := ["Día Natural", "Ocaso Japonés", "Noche Urbana"]
-	var cnames := ["Avenida 4 Carriles", "Cabina Bus (Loop)", "Circuito Aéreo", "Puente Peatonal", "Callejón Sin Acera", "Konbini y Templo", "Fumikiri Sur", "Seguir Bus"]
 	var rnames := ["1080p", "720p HD", "400x240 3DS"]
+	if _godmode:
+		var mlock := "Ratón BLOQUEADO [ESC]" if _mouse_captured else "Arrastrar / [M] Ratón Libre"
+		status_label.text = "GODMODE (%0.0fm/s)  |  %s  |  WASD+Q/E Volar  Shift/Ctrl Vel  Rueda  [T] Ir al Bus  [H] HUD  [G] Salir" % [_god_speed, mlock]
+		return
+	var cnames := ["Avenida 4 Carriles", "Cabina Bus (Loop)", "Circuito Aéreo", "Puente Peatonal", "Callejón Sin Acera", "Konbini y Templo", "Fumikiri Sur", "Seguir Bus"]
 	var bstate := "ON" if _bus_running else "PAUSA"
 	var next_stop: String = STOP_NAMES[_next_stop_idx]
-	status_label.text = "名古屋バス案内 (Loop 355m)  |  Próx: %s  |  %s  |  Cám: %s  |  Bus: %s  |  %s  |  [1-3] Cielo [C] Cám [B] Bus [R] Res" % [next_stop, tnames[_time_mode], cnames[_cam_preset], bstate, rnames[_res_mode]]
+	status_label.text = "名古屋バス案内  |  Próx: %s  |  %s  |  Cám: %s  |  Bus: %s  |  %s  |  [G] Godmode  [C] Cám  [1-3] Cielo  [H] HUD" % [next_stop, tnames[_time_mode], cnames[_cam_preset], bstate, rnames[_res_mode]]
