@@ -100,7 +100,11 @@ func _apply_character_cel_shading(node: Node) -> void:
 				var mat := mi.get_active_material(i)
 				if mat is StandardMaterial3D:
 					var smat := mat as StandardMaterial3D
-					if smat.resource_name.contains("InkOutline"):
+					if smat.resource_name.begins_with("PSX3DS_"):
+						# Keep grounded semi-realistic PSX/Tokyo Bus Guide Lambert shading!
+						smat.diffuse_mode = BaseMaterial3D.DIFFUSE_BURLEY
+						smat.metallic = 0.0
+					elif smat.resource_name.contains("InkOutline"):
 						smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 						smat.cull_mode = BaseMaterial3D.CULL_BACK
 						smat.no_depth_test = false

@@ -2,7 +2,7 @@
 
 [ext_resource type="PackedScene" path="res://assets/scene_pokemon_main_street/scene_pokemon_main_street.glb" id="1_scene"]
 [ext_resource type="Script" path="res://godot/main_street_controller.gd" id="2_cam"]
-[ext_resource type="PackedScene" path="res://assets/characters_bus_wait/char_adult_bus_wait.glb" id="3_adult"]
+[ext_resource type="PackedScene" path="res://assets/npc_nagoya_adult_psx3ds/npc_nagoya_adult_psx3ds.glb" id="3_adult"]
 [ext_resource type="PackedScene" path="res://assets/characters_bus_wait/char_kid_bus_wait.glb" id="4_kid"]
 [ext_resource type="PackedScene" path="res://assets/npc_bus_driver/npc_bus_driver_salute.glb" id="5_driver"]
 

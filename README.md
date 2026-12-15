@@ -53,7 +53,16 @@ Ubicada en `assets/characters_base/` (todos con topología simétrica limpia en 
 ![Arquetipos Base 3DS — Vista Frontal](renders/render_archetypes_front.png)
 ![Prueba de Escala en Sakae-machi Main Street](renders/render_archetypes_street_scale.png)
 
-### 5. Personajes Estilo Pokémon Sol y Luna 3DS (Cel-Shading + Contorno de Tinta)
+### 5. NPC Adulto Estilo PSX / Tokyo Bus Guide × Nintendo 3DS (`npc_nagoya_adult_psx3ds`)
+Ubicado en `assets/npc_nagoya_adult_psx3ds/`, diseñado con **rostro humano semipoligonal realista** (cuencas oculares, arco supraciliar, nariz 3D con puente/aletas, pómulos, labios, mandíbula y orejas esculpidas proyectadas con UV exacta sobre textura facial pintada a mano) sobre un **cuerpo semi-chibi 3DS (~4.8 cabezas)** continuo y sin uniones de bola:
+- `npc_nagoya_adult_psx3ds.glb` / `.blend` — Adulto urbano de Nagoya con americana azul pizarra (frontal y espalda independientes con solapas, camisa, corbata, bolsillos y costura trasera), pantalones de lana carbón, puños de camisa, manos esculpidas, calzado derby de cuero, esqueleto completo y animación `Idle_Stand`.
+- Script reproducible: `scripts/build_psx3ds_adult_npc.py`.
+
+![NPC Adulto PSX / Tokyo Bus Guide × 3DS — Primer plano facial (Frente, 3/4 y Perfil)](renders/render_psx3ds_adult_closeup.png)
+![NPC Adulto PSX / Tokyo Bus Guide × 3DS — Turnaround completo](renders/render_psx3ds_adult_turnaround.png)
+![NPC Adulto PSX / 3DS en la parada de Sakae-machi](renders/render_psx3ds_adult_street.png)
+
+### 6. Otros Personajes 3DS (Cel-Shading + Contorno de Tinta)
 Reconstruidos con proporciones **4.4–5.1 cabezas**, rostros anime esculpidos con ojos verticales expresivos, mechones gráficos de pelo, ropa unificada con costuras pintadas en tinta (`1024×1024`), contorno oscuro (*inverted-hull outline*) y cel-shading nativo (`DIFFUSE_TOON`) en Godot 4:
 - `assets/characters_bus_wait/char_kid_bus_wait.glb` / `.blend` — Estudiante japonés estilo Elio 3DS (gorra urbana con emblema, camiseta a rayas azul/blanco, mochila escolar, bermudas cargo con puños rojos, piernas limpias sin bolas de unión y zapatillas).
 - `assets/characters_bus_wait/char_adult_bus_wait.glb` / `.blend` — Adulto urbano joven (flequillo asimétrico, chaqueta abierta verde pizarra con bolsillos en tinta, corbata, cinturón de cuero con hebilla dorada, bandolera y botas).
