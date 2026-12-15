@@ -30,6 +30,7 @@ if SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, SCRIPTS_DIR)
 
 import nagoya_arch_kit as K
+import nagoya_authentic_pack as AUTH
 import nagoya_loop_extension as LOOP
 
 OUT_DIR    = os.path.join(REPO, "assets", "scene_nagoya_district")
@@ -67,6 +68,7 @@ col_trees = make_col("District_Zelkova_Trees")
 col_bus   = make_col("District_Vehicles")
 
 M = K.create_material_palette()
+AUTH.register_authentic_materials(M)
 # Extra concrete utility pole + Tokyo Bus Guide municipal traffic materials
 M["CONC_POLE"] = K.make_pbr_mat(
     "Nagoya_ConcPole", K.T("tex_plaster_diff.png"), K.T("tex_plaster_norm.png"),
@@ -233,10 +235,15 @@ def build_road_network():
             cx = sx0 + (ci + 0.5) * bw_s
             K.make_arch_box(f"Curb_S_{tag}_{ci:02d}", (cx, -7.28, sz * 0.5), (bw_s - 0.04, 0.20, sz), M["GRANITE"], c, uv_tile=1.4, bevel=0.022, vcol_bot=(0.60, 0.60, 0.62))
 
-    # 8. Yellow Tactile Braille Pads (Tenji) at Bus Stop & West Crosswalk!
-    K.make_arch_box("Tenji_BusStop",  (-4.4,  7.62, sz + 0.007), (4.0, 0.34, 0.014), M["TENJI"], c, bevel=0.004, vcol_ao=False)
-    K.make_arch_box("Tenji_Cross_N",  (-13.5, 7.62, sz + 0.007), (3.4, 0.36, 0.014), M["TENJI"], c, bevel=0.004, vcol_ao=False)
-    K.make_arch_box("Tenji_Cross_S",  (-13.5, -7.62, sz + 0.007), (3.4, 0.36, 0.014), M["TENJI"], c, bevel=0.004, vcol_ao=False)
+    # 8. Authentic Curved Corner Yellow Tactile Paving (Photo 6: 点字ブロック) + Circular Cast-Iron Manholes!
+    AUTH.build_corner_tenji_pattern(M, "Tenji_Cross_NW", -12.8,  8.38, sz,  math.pi,       c)
+    AUTH.build_corner_tenji_pattern(M, "Tenji_Cross_SW", -12.8, -8.38, sz, -math.pi * 0.5, c)
+    AUTH.build_corner_tenji_pattern(M, "Tenji_Lane_W",     8.4,  8.38, sz,  math.pi * 0.5, c)
+    AUTH.build_corner_tenji_pattern(M, "Tenji_Lane_E",    15.6,  8.38, sz,  0.0,           c)
+    for mi, (mx, my, mz) in enumerate([
+        (-11.4, 8.85, sz), (-11.4, -8.85, sz), (8.2, 9.25, sz), (16.2, 8.85, sz), (10.3, 18.2, 0.02),
+    ]):
+        AUTH.build_nagoya_manhole(M, f"SakaeManhole_{mi}", mx, my, mz, c)
 
 
 # ---------------------------------------------------------------------------
@@ -247,33 +254,34 @@ def build_all_buildings():
     oz = 0.18
 
     # === NORTH SIDE OF 4-LANE AVENUE (West -> East, facing South -Y, rot_z = 0.0) ===
-    # Far-West 5F Residential Mansion closing the West skyline
-    K.build_jp_mansion(M, "North_Mansion_FarW", (-50.5, 16.8, oz), 0.0, col_north, floors=5, wall_mat_key="MANSION_T2")
-    # Konbini + 5-space Front Asphalt Parking Lot + 2 Parked Kei-Cars + Pylon Sign!
+    # Far-West 4F Showa Clinic Building w/ bright blue fascia & deep visible glass lobby (Photo 2!)
+    AUTH.build_showa_clinic_building(M, "North_Clinic_FarW", (-50.5, 16.8, oz), 0.0, col_north, floors=4, blade_key="BLADE_CLIN")
+    # Konbini + 5-space Front Asphalt Parking Lot + 2 Parked Sculpted Cars + Pylon Sign!
     K.build_konbini_with_parking(M, "North_Konbini_Lot", (-34.5, 11.4, 0.0), 0.0, col_north)
-    # 6-Story Sandstone Japanese Residential Mansion #1 (stacked balconies, AC units, exterior stair!)
-    K.build_jp_mansion(M, "North_Mansion_MidW", (-19.2, 16.8, oz), 0.0, col_north, floors=6, wall_mat_key="MANSION_T1")
+    # 6-Story Dusty-Rose Ceramic Tiled Japanese Residential Mansion (Photo 3!)
+    AUTH.build_rose_tile_mansion(M, "North_RoseMansion_MidW", (-19.2, 16.8, oz), 0.0, col_north, floors=6)
     # Hero Pilot Machiya right behind Sakae Bus Stop!
     K.build_hero_machiya(M, "North_Hero_Machiya", (-7.0, 14.9, oz), 0.0, col_north)
     # Hero Pilot Kissa Cafe & Bakery right beside Machiya!
     K.build_hero_kissa(M, "North_Hero_Kissa", (2.8, 15.2, oz), 0.0, col_north)
 
     # --- FLUSH NO-SIDEWALK RESIDENTIAL SIDE LANE (X = +9.3 .. +14.7, Y = +7.2 .. +48.0) ---
-    # Concrete-block walled traditional Japanese Ikkodate houses facing INTO the flush side lane!
-    # (+pi/2 rotates local -Y -> +X East; -pi/2 rotates local -Y -> -X West!)
-    K.build_walled_ikkodate(M, "SideLane_House_W1", (4.6,  24.8, 0.02),  math.pi * 0.5, col_lane, seed=11)
-    K.build_walled_ikkodate(M, "SideLane_House_W2", (4.6,  35.0, 0.02),  math.pi * 0.5, col_lane, seed=19)
-    K.build_walled_ikkodate(M, "SideLane_House_E1", (19.4, 28.5, 0.02), -math.pi * 0.5, col_lane, seed=23)
+    # Authentic mixed Nagoya residential lane: modern Showa pale-yellow RC house + 3F pink-beige townhouse + traditional walled ikkodate (Photo 5!)
+    AUTH.build_showa_cream_house(M, "SideLane_Cream_W1", (4.8, 23.8, 0.02), math.pi * 0.5, col_lane)
+    K.build_walled_ikkodate(M, "SideLane_House_W2", (4.6, 35.0, 0.02), math.pi * 0.5, col_lane, seed=19)
+    AUTH.build_narrow_3f_townhouse(M, "SideLane_Town3F_E1", (19.0, 27.2, 0.02), -math.pi * 0.5, col_lane)
     K.build_walled_ikkodate(M, "SideLane_House_E2", (19.4, 38.8, 0.02), -math.pi * 0.5, col_lane, seed=29)
     # Quiet closing house at the North end of the side lane (blocks void at end of alley!)
     K.build_walled_ikkodate(M, "SideLane_House_End", (12.0, 49.5, 0.02), 0.0, col_lane, seed=31)
+    # Dark steel sidewalk bollards lining the flush residential lane edge (Photos 5 & 6!)
+    AUTH.build_sidewalk_bollards(M, "SideLane_BollardsW", (9.55, 13.5), (9.55, 29.5), 0.02, col_props, spacing=2.6)
 
     # --- STEEL PEDESTRIAN OVERPASS BRIDGE (Hodokyo, 歩道橋) SPANNING ALL 4 LANES! ---
     K.build_pedestrian_overpass(M, "Nagoya_Hodokyo_Overpass", 16.5, col_roads)
 
-    # --- EAST OF OVERPASS: 7-STORY NAGOYA OFFICE BUILDING + 5F MANSION ---
-    K.build_office_building(M, "North_Office_Sakae7F", (31.5, 16.8, oz), 0.0, col_north, floors=7)
-    K.build_jp_mansion(M, "North_Mansion_East", (46.0, 16.8, oz), 0.0, col_north, floors=5, wall_mat_key="MANSION_T2")
+    # --- EAST OF OVERPASS: TERRACOTTA BRICK OFFICE + SILVER CURTAIN-WALL OFFICE (Photo 1!) ---
+    AUTH.build_terracotta_office(M, "North_TerraOffice_7F", (31.5, 16.8, oz), 0.0, col_north, floors=7, blade_key="BLADE_IZAK")
+    AUTH.build_silver_curtain_office(M, "North_SilverOffice_7F", (46.0, 16.8, oz), 0.0, col_north, floors=7, blade_key="BLADE_FUD")
 
     # === SOUTH SIDE OF 4-LANE AVENUE (West -> East, facing North +Y, rot_z = math.pi) ===
     # Small Neighborhood Temple / Shrine Precinct (ishigaki wall, stone steps, torii, temizuya, hondo!)
@@ -283,12 +291,12 @@ def build_all_buildings():
     # South Shotengai low-rise canyon (Machiya + Kissa facing the Hero Block!)
     K.build_hero_machiya(M, "South_Machiya", (-3.0, -15.2, oz), math.pi, col_south)
     K.build_hero_kissa(M, "South_Kissa", (7.2, -15.4, oz), math.pi, col_south)
-    # Walled Traditional House right behind South Overpass Pier (zero empty gap!)
-    K.build_walled_ikkodate(M, "South_Walled_Mid", (17.3, -16.2, oz), math.pi, col_south, seed=43)
-    # 6-Story Sandstone Mansion #3 behind Overpass South Stair!
-    K.build_jp_mansion(M, "South_Mansion_East", (29.5, -16.8, oz), math.pi, col_south, floors=6, wall_mat_key="MANSION_T1")
-    # South-East Walled Traditional House!
-    K.build_walled_ikkodate(M, "South_Walled_East", (43.5, -16.2, oz), math.pi, col_south, seed=47)
+    # 2F Corner Showa Snack/Manju Shop right behind South Overpass Pier (Photos 3 & 6!)
+    AUTH.build_corner_showa_shop(M, "South_ShowaShop_Mid", (17.3, -15.8, oz), math.pi, col_south)
+    # 7-Story Modern Two-Tone White/Slate Mansion w/ Frosted Glass Balconies (Photo 3!)
+    AUTH.build_modern_twotone_mansion(M, "South_ModernMansion_E", (29.5, -16.8, oz), math.pi, col_south, floors=7)
+    # ACTIVE URBAN CONSTRUCTION SITE (Photo 4: white scaffolding mesh, blue 45° asagao canopies & orange crane!)
+    AUTH.build_construction_site(M, "South_ConstructionSite_E", (43.5, -16.8, oz), math.pi, col_south, floors=5)
 
     # === BACKGROUND DENSITY SKYLINE ROW (NORTH & INNER LOOP CORE — ZERO VOID EDGES!) ===
     K.build_office_building(M, "BG_Office_NW", (-34.5, 38.5, 0.0), 0.0, col_bg, floors=6)
@@ -405,35 +413,12 @@ def build_street_life():
     for tag, nx, ny in [("Adult", -5.65, 8.25), ("Woman", -4.65, 8.05), ("Driver", -3.55, 8.05)]:
         K.add_ao(M, f"NPC_AO_{tag}", nx, ny, oz, 0.80, 0.80, c)
 
-    # 3. Sakae Bus Stop Pole (mapped SIGN_BUS disc) + Weathered Cedar Bench w/ Parcel & Umbrella!
-    bx, by = -2.85, 8.02
-    K.add_ao(M, "BusStop_AO", bx, by, oz, 0.85, 0.85, c)
-    K.make_cyl("BusStop_Base", (bx, by, oz + 0.12), 0.24, 0.24, M["GRANITE"], c, segs=10)
-    K.make_cyl("BusStop_Pole", (bx, by, oz + 1.18), 0.042, 2.15, M["IRON"], c, segs=8)
-    K.make_cyl("BusStop_Disc", (bx, by, oz + 2.18), 0.34, 0.07, M["WHITE_TRIM"], c, segs=18, rot=(math.pi * 0.5, 0, 0))
-    for side_y in (-1.0, 1.0):
-        dbm = bmesh.new()
-        uv_l = dbm.loops.layers.uv.verify()
-        vc = dbm.verts.new((0.0, 0.0, 0.0))
-        ring_v = [dbm.verts.new((math.cos(a) * 0.33, 0.0, math.sin(a) * 0.33)) for a in [(k / 18.0) * 6.283 for k in range(18)]]
-        for k in range(18):
-            kn = (k + 1) % 18
-            df = dbm.faces.new((vc, ring_v[k], ring_v[kn]) if side_y < 0 else (vc, ring_v[kn], ring_v[k]))
-            for lp in df.loops:
-                lp[uv_l].uv = (0.5 + lp.vert.co.x / 0.66, 0.5 + lp.vert.co.z / 0.66)
-        K.finish_mesh(f"BusStop_Face_{side_y:.0f}", dbm, M["SIGN_BUS"], c, loc=(bx, by + side_y * 0.038, oz + 2.18))
-
-    # Waiting Bench behind NPCs (Y = 9.25, leaving comfortable walking room!)
-    K.add_ao(M, "Bench_AO", -4.55, 9.25, oz, 2.1, 0.85, c)
-    for si, sy_o in enumerate([-0.14, 0.0, 0.14]):
-        K.make_arch_box(f"Bench_Slat_{si}", (-4.55, 9.25 + sy_o, oz + 0.44), (1.84, 0.11, 0.045), M["WOOD_DARK"], c, uv_tile=1.4, bevel=0.008)
-    for bi, bz_o in enumerate([0.66, 0.82]):
-        K.make_arch_box(f"Bench_Back_{bi}", (-4.55, 9.45, oz + bz_o), (1.84, 0.045, 0.12), M["WOOD_DARK"], c, uv_tile=1.4, bevel=0.008)
-    for lx in (-5.28, -3.82):
-        K.make_arch_box(f"Bench_Leg_{lx:.1f}", (lx, 9.25, oz + 0.22), (0.08, 0.48, 0.44), M["IRON"], c, bevel=0.008)
-    K.make_arch_box("Bench_Parcel", (-5.06, 9.24, oz + 0.54), (0.28, 0.22, 0.16), M["PARCEL"], c, rot=(0, 0, 0.14), bevel=0.008)
-    K.make_arch_box("Bench_Twine",  (-5.06, 9.24, oz + 0.54), (0.29, 0.025, 0.17), M["WHITE_TRIM"], c, rot=(0, 0, 0.14), vcol_ao=False)
-    K.make_tube("Bench_Umbrella", (-4.05, 9.18, oz + 0.49), (-3.60, 9.30, oz + 0.49), 0.022, M["UMBRELLA"], c, segs=8)
+    # 3. AUTHENTIC NAGOYA MUNICIPAL BUS STOP #1 (Photo 8: 1 栄・広小路 Lightbox + Arched Green Fiberglass Shelter!)
+    AUTH.build_nagoya_authentic_bus_stop(M, "BusStop_Sakae1", -2.55, 8.05, oz, 0.0, 1, c, with_shelter=True)
+    # Parcel & umbrella sitting neatly on the shelter waiting bench!
+    K.make_arch_box("Bench_Parcel", (-5.26, 9.01, oz + 0.55), (0.28, 0.22, 0.16), M["PARCEL"], c, rot=(0, 0, 0.14), bevel=0.008)
+    K.make_arch_box("Bench_Twine",  (-5.26, 9.01, oz + 0.55), (0.29, 0.025, 0.17), M["WHITE_TRIM"], c, rot=(0, 0, 0.14), vcol_ao=False)
+    K.make_tube("Bench_Umbrella", (-4.35, 8.95, oz + 0.50), (-3.92, 9.05, oz + 0.50), 0.022, M["UMBRELLA"], c, segs=8)
 
     # 4. Parked Mamachari Bicycles (outside Machiya, Mansion bike bay, and along the Flush Side Lane!)
     build_bike("Bike_Machiya",  -8.85,  10.35, oz,   math.radians(-14), c)
@@ -465,7 +450,25 @@ def build_street_life():
         for wi, (dy, zh, sag) in enumerate([(-0.50, 7.36, 0.34), (0.0, 7.36, 0.30), (0.50, 7.36, 0.36), (-0.34, 6.76, 0.28)]):
             build_catenary_wire(f"Wire_AvW_{pi}_{wi}", (x0, y0 + dy, oz + zh), (x1, y1 + dy, oz + zh), sag, c)
 
-    # B) Turning NORTH down the Flush No-Sidewalk Residential Side Lane (quintessential Nagoya alley wiring!)
+    # B) South Side Avenue Denchu Poles + Cross-Avenue Overhead Wires (Photo 9 Japanese wire web, West of Overpass!)
+    south_poles = [(-25.8, -7.82, False), (-12.2, -7.82, True), (-0.8, -7.82, False), (8.8, -7.82, False)]
+    for pi, (px, py, tr) in enumerate(south_poles):
+        build_denchu_pole(f"Pole_AvS_{pi}", px, py, oz, c, rot_z=0.0, has_tr=tr)
+    for pi in range(len(south_poles) - 1):
+        x0, y0, _ = south_poles[pi]
+        x1, y1, _ = south_poles[pi + 1]
+        for wi, (dy, zh, sag) in enumerate([(-0.48, 7.36, 0.34), (0.0, 7.36, 0.30), (0.48, 7.36, 0.36), (0.30, 6.76, 0.28)]):
+            build_catenary_wire(f"Wire_AvS_{pi}_{wi}", (x0, y0 + dy, oz + zh), (x1, y1 + dy, oz + zh), sag, c)
+    # Cross-avenue transverse & diagonal overhead wire spans at Z=7.35m (completely clear of 3.05m bus & 5.25m Overpass!)
+    for ci, (p0, p1) in enumerate([
+        ((-25.8, 7.82, oz + 7.36), (-25.8, -7.82, oz + 7.36)),
+        ((-12.2, 7.82, oz + 7.36), (-12.2, -7.82, oz + 7.36)),
+        ((-12.2, 7.82, oz + 6.78), ( -0.8, -7.82, oz + 6.78)),
+        ((  8.8, 7.82, oz + 7.36), (  8.8, -7.82, oz + 7.36)),
+    ]):
+        build_catenary_wire(f"Wire_CrossAv_{ci}", p0, p1, 0.38, c)
+
+    # C) Turning NORTH down the Flush No-Sidewalk Residential Side Lane (quintessential Nagoya alley wiring!)
     lane_poles = [(9.05, 19.5, False), (9.05, 31.2, True), (9.05, 43.0, False)]
     for pi, (px, py, tr) in enumerate(lane_poles):
         build_denchu_pole(f"Pole_Lane_{pi}", px, py, 0.02, c, rot_z=math.pi * 0.5, has_tr=tr)
@@ -611,18 +614,22 @@ def build_tokyo_bus_guide_traffic_furniture(c, oz):
     K.make_arch_box("Postbox_Slot", (px_p, py_p - 0.215, oz + 1.18), (0.28, 0.03, 0.05), M["IRON"], c, vcol_ao=False)
     K.make_arch_box("Postbox_Mark", (px_p, py_p - 0.215, oz + 0.94), (0.18, 0.02, 0.14), M["PAINT_WHITE"], c, vcol_ao=False)
 
-    # 2 Glowing Japanese Drink Vending Machines (beside Mansion #1 & Konbini!)
-    for vi, (vx, vy, vmat) in enumerate([(-14.2, 11.45, M["WHITE_TRIM"]), (-27.0, 19.6, M["SIGN_BLUE"])]):
-        K.add_ao(M, f"Vend_{vi}_AO", vx, vy, oz, 1.35, 0.95, c)
-        K.make_arch_box(f"Vend_{vi}_Body", (vx, vy, oz + 0.92), (1.06, 0.68, 1.84), vmat, c, bevel=0.02)
-        K.make_arch_box(f"Vend_{vi}_Disp", (vx, vy - 0.33, oz + 1.24), (0.88, 0.05, 0.86), M["VEND_GLOW"], c, vcol_ao=False)
-        K.make_arch_box(f"Vend_{vi}_Slot", (vx, vy - 0.33, oz + 0.42), (0.82, 0.06, 0.28), M["IRON"], c, vcol_ao=False)
+    # Crisp White-Blue Nagoya Intersection Name Plaques (Photo 1: 桜通東 / 太閤通) mounted beside Shingoki!
+    AUTH.build_intersection_plaque(M, "SakaePlq_WN", (-11.0,  6.30, oz + 5.65), math.pi * 0.5, "PLQ_SAKAE", c)
+    AUTH.build_intersection_plaque(M, "SakaePlq_WS", (-16.0, -6.30, oz + 5.65), math.pi * 0.5, "PLQ_SAKAE", c)
+    AUTH.build_intersection_plaque(M, "SakaePlq_EN", ( 14.8,  6.30, oz + 5.65), math.pi * 0.5, "PLQ_TAIKO", c)
+    AUTH.build_intersection_plaque(M, "SakaePlq_ES", (  9.2, -6.30, oz + 5.65), math.pi * 0.5, "PLQ_TAIKO", c)
 
-    # F. Slim Circular Japanese Road Sign (40 km/h) on North Sidewalk approaching Bus Stop
-    sx, sy = 6.2, 7.88
-    K.make_cyl("RoadSign_Pole", (sx, sy, oz + 1.65), 0.032, 3.30, M["PIPE_ALU"], c, segs=8)
-    K.make_cyl("RoadSign_Rim",  (sx, sy, oz + 3.05), 0.32, 0.035, M["POST_RED"], c, segs=18, rot=(0, math.pi * 0.5, 0))
-    K.make_cyl("RoadSign_Face", (sx, sy, oz + 3.05), 0.24, 0.042, M["PAINT_WHITE"], c, segs=18, rot=(0, math.pi * 0.5, 0))
+    # 2 Detailed Textured Japanese Drink Vending Machines (beside Mansion #1 & Konbini!)
+    AUTH.build_vending_machine_detailed(M, "Vend_0", (-14.2, 11.45, oz), 0.0, M["WHITE_TRIM"], c)
+    AUTH.build_vending_machine_detailed(M, "Vend_1", (-27.0, 19.60, oz), 0.0, M["SIGN_BLUE"],  c)
+
+    # F. Authentic Textured Japanese Road Signs (40 + No-Parking, Blue Up-Arrow, One-Way, No-Entry — Photos 1, 3, 6, 9!)
+    AUTH.build_jp_road_sign(M, "RoadSign_Av40",   6.2,  7.88, oz,  math.pi * 0.5, "SG_SPEED40", c, second_key="SG_NOPARK")
+    AUTH.build_jp_road_sign(M, "RoadSign_AvUp", -11.0,  7.60, oz,  math.pi * 0.5, "SG_ARROWUP", c, height=3.85, pole=False)
+    AUTH.build_jp_road_sign(M, "RoadSign_NoPkW",-21.5,  7.88, oz,  math.pi * 0.5, "SG_NOPARK",  c)
+    AUTH.build_jp_road_sign(M, "RoadSign_OneWay", 8.85, 10.65, oz, 0.0,           "SG_ONEWAY",  c, height=2.65, rect=True)
+    AUTH.build_jp_road_sign(M, "RoadSign_NoEnt", 15.10, 10.20, oz, 0.0,           "SG_NOENTRY", c, height=2.75)
 
 
 # ---------------------------------------------------------------------------
@@ -792,7 +799,12 @@ except Exception:
 scene.view_settings.exposure = 0.02
 
 
+_qa_filter = [k.strip() for k in os.environ.get("QA_ONLY", "").split(",") if k.strip()]
+
+
 def shoot(pos, target, lens, fname):
+    if _qa_filter and not any(k in fname for k in _qa_filter):
+        return
     co.location = Vector(pos)
     co.rotation_euler = (Vector(target) - Vector(pos)).to_track_quat("-Z", "Y").to_euler()
     cd.lens = lens
@@ -820,6 +832,12 @@ shoot((-2.0, -58.0, 2.25), (32.0, -56.2, 2.6), 28.0, "render_nagoya_south_fumiki
 
 # 7. NEW LOOP QA 2: Full Elevated Aerial Overview of the Complete 355m Closed Nagoya Bus Loop!
 shoot((-78.0, -96.0, 68.0), (2.0, -24.0, 2.0), 26.0, "render_nagoya_loop_aerial.png")
+
+# 7b. NEW AUTHENTIC NAGOYA QA 1: East Sakae Terracotta/Silver Offices + Active Construction Site (工事中) + Showa Corner Shop!
+shoot((21.5, 4.5, 2.35), (41.0, -7.0, 5.2), 26.0, "render_nagoya_construction_offices.png")
+
+# 7c. NEW AUTHENTIC NAGOYA QA 2: South Omiyacho 24h Coin Parking (コインパーキング) + Authentic Bus Stop #3 (3 大宮町) + Orange Divider!
+shoot((-14.5, -56.5, 2.05), (6.5, -62.5, 2.4), 26.0, "render_nagoya_coinpark_busstop.png")
 
 # 8. Authentic Nagoya Urban Night using REAL Photographed Night Sky (Kloppenheim 07 PureSky!)
 w_env.image = K.load_img(HDRI_NIGHT, lin_cs)

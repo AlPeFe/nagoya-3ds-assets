@@ -19,6 +19,7 @@ import bpy
 from mathutils import Vector
 
 import nagoya_arch_kit as K
+import nagoya_authentic_pack as AUTH
 
 
 def _build_road_strip_x(M, name, x0, x1, y0, y1, mat, col, tile_len=7.4):
@@ -251,6 +252,15 @@ def build_nagoya_loop_extension(M, col_roads, col_south, col_bg, col_props, col_
     ]:
         K.make_arch_box(f"Loop_Curb_{tag}", (cx, cy, oz * 0.5), (sx, sy, oz), M["GRANITE"], c, uv_tile=1.6, bevel=0.02)
 
+    # 2b. ORANGE SOLID CENTER DIVIDER LINES (追い越し禁止, Photos 2 & 9) + SUBTLE RED BUS-LANE CURB STRIPS!
+    K.make_arch_box("OrangeCenter_West",  (-58.0, -29.35, 0.029), (0.14, 43.2, 0.008), M["PAINT_ORANGE"], c, vcol_ao=False)
+    K.make_arch_box("OrangeCenter_East",  ( 58.0, -29.35, 0.029), (0.14, 43.2, 0.008), M["PAINT_ORANGE"], c, vcol_ao=False)
+    K.make_arch_box("OrangeCenter_South", (  0.0, -56.00, 0.029), (105.0, 0.14, 0.008), M["PAINT_ORANGE"], c, vcol_ao=False)
+    # Subtle red-tinted bus/bicycle edge strip along outer loop lanes (exact Taiko-dori Photo 2 touch!)
+    K.make_arch_box("RedEdge_West",  (-62.05, -29.35, 0.025), (0.72, 43.0, 0.006), M["LANE_RED"], c, vcol_ao=False)
+    K.make_arch_box("RedEdge_South", (  0.00, -60.05, 0.025), (104.0, 0.72, 0.006), M["LANE_RED"], c, vcol_ao=False)
+    K.make_arch_box("RedEdge_East",  ( 62.05, -29.35, 0.025), (0.72, 43.0, 0.006), M["LANE_RED"], c, vcol_ao=False)
+
     # 3. INTERSECTION ZEBRA CROSSWALKS + ROAD LANE ARROWS + SHINGOKI TRAFFIC LIGHTS!
     # Crosswalks across West & East legs at Y = -9.2 and Y = -49.5
     for tag, x_c in [("W", -58.0), ("E", 58.0)]:
@@ -274,59 +284,90 @@ def build_nagoya_loop_extension(M, col_roads, col_south, col_bg, col_props, col_
         _paint_arrow_dir(M, f"Arr_SouthE_{ax:.0f}", ax, -58.2, 0.0, col_props)
         _paint_arrow_dir(M, f"Arr_SouthW_{ax:.0f}", ax, -53.8, math.pi, col_props)
 
-    # 4-Corner Shingoki Traffic Lights (NW, SW, SE, NE intersections!)
+    # 4-Corner Shingoki Traffic Lights + Nagoya Intersection Name Plaques + Corner Tenji Paving + Manholes + Road Signs!
     _build_corner_shingoki(M, "LoopSig_NW", -52.8,  -7.8, oz, math.pi * 0.5, col_props, green_on=True)
     _build_corner_shingoki(M, "LoopSig_SW", -52.8, -51.0, oz, 0.0,           col_props, green_on=True)
     _build_corner_shingoki(M, "LoopSig_SE",  52.8, -51.0, oz, math.pi,       col_props, green_on=True)
     _build_corner_shingoki(M, "LoopSig_NE",  52.8,  -7.8, oz, -math.pi * 0.5, col_props, green_on=True)
 
+    # Crisp Nagoya White-Blue Intersection Plaques (太閤通, 大宮町, 桜通東) mounted on corner Shingoki arms!
+    AUTH.build_intersection_plaque(M, "IntPlq_NW", (-51.4,  -7.8, oz + 5.55), 0.0,           "PLQ_TAIKO", col_props)
+    AUTH.build_intersection_plaque(M, "IntPlq_SW", (-52.8, -49.6, oz + 5.55), math.pi * 0.5, "PLQ_OMIYA", col_props)
+    AUTH.build_intersection_plaque(M, "IntPlq_SE", ( 52.8, -49.6, oz + 5.55), math.pi * 0.5, "PLQ_OMIYA", col_props)
+    AUTH.build_intersection_plaque(M, "IntPlq_NE", ( 51.4,  -7.8, oz + 5.55), 0.0,           "PLQ_SAKAE", col_props)
+
+    # Curved Corner Yellow Tenji Tactile Paving (Photo 6!) + Circular Cast-Iron Nagoya Manholes at all 4 loop corners!
+    AUTH.build_corner_tenji_pattern(M, "Tenji_NW", -52.2,  -8.4, oz, -math.pi * 0.5, c)
+    AUTH.build_corner_tenji_pattern(M, "Tenji_SW", -52.2, -50.2, oz,  math.pi,       c)
+    AUTH.build_corner_tenji_pattern(M, "Tenji_SE",  52.2, -50.2, oz,  math.pi * 0.5, c)
+    AUTH.build_corner_tenji_pattern(M, "Tenji_NE",  52.2,  -8.4, oz,  0.0,           c)
+    for mi, (mx, my) in enumerate([(-51.4, -9.6), (-51.4, -49.2), (51.4, -49.2), (51.4, -9.6), (-63.6, -19.5), (-13.5, -62.2)]):
+        AUTH.build_nagoya_manhole(M, f"LoopManhole_{mi}", mx, my, oz, c)
+
+    # Authentic Japanese Roadside Signs (40, No-Parking, No-Entry, Up-Arrow) + White W-Beam Guardrails!
+    AUTH.build_jp_road_sign(M, "LoopSign_W40",   -63.2, -16.5, oz,  math.pi * 0.5, "SG_SPEED40", col_props, second_key="SG_NOPARK")
+    AUTH.build_jp_road_sign(M, "LoopSign_WUp",   -52.8, -11.5, oz,  0.0,           "SG_ARROWUP", col_props)
+    AUTH.build_jp_road_sign(M, "LoopSign_S40",   -24.0, -61.2, oz,  math.pi,       "SG_SPEED40", col_props, second_key="SG_NOPARK")
+    AUTH.build_jp_road_sign(M, "LoopSign_SEntry",-48.5, -50.8, oz,  0.0,           "SG_NOENTRY", col_props)
+    AUTH.build_jp_road_sign(M, "LoopSign_E40",    63.2, -36.5, oz, -math.pi * 0.5, "SG_SPEED40", col_props, second_key="SG_NOPARK")
+    AUTH.build_wbeam_guardrail(M, "WBeam_W1", (-62.85, -10.5), (-62.85, -20.5), oz, col_props)
+    AUTH.build_wbeam_guardrail(M, "WBeam_W2", (-62.85, -31.5), (-62.85, -47.5), oz, col_props)
+    AUTH.build_wbeam_guardrail(M, "WBeam_S1", (-27.0,  -60.85), (-14.5, -60.85), oz, col_props)
+    AUTH.build_wbeam_guardrail(M, "WBeam_S2", ( 22.5,  -60.85), ( 48.0, -60.85), oz, col_props)
+    AUTH.build_wbeam_guardrail(M, "WBeam_E1", ( 62.85, -10.5), ( 62.85, -19.5), oz, col_props)
+
     # 4. ICONIC JAPANESE RAILWAY LEVEL CROSSING (FUMIKIRI, 踏切) AT X = +18.0, Y = -56.0!
     _build_fumikiri_crossing(M, "SouthLoop_Fumikiri", 18.0, -56.0, col_props)
 
-    # 5. THREE NEW NAGOYA BUS STOPS AROUND THE LOOP (+ Painted Bus Bays!)
-    # Stop #2: West Temple Avenue (Bus heading South at X=-60.0 -> Stop on outer West sidewalk X=-63.3!)
-    _build_bus_stop_marker(M, "BusStop_WestTemple", -63.3, -24.5, oz, -math.pi * 0.5, col_props)
-    # Stop #3: Osu Park South Boulevard (Bus heading East at Y=-58.0 -> Stop on outer South sidewalk Y=-61.3!)
-    _build_bus_stop_marker(M, "BusStop_SouthOsu",   -10.0, -61.3, oz,  math.pi,       col_props)
-    # Stop #4: Sakae East Office Connector (Bus heading North at X=+60.0 -> Stop on outer East sidewalk X=+63.3!)
-    _build_bus_stop_marker(M, "BusStop_EastOffice",  63.3, -24.0, oz,  math.pi * 0.5, col_props)
+    # 5. THREE AUTHENTIC NAGOYA MUNICIPAL BUS STOPS AROUND THE LOOP (Photo 8: 2 太閤通, 3 大宮町, 4 桜通東!)
+    # Stop #2: West Taiko-dori (Bus heading South at X=-60.0 -> Stop on outer West sidewalk X=-63.3!)
+    AUTH.build_nagoya_authentic_bus_stop(M, "BusStop_WestTemple", -63.3, -24.5, oz, -math.pi * 0.5, 2, col_props, with_shelter=True)
+    # Stop #3: South Omiyacho Boulevard (Bus heading East at Y=-58.0 -> Stop on outer South sidewalk Y=-61.3!)
+    AUTH.build_nagoya_authentic_bus_stop(M, "BusStop_SouthOsu",   -10.0, -61.3, oz,  math.pi,       3, col_props, with_shelter=True)
+    # Stop #4: East Sakuradori Office Connector (Bus heading North at X=+60.0 -> Stop on outer East sidewalk X=+63.3!)
+    AUTH.build_nagoya_authentic_bus_stop(M, "BusStop_EastOffice",  63.3, -24.0, oz,  math.pi * 0.5, 4, col_props, with_shelter=True)
 
-    # 6. URBAN ARCHITECTURE ALONG ALL 3 NEW LOOP LEGS (ZERO EMPTY VOIDS!)
-    # A) Outer West Edge of West Avenue (X = -70..-72, rot_z = +pi/2 facing +X East onto West Avenue!)
+    # 6. DIVERSE REAL-NAGOYA URBAN ARCHITECTURE ALONG ALL 3 NEW LOOP LEGS (ZERO REPETITIVE BOXES!)
+    # A) Outer West Edge of West Taiko-dori (X = -68..-71, rot_z = +pi/2 facing +X East!)
     _build_koban_box(M, "WestLoop_Koban", (-68.2, -13.5, oz), math.pi * 0.5, col_south)
-    K.build_jp_mansion(M, "WestLoop_Mansion1", (-70.0, -25.5, oz), math.pi * 0.5, col_south, floors=5, wall_mat_key="MANSION_T2")
-    K.build_hero_machiya(M, "WestLoop_Machiya", (-68.8, -37.5, oz), math.pi * 0.5, col_south)
-    K.build_walled_ikkodate(M, "WestLoop_Ikkodate", (-70.0, -47.8, oz), math.pi * 0.5, col_south, seed=71)
-    # Inner West edge below Temple (X = -46, rot_z = -pi/2 facing -X West onto West Avenue!)
-    K.build_walled_ikkodate(M, "WestLoop_InHouse1", (-46.5, -34.5, oz), -math.pi * 0.5, col_south, seed=73)
-    K.build_hero_kissa(M, "WestLoop_InKissa", (-47.0, -45.5, oz), -math.pi * 0.5, col_south)
+    AUTH.build_showa_clinic_building(M, "WestLoop_Clinic1", (-69.6, -25.5, oz), math.pi * 0.5, col_south, floors=4, blade_key="BLADE_CLIN")
+    AUTH.build_corner_showa_shop(M, "WestLoop_ShowaShop", (-68.2, -37.2, oz), math.pi * 0.5, col_south)
+    AUTH.build_showa_cream_house(M, "WestLoop_CreamHouse", (-69.4, -47.8, oz), math.pi * 0.5, col_south)
+    # Inner West edge below Temple (X = -46.5, rot_z = -pi/2 facing -X West onto Taiko-dori!)
+    AUTH.build_showa_cream_house(M, "WestLoop_InCream", (-46.5, -34.2, oz), -math.pi * 0.5, col_south)
+    AUTH.build_corner_showa_shop(M, "WestLoop_InShop",  (-47.0, -45.2, oz), -math.pi * 0.5, col_south)
 
-    # B) Inner North Side of South Osu Boulevard (Y = -43.5..-44.5, rot_z = 0.0 facing South -Y onto South Loop!)
-    K.build_jp_mansion(M, "SouthIn_MansionW", (-33.5, -44.2, oz), 0.0, col_south, floors=5, wall_mat_key="MANSION_T1")
+    # B) Inner North Side of South Omiyacho Boulevard (Y = -43.8..-45.0, rot_z = 0.0 facing South -Y!)
+    AUTH.build_rose_tile_mansion(M, "SouthIn_RoseMansionW", (-33.5, -44.2, oz), 0.0, col_south, floors=5)
     K.build_hero_machiya(M, "SouthIn_Machiya", (-20.0, -45.2, oz), 0.0, col_south)
-    K.build_hero_kissa(M, "SouthIn_Kissa",    (-10.2, -45.0, oz), 0.0, col_south)
-    K.build_jp_mansion(M, "SouthIn_MansionM", (  3.2, -44.2, oz), 0.0, col_south, floors=6, wall_mat_key="MANSION_T2")
+    AUTH.build_showa_clinic_building(M, "SouthIn_Clinic", (-9.6, -44.5, oz), 0.0, col_south, floors=4, blade_key="BLADE_IZAK")
+    AUTH.build_modern_twotone_mansion(M, "SouthIn_ModernM", (3.6, -44.2, oz), 0.0, col_south, floors=7)
     # Gap around Fumikiri track at X = +18.0!
-    K.build_walled_ikkodate(M, "SouthIn_HouseE", (31.0, -44.5, oz), 0.0, col_south, seed=79)
-    K.build_office_building(M, "SouthIn_OfficeE", (44.0, -43.8, oz), 0.0, col_south, floors=6)
+    AUTH.build_narrow_3f_townhouse(M, "SouthIn_Town3FE", (30.5, -44.8, oz), 0.0, col_south)
+    AUTH.build_terracotta_office(M, "SouthIn_TerraOffE", (44.0, -43.8, oz), 0.0, col_south, floors=6, blade_key="BLADE_FUD")
 
-    # C) Outer South Edge of South Osu Boulevard (Y = -68..-70, rot_z = math.pi facing North +Y onto South Loop!)
-    K.build_jp_mansion(M, "SouthOut_MansionFW", (-71.5, -70.5, oz), math.pi, col_bg, floors=5, wall_mat_key="MANSION_T2")
+    # C) Outer South Edge of South Omiyacho Boulevard (Y = -68..-70, rot_z = math.pi facing North +Y!)
+    AUTH.build_modern_twotone_mansion(M, "SouthOut_MansionFW", (-71.5, -70.5, oz), math.pi, col_bg, floors=6)
     K.build_konbini_with_parking(M, "SouthOut_Konbini", (-36.5, -62.5, 0.0), math.pi, col_south)
-    K.build_hero_machiya(M, "SouthOut_Machiya", (-18.5, -67.2, oz), math.pi, col_south)
-    K.build_jp_mansion(M, "SouthOut_MansionM",  ( -4.5, -68.8, oz), math.pi, col_south, floors=6, wall_mat_key="MANSION_T1")
-    K.build_walled_ikkodate(M, "SouthOut_HouseW", ( 8.8, -68.0, oz), math.pi, col_south, seed=83)
+    K.build_hero_machiya(M, "SouthOut_Machiya", (-20.5, -67.2, oz), math.pi, col_south)
+    AUTH.build_rose_tile_mansion(M, "SouthOut_RoseMansionM", (-7.6, -68.8, oz), math.pi, col_south, floors=5)
+    # ICONIC 24H JAPANESE COIN PARKING LOT (Photo 7: タイムズ大宮町 style!) seated flush above South sidewalk (Z=oz)!
+    AUTH.build_coin_parking_lot(M, "SouthOut_CoinPark", (5.8, -60.6, oz), math.pi, col_south)
     # Gap around Fumikiri track at X = +18.0!
-    K.build_hero_kissa(M, "SouthOut_KissaE",   ( 28.0, -67.2, oz), math.pi, col_south)
-    K.build_jp_mansion(M, "SouthOut_MansionE", ( 41.5, -68.8, oz), math.pi, col_south, floors=6, wall_mat_key="MANSION_T2")
-    K.build_office_building(M, "SouthOut_OfficeFE", (72.5, -70.5, oz), math.pi, col_bg, floors=6)
+    K.build_hero_kissa(M, "SouthOut_KissaE",   (28.0, -67.2, oz), math.pi, col_south)
+    AUTH.build_showa_clinic_building(M, "SouthOut_ClinicE", (41.5, -68.4, oz), math.pi, col_south, floors=4, blade_key="BLADE_CLIN")
+    AUTH.build_silver_curtain_office(M, "SouthOut_OfficeFE", (72.5, -70.5, oz), math.pi, col_bg, floors=6)
 
-    # D) Outer East Edge of East Office Connector (X = +70..+72, rot_z = -pi/2 facing -X West onto East Avenue!)
-    K.build_office_building(M, "EastLoop_Office1", (70.5, -17.5, oz), -math.pi * 0.5, col_south, floors=7)
-    K.build_jp_mansion(M, "EastLoop_Mansion1",     (70.2, -33.5, oz), -math.pi * 0.5, col_south, floors=6, wall_mat_key="MANSION_T1")
-    K.build_office_building(M, "EastLoop_Office2", (70.5, -48.0, oz), -math.pi * 0.5, col_south, floors=6)
-    # Inner East edge below South_Walled_East (X = +46.5, rot_z = +pi/2 facing +X East onto East Avenue!)
-    K.build_jp_mansion(M, "EastLoop_InMansion", (44.5, -31.0, oz), math.pi * 0.5, col_south, floors=5, wall_mat_key="MANSION_T2")
+    # D) Outer East Edge of East Sakuradori Connector (X = +70..+72, rot_z = -pi/2 facing -X West!)
+    AUTH.build_terracotta_office(M, "EastLoop_TerraOff1", (70.5, -17.5, oz), -math.pi * 0.5, col_south, floors=7, blade_key="BLADE_IZAK")
+    AUTH.build_modern_twotone_mansion(M, "EastLoop_ModMansion1", (70.2, -33.5, oz), -math.pi * 0.5, col_south, floors=7)
+    AUTH.build_silver_curtain_office(M, "EastLoop_SilverOff2", (70.5, -48.0, oz), -math.pi * 0.5, col_south, floors=6, blade_key="BLADE_FUD")
+    # Inner East edge below South_Construction (X = +44.5, rot_z = +pi/2 facing +X East!)
+    AUTH.build_rose_tile_mansion(M, "EastLoop_InMansion", (44.5, -31.0, oz), math.pi * 0.5, col_south, floors=5)
+
+    # Vending machines along loop corners!
+    AUTH.build_vending_machine_detailed(M, "LoopVend_W", (-64.2, -32.2, oz), math.pi * 0.5, M["WHITE_TRIM"], col_props)
+    AUTH.build_vending_machine_detailed(M, "LoopVend_S", (-15.5, -62.4, oz), math.pi,       M["SIGN_BLUE"],  col_props)
 
     # 7. LOOP STREET TREES, STREETLAMPS & EXTRA JAPANESE KEI-CARS!
     for tn, tx, ty, tsc, tsd in [
@@ -341,7 +382,7 @@ def build_nagoya_loop_extension(M, col_roads, col_south, col_bg, col_props, col_
     ]:
         K.build_alpha_zelkova_tree(M, tn, tx, ty, oz, col_trees, scale=tsc, seed=tsd)
 
-    # Loop Streetlamps (sleek single-arm urban poles)
+    # Loop Streetlamps + Authentic Japanese Overhead Utility Pole & Wire Web along West & South Legs (Photo 9!)
     loop_lamps = [
         (-63.4, -15.0), (-63.4, -36.0), (-52.6, -26.0),
         (-36.0, -61.5), ( -2.0, -61.5), ( 32.0, -61.5), (-22.0, -50.5), (26.0, -50.5),
@@ -350,6 +391,60 @@ def build_nagoya_loop_extension(M, col_roads, col_south, col_bg, col_props, col_
     for li, (lx, ly) in enumerate(loop_lamps):
         K.make_cyl(f"LoopLamp_{li}_P", (lx, ly, oz + 2.85), 0.075, 5.70, M["IRON"], col_props, segs=8, r2=0.055)
         K.make_arch_box(f"LoopLamp_{li}_G", (lx, ly, oz + 5.72), (0.34, 0.34, 0.14), M["LANTERN"], col_props, vcol_ao=False)
+
+    # Overhead Concrete Utility Poles (Denchu) + Dense Catenary Wire Web along West Taiko-dori & South Omiyacho!
+    def _loop_pole(pname, px, py, rot_z, has_tr=False):
+        K.make_cyl(f"{pname}_Sh", (px, py, oz + 3.95), 0.14, 7.90, M["CONC_POLE"], col_props, segs=8, r2=0.095)
+        K.make_cyl(f"{pname}_WY", (px, py, oz + 1.38), 0.142, 0.40, M["TENJI"], col_props, segs=8)
+        ca, sa = math.cos(rot_z), math.sin(rot_z)
+        for zi, za in enumerate([6.75, 7.35]):
+            K.make_arch_box(f"{pname}_A{zi}", (px, py, oz + za), (0.09, 1.32, 0.08), M["IRON"], col_props, rot=(0, 0, rot_z), vcol_ao=False)
+            for dy in (-0.52, 0.0, 0.52):
+                K.make_cyl(f"{pname}_I{zi}_{dy:.1f}", (px - dy * sa, py + dy * ca, oz + za + 0.09), 0.036, 0.11, M["WHITE_TRIM"], col_props, segs=6)
+        if has_tr:
+            K.make_cyl(f"{pname}_Tr", (px + 0.32 * ca, py + 0.32 * sa, oz + 5.85), 0.21, 0.70, M["CONC_POLE"], col_props, segs=8)
+
+    def _loop_wire(wname, p0, p1, sag=0.32):
+        bm = bmesh.new()
+        v0, v1 = Vector(p0), Vector(p1)
+        pts = [v0.lerp(v1, i / 7.0) - Vector((0, 0, sag * 4.0 * (i / 7.0) * (1.0 - i / 7.0))) for i in range(8)]
+        rings = []
+        for idx, p in enumerate(pts):
+            t = (pts[min(7, idx + 1)] - pts[max(0, idx - 1)]).normalized()
+            up = Vector((0, 0, 1)) if abs(t.z) < 0.95 else Vector((1, 0, 0))
+            u_ = t.cross(up).normalized()
+            v_ = t.cross(u_).normalized()
+            rings.append([bm.verts.new(p + (u_ * math.cos(a) + v_ * math.sin(a)) * 0.014) for a in [(k / 4.0) * 6.283 for k in range(4)]])
+        for idx in range(7):
+            for k in range(4):
+                kn = (k + 1) % 4
+                bm.faces.new((rings[idx][k], rings[idx][kn], rings[idx + 1][kn], rings[idx + 1][k]))
+        K.finish_mesh(wname, bm, M["WIRE"], col_props)
+
+    west_poles = [(-63.2, -10.5, True), (-63.2, -29.5, False), (-63.2, -48.5, True)]
+    for pi, (px, py, tr) in enumerate(west_poles):
+        _loop_pole(f"LPole_W_{pi}", px, py, math.pi * 0.5, tr)
+    for pi in range(len(west_poles) - 1):
+        for wi, (dx, zh) in enumerate([(-0.45, 7.45), (0.0, 7.45), (0.45, 7.45), (-0.28, 6.85), (0.28, 6.85)]):
+            _loop_wire(f"LWire_W_{pi}_{wi}", (west_poles[pi][0] + dx, west_poles[pi][1], oz + zh),
+                       (west_poles[pi + 1][0] + dx, west_poles[pi + 1][1], oz + zh), sag=0.38)
+
+    south_poles = [(-48.0, -50.6, False), (-28.0, -50.6, True), (-8.0, -50.6, False), (10.5, -50.6, True), (32.0, -50.6, False), (48.0, -50.6, True)]
+    for pi, (px, py, tr) in enumerate(south_poles):
+        _loop_pole(f"LPole_S_{pi}", px, py, 0.0, tr)
+    for pi in range(len(south_poles) - 1):
+        for wi, (dy, zh) in enumerate([(-0.45, 7.45), (0.0, 7.45), (0.45, 7.45), (-0.28, 6.85), (0.28, 6.85)]):
+            _loop_wire(f"LWire_S_{pi}_{wi}", (south_poles[pi][0], south_poles[pi][1] + dy, oz + zh),
+                       (south_poles[pi + 1][0], south_poles[pi + 1][1] + dy, oz + zh), sag=0.38)
+    # Cross-street overhead spans across SW intersection & West Taiko-dori (signature Japanese urban sky web, Photo 9!)
+    for ci, (p0, p1) in enumerate([
+        ((-63.2, -48.5, oz + 7.45), (-48.0, -50.6, oz + 7.45)),
+        ((-63.2, -48.5, oz + 6.90), (-48.0, -50.6, oz + 6.90)),
+        ((-63.2, -29.5, oz + 7.20), (-52.6, -26.0, oz + 6.40)),
+        ((-28.0, -50.6, oz + 7.25), (-22.0, -61.5, oz + 6.40)),
+        (( 10.5, -50.6, oz + 7.25), ( -2.0, -61.5, oz + 6.40)),
+    ]):
+        _loop_wire(f"LWire_Cross_{ci}", p0, p1, sag=0.28)
 
     # 8. CONTINUING CROSSROAD STUBS + OUTER NAGOYA URBAN HORIZON RING (eliminates floating-board edges!)
     _build_road_strip_y(M, "Stub_SW_South", -62.5, -53.5, -86.0, -60.5, M["ASPHALT_2L"], c)

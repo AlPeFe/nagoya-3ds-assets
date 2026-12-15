@@ -76,7 +76,7 @@ const STOP_S := [
 	LEG_N_LEN + ARC_LEN + LEG_W_LEN + ARC_LEN + 43.5,                        # Stop 3: 大須公園南
 	LEG_N_LEN + ARC_LEN + LEG_W_LEN + ARC_LEN + LEG_S_LEN + ARC_LEN + 27.5,  # Stop 4: 栄東オフィス前
 ]
-const STOP_NAMES := ["栄・広小路", "大須神社西", "大須公園南", "栄東オフィス前"]
+const STOP_NAMES := ["1 栄・広小路", "2 太閤通", "3 大宮町", "4 桜通東"]
 
 var _bus_node: Node3D = null
 var _bus_running := true
@@ -95,10 +95,12 @@ var _inner_cars: Array[Dictionary] = []
 var _walkers: Array[Dictionary] = []
 
 const SKIP_VCOL_SUBSTRS := [
-	"Shoji", "KissaGlass", "Win2F", "OfficeGlass", "KonbiniGlass",
-	"KonbiniSign", "OverpassSign", "SignBus", "SignKissa", "SignBlue",
-	"SigGreen", "SigAmber", "SigRed", "SigOff", "VendGlow", "MirrorGls",
-	"Contact_AO", "Lantern", "RedBeacon", "PaintWhite", "WireBlack", "Water"
+	"Shoji", "KissaGlass", "Win2F", "OfficeGlass", "SkyOfficeGlass", "KonbiniGlass",
+	"KonbiniSign", "OverpassSign", "Sign", "Plaq", "ShopManju", "Blade",
+	"BusStopLB", "CoinPark", "TenjiTile", "Manhole", "Asagao", "SafetyStripe",
+	"SigGreen", "SigAmber", "SigRed", "SigOff", "VendGlow", "VendFront", "MirrorGls",
+	"Contact_AO", "Lantern", "RedBeacon", "PaintWhite", "PaintOrange", "RedBusStrip",
+	"LobbyDepth", "LobbyWarm", "WireBlack", "Water"
 ]
 
 func _ready() -> void:
@@ -137,11 +139,11 @@ func _configure_district_materials(node: Node) -> void:
 								break
 						if use_vc:
 							smat.vertex_color_use_as_albedo = true
-						if mname.contains("ZelkovaLeaf"):
+						if mname.contains("ZelkovaLeaf") or mname.contains("Manhole"):
 							smat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 							smat.alpha_scissor_threshold = 0.42
 							smat.cull_mode = BaseMaterial3D.CULL_DISABLED
-						elif mname.contains("Noren") or mname.contains("Awning"):
+						elif mname.contains("Noren") or mname.contains("Awning") or mname.contains("Asagao") or mname.contains("ShelterGreen") or mname.contains("CoinParkBlueRf"):
 							smat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	for child in node.get_children():
 		_configure_district_materials(child)
