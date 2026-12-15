@@ -2,6 +2,9 @@
 
 Assets 3D, texturas optimizadas y pipeline en **Blender 5.3** diseñados para un proyecto de estilo **Nintendo 3DS (GPU PICA200)** con dirección artística **seria y realista-estilizada** (inspirada en *Shin Megami Tensei IV*, *Tetsudou Nippon! Rosen Tabi*, *A-Train 3D* y *Shenmue*), pensados para ejecutarse en hardware real sin sobrecarga de geometría ni shaders pesados.
 
+![Sakae-machi Hero Block Pilot — Relieve Arquitectónico Real, Árboles Alpha-Cutout y Cielo Nublado](renders/render_pilot_34_hero.png)
+![Sakae-machi Hero Block Pilot — Paseo a Pie de Calle con los 3 NPCs PSX/3DS y Bus NS-355](renders/render_pilot_street_walk.png)
+![Sakae-machi Hero Block Pilot — Detalle de Machiya, Kōshi 3D, Rótulos y Parada](renders/render_pilot_facade_detail.png)
 ![Sakae-machi Main Street x3 — Curva Este hacia la Torre Sakae](renders/render_sakae_east_curve.png)
 ![Sakae-machi Main Street x3 — Paso a Nivel Fumikiri, Coin Laundry, Koban y Torii](renders/render_sakae_west_fumikiri.png)
 ![Sakae-machi Main Street — Paseo a Altura de Hombro (PSX/3DS)](renders/render_sakae_street_level_walk.png)
@@ -57,7 +60,7 @@ Ubicada en `assets/characters_base/` (todos con topología simétrica limpia en 
 ![Prueba de Escala en Sakae-machi Main Street](renders/render_archetypes_street_scale.png)
 
 ### 5. Reparto Completo de NPCs Estilo PSX / Tokyo Bus Guide × Nintendo 3DS
-Todos construidos con el skill reutilizable `.agents/skills/psx-3ds-human-character` (**rostro humano semipoligonal realista** con cuencas oculares, nariz 3D, labios, mandíbula y orejas esculpidas proyectadas con UV continua sobre texturas pintadas a mano, sobre **cuerpos semi-chibi 3DS de ~4.7–4.8 cabezas** continuos, riggeados con `Idle_Stand` y sombreado `DIFFUSE_BURLEY` en Godot 4):
+Todos construidos con el skill reutilizable `.agents/skills/3d-character` (**rostro humano semipoligonal realista** con cuencas oculares, nariz 3D, labios, mandíbula y orejas esculpidas proyectadas con UV continua sobre texturas pintadas a mano, sobre **cuerpos semi-chibi 3DS de ~4.7–4.8 cabezas** continuos, riggeados con `Idle_Stand` y sombreado `DIFFUSE_BURLEY` en Godot 4):
 - **`assets/npc_nagoya_adult_psx3ds/npc_nagoya_adult_psx3ds.glb`** (`1.68 m`) — Adulto urbano de Nagoya con americana azul pizarra (frontal y espalda independientes), camisa, corbata, pantalones de lana carbón y calzado derby.
 - **`assets/npc_nagoya_woman_psx3ds/npc_nagoya_woman_psx3ds.glb`** (`1.60 m`) — Pasajera japonesa con melena bob castaña oscura, abrigo camel de solapas (con canesú trasero independiente), jersey crema con colgante, pantalón carbón y mocasines.
 - **`assets/npc_nagoya_driver_psx3ds/npc_nagoya_driver_psx3ds.glb`** (`1.70 m`) — Conductor municipal de autobús estilo *Tokyo Bus Guide* con gorra de visera (banda jade, ribetes dorados y emblema de bus centrado), uniforme azul marino, tarjeta identificativa, brazalete `TOKYO BUS バス案内`, galones en puños y guantes blancos.

@@ -1,0 +1,131 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/scene_sakae_pilot/scene_sakae_pilot.glb" id="1_pilot"]
+[ext_resource type="Script" path="res://godot/pilot_controller.gd" id="2_ctrl"]
+[ext_resource type="PackedScene" path="res://assets/npc_nagoya_adult_psx3ds/npc_nagoya_adult_psx3ds.glb" id="3_adult"]
+[ext_resource type="PackedScene" path="res://assets/npc_nagoya_woman_psx3ds/npc_nagoya_woman_psx3ds.glb" id="4_woman"]
+[ext_resource type="PackedScene" path="res://assets/npc_nagoya_driver_psx3ds/npc_nagoya_driver_psx3ds.glb" id="5_driver"]
+[ext_resource type="Texture2D" path="res://assets/scene_sakae_pilot/textures/sky_kloofendal_48d_partly_cloudy_puresky_2k.hdr" id="6_sky"]
+
+[sub_resource type="PanoramaSkyMaterial" id="PanoramaSkyMaterial_1"]
+panorama = ExtResource("6_sky")
+energy_multiplier = 0.85
+
+[sub_resource type="Sky" id="Sky_1"]
+sky_material = SubResource("PanoramaSkyMaterial_1")
+
+[sub_resource type="Environment" id="Environment_1"]
+background_mode = 2
+sky = SubResource("Sky_1")
+sky_rotation = Vector3(0, 2.0, 0)
+ambient_light_source = 3
+ambient_light_sky_contribution = 0.72
+ambient_light_color = Color(0.38, 0.48, 0.66, 1)
+ambient_light_energy = 0.52
+reflected_light_source = 1
+tonemap_mode = 4
+tonemap_exposure = 0.86
+glow_enabled = true
+glow_intensity = 0.18
+glow_strength = 0.65
+glow_bloom = 0.05
+glow_hdr_threshold = 1.15
+fog_enabled = true
+fog_light_color = Color(0.62, 0.67, 0.74, 1)
+fog_light_energy = 0.85
+fog_density = 0.0045
+adjustment_enabled = true
+adjustment_brightness = 0.98
+adjustment_contrast = 1.08
+adjustment_saturation = 0.9
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_HUD"]
+content_margin_left = 14.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
+bg_color = Color(0.06, 0.08, 0.11, 0.78)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[node name="SakaePilotBlock" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_1")
+
+[node name="SunPilot" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.788011, -0.292372, 0.541675, 0, 0.880063, 0.474857, -0.615661, -0.374192, 0.693499, 0, 20, 0)
+light_color = Color(1, 0.93, 0.84, 1)
+light_energy = 1.25
+shadow_enabled = true
+shadow_opacity = 0.78
+shadow_bias = 0.03
+shadow_normal_bias = 1.1
+shadow_blur = 1.2
+directional_shadow_mode = 2
+directional_shadow_split_1 = 0.08
+directional_shadow_split_2 = 0.24
+directional_shadow_split_3 = 0.52
+directional_shadow_blend_splits = true
+directional_shadow_max_distance = 75.0
+
+[node name="ShopSpills" type="Node3D" parent="."]
+
+[node name="SpillMachiya" type="OmniLight3D" parent="ShopSpills"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.8, 1.9, -5.9)
+light_color = Color(1, 0.74, 0.36, 1)
+light_energy = 0.55
+omni_range = 7.0
+omni_attenuation = 1.5
+
+[node name="SpillKissa" type="OmniLight3D" parent="ShopSpills"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.2, 1.9, -6.1)
+light_color = Color(1, 0.76, 0.42, 1)
+light_energy = 0.55
+omni_range = 7.5
+omni_attenuation = 1.5
+
+[node name="PilotScene" parent="." instance=ExtResource("1_pilot")]
+
+[node name="WaitingAdult" parent="." instance=ExtResource("3_adult")]
+transform = Transform3D(0.913545, 0, 0.406737, 0, 1, 0, -0.406737, 0, 0.913545, -5.65, 0.18, -4.55)
+
+[node name="WaitingWoman" parent="." instance=ExtResource("4_woman")]
+transform = Transform3D(0.951057, 0, 0.309017, 0, 1, 0, -0.309017, 0, 0.951057, -4.65, 0.18, -4.35)
+
+[node name="BusGuideNPC" parent="." instance=ExtResource("5_driver")]
+transform = Transform3D(0.898794, 0, 0.438371, 0, 1, 0, -0.438371, 0, 0.898794, -3.55, 0.18, -4.35)
+
+[node name="CameraRig" type="Node3D" parent="."]
+script = ExtResource("2_ctrl")
+
+[node name="Camera3D" type="Camera3D" parent="CameraRig"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.4, 1.66, -1.85)
+current = true
+fov = 36.0
+near = 0.2
+far = 260.0
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="Margin" type="MarginContainer" parent="HUD"]
+offset_right = 1520.0
+offset_bottom = 60.0
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 12
+
+[node name="Panel" type="PanelContainer" parent="HUD/Margin"]
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_HUD")
+
+[node name="StatusLabel" type="Label" parent="HUD/Margin/Panel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.94, 0.95, 0.97, 1)
+theme_override_font_sizes/font_size = 18
+text = "栄町パイロット (Piloto Relieve Real)  |  Tarde Nublada  |  Cám: Paseo Calle  |  [1-3] Luz  [C] Cám  [R] Res  [F11]"

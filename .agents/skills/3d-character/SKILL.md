@@ -1,5 +1,5 @@
 ---
-name: psx-3ds-human-character
+name: 3d-character
 description: >-
   End-to-end pipeline for creating grounded, human-looking semi-chibi 3D NPCs in the
   PSX / Dreamcast (Tokyo Bus Guide, Shenmue) x Nintendo 3DS style using image-generator
@@ -56,7 +56,7 @@ and `256×256`), clean dark side-hair margins from the face edges, extract seaml
 swatches, and output 10%-step calibration grids:
 
 ```bash
-python3 .agents/skills/psx-3ds-human-character/scripts/prep_psx3ds_textures.py \
+python3 .agents/skills/3d-character/scripts/prep_psx3ds_textures.py \
   --face "<generated_face_path>" \
   --atlas "<generated_atlas_path>" \
   --out-dir "assets/<npc_folder>/textures" \
