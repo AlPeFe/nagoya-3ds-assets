@@ -13,9 +13,9 @@ from mathutils import Vector
 
 REPO_ROOT  = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STREET_GLB = os.path.join(REPO_ROOT, "assets", "scene_pokemon_main_street", "scene_pokemon_main_street.glb")
-DRIVER_GLB = os.path.join(REPO_ROOT, "assets", "npc_bus_driver", "npc_bus_driver_salute.glb")
-ADULT_GLB  = os.path.join(REPO_ROOT, "assets", "characters_bus_wait", "char_adult_bus_wait.glb")
-KID_GLB    = os.path.join(REPO_ROOT, "assets", "characters_bus_wait", "char_kid_bus_wait.glb")
+ADULT_GLB  = os.path.join(REPO_ROOT, "assets", "npc_nagoya_adult_psx3ds", "npc_nagoya_adult_psx3ds.glb")
+WOMAN_GLB  = os.path.join(REPO_ROOT, "assets", "npc_nagoya_woman_psx3ds", "npc_nagoya_woman_psx3ds.glb")
+DRIVER_GLB = os.path.join(REPO_ROOT, "assets", "npc_nagoya_driver_psx3ds", "npc_nagoya_driver_psx3ds.glb")
 RENDER_DIR = os.path.join(REPO_ROOT, "renders")
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -23,10 +23,10 @@ sc = bpy.context.scene
 
 bpy.ops.import_scene.gltf(filepath=STREET_GLB)
 
-# Place our 3 characters right at the bus stop (matching Godot placement!)
+# Place our 3 PSX/3DS characters right at the bus stop (matching Godot placement!)
 for path, loc, rz in [
     (ADULT_GLB,  (-5.65, 4.55, 0.18), math.radians(-24)),
-    (KID_GLB,    (-4.65, 4.35, 0.18), math.radians(-30)),
+    (WOMAN_GLB,  (-4.65, 4.35, 0.18), math.radians(-18)),
     (DRIVER_GLB, (-3.55, 4.35, 0.18), math.radians(-26)),
 ]:
     if os.path.exists(path):
@@ -185,10 +185,10 @@ sc.view_settings.exposure = -0.15
 sc.render.filepath = os.path.join(RENDER_DIR, "render_main_street_serious_afternoon.png")
 bpy.ops.render.render(write_still=True)
 
-# --- RENDER 1B: Close-up Bus Stop Shot showing all 3 new Pokemon 3DS characters next to Nagoya Bus! ---
-co.location = Vector((-7.6, -0.4, 2.25))
-co.rotation_euler = (Vector((-4.2, 4.1, 1.25)) - co.location).to_track_quat("-Z", "Y").to_euler()
-cd.lens = 42.0
+# --- RENDER 1B: Close-up Bus Stop Shot showing all 3 PSX/3DS characters next to Nagoya Bus! ---
+co.location = Vector((-7.1, 0.3, 1.95))
+co.rotation_euler = (Vector((-4.3, 4.2, 1.18)) - co.location).to_track_quat("-Z", "Y").to_euler()
+cd.lens = 44.0
 sc.render.filepath = os.path.join(RENDER_DIR, "render_bus_driver_street.png")
 bpy.ops.render.render(write_still=True)
 

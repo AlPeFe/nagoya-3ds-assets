@@ -20,7 +20,8 @@ cartoon circle faces, and ball-jointed limbs.
   [prep_psx3ds_textures.py](./scripts/prep_psx3ds_textures.py) (note: Blender's embedded
   Python does **not** include Pillow — always run texture prep with system `python3`).
 - **3D modeling, rigging & Cycles QA:** Blender 5.3+ (`--background --python`).
-- **Reference implementation:** `scripts/build_psx3ds_adult_npc.py` in the workspace root.
+- **Reference implementations:** `scripts/build_psx3ds_adult_npc.py` (male commuter base) and
+  `scripts/build_psx3ds_new_cast.py` (female bob + peaked-cap bus driver variants).
 - **Detailed formulas & gotchas:** [anatomy-and-uv-calibration.md](./references/anatomy-and-uv-calibration.md).
 
 ---
@@ -86,8 +87,9 @@ textures, clothing details, and pose. Follow every rule in
      chin mound, and gonial jaw taper **at the exact measured `(u, v)` coordinates**.
    - Use **continuous seam-free UV blending** past `±90°` into lower cheek skin (never an
      abrupt `if/else` jump across adjacent quads).
-   - Add 3D sculpted ears aligned between brow and nose base, and sculpt hair with an arch
-     over the ears and full nape coverage behind the ears.
+   - Add 3D sculpted ears aligned between brow and nose base, sculpt hair with `tex.extension = "REPEAT"`
+     (NEVER `EXTEND` when `uv_scale[0] > 1.0`), keep temple shell clearance `vol_x >= 1.11` over the
+     `1.08` skull width, and tuck bang roots slightly inside the hair shell (`sc = 1.01 -> 1.08`).
 3. **Unified Continuous Body (ZERO Ball Joints):**
    - Assign **both** `mat_front` and `mat_back` slots to the torso `Mesh` *before* writing
      `poly.material_index = 1` on back faces (otherwise Blender clamps slot indices to 0).
@@ -99,8 +101,9 @@ textures, clothing details, and pose. Follow every rule in
    - Bind `Head`, `Ear_*`, and `Hair*` rigidly (`1.0` weight) to the `Head` bone so facial
      geometry never warps.
    - Use `ARMATURE_AUTO` on body meshes, strip cross-bleed weights (e.g., remove arm bones
-     from torso/pelvis; check exact suffixes `endswith("_L") or "_L_" in name`, NEVER
-     `"_L" in name` which falsely matches `_LegSkin_R`), normalize, and smooth.
+     from torso/pelvis; name sleeve accessories with `_Sleeve_` so arm isolation catches them;
+     check exact suffixes `endswith("_L") or "_L_" in name`, NEVER `"_L" in name` which falsely
+     matches `_LegSkin_R`), normalize, and smooth.
    - Pose with subtle natural contrapposto and keyframe a looping `Idle_Stand` animation.
 5. **Export:** Save both `.glb` (`export_yup=True`, `export_skins=True`,
    `export_animations=True`) and editable `.blend`.
@@ -118,7 +121,8 @@ Verify every item before moving to Godot (fix and re-render if any check fails):
 - [ ] Face reads unmistakably human from Front, 3/4, **and** Profile (eyes in sockets,
       3D nose relief, natural forehead height, soft jaw-to-neck transition).
 - [ ] Zero UV seam line on cheeks/jaw and zero dark temple smear in front of ears.
-- [ ] 3D ears cleanly visible and hair covers the back of the head behind the ears smoothly.
+- [ ] 3D ears cleanly visible, hair strands flow vertically 360° (no `EXTEND` horizontal smear),
+      bang roots blend cleanly into the crown, and temples/nape sit smoothly over the skull (and under any cap).
 - [ ] Back of jacket/garment displays the back texture (yoke/seam), not a mirrored front.
 - [ ] Zero shoulder steps, zero ball joints, zero sleeve striping, zero wrist/ankle gaps.
 - [ ] Both shoes sit dead flat on `Z = 0.0`.
@@ -128,8 +132,9 @@ Verify every item before moving to Godot (fix and re-render if any check fails):
 ## Step 5 — Godot 4 Integration & Headless Validation
 
 1. Reference the `.glb` in the target `.tscn` scene (e.g., `godot/pokemon_main_street.tscn`).
-2. Keep grounded semi-realistic shading (`DIFFUSE_BURLEY`, `metallic = 0.0`) on materials
-   prefixed with `PSX3DS_` so scene controllers do not overwrite them with flat `DIFFUSE_TOON`.
+2. Keep grounded semi-realistic shading (`DIFFUSE_BURLEY`, preserving `metallic` on brass/badge
+   accents and `metallic = 0.0` on cloth/skin) on materials prefixed with `PSX3DS_` so scene
+   controllers do not overwrite them with flat `DIFFUSE_TOON`.
 3. Import new `.glb` resources and verify zero load/script errors in headless Godot:
    ```bash
    godot --headless --import --path "<project_root>"

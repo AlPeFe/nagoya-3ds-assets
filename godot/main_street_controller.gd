@@ -79,7 +79,7 @@ func _attach_bus_headlights() -> void:
 		_bus_headlights.append(spot)
 
 func _start_character_idles() -> void:
-	for cname in ["WaitingAdult", "WaitingKid", "BusGuideNPC"]:
+	for cname in ["WaitingAdult", "WaitingWoman", "BusGuideNPC"]:
 		var ch := get_node_or_null("../" + cname)
 		if ch != null:
 			_apply_character_cel_shading(ch)
@@ -101,9 +101,10 @@ func _apply_character_cel_shading(node: Node) -> void:
 				if mat is StandardMaterial3D:
 					var smat := mat as StandardMaterial3D
 					if smat.resource_name.begins_with("PSX3DS_"):
-						# Keep grounded semi-realistic PSX/Tokyo Bus Guide Lambert shading!
+						# Keep grounded semi-realistic PSX/Tokyo Bus Guide Lambert shading (preserve brass/badge metallic)!
 						smat.diffuse_mode = BaseMaterial3D.DIFFUSE_BURLEY
-						smat.metallic = 0.0
+						if not smat.resource_name.contains("Brass") and not smat.resource_name.contains("Badge"):
+							smat.metallic = 0.0
 					elif smat.resource_name.contains("InkOutline"):
 						smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 						smat.cull_mode = BaseMaterial3D.CULL_BACK

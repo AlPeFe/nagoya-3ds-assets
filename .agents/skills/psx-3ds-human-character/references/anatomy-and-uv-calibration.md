@@ -49,19 +49,24 @@ Adjust landmark `v` values to match the grid measured in Step 2:
 
 ---
 
-## 3. Hair Ear-Cutout & Nape Formula
+## 3. Hair Ear-Cutout, Temple Clearance & UV Repeat Rules
 
-To avoid either burying the 3D ears inside hair or leaving a bald triangle behind the ears:
+To avoid either burying the 3D ears inside hair, leaving bald temples under caps, or smearing hair horizontally:
 ```python
-ear_cutout = _gauss(abs_a, 1.48, 0.18)          # narrow arch directly over the ear
-behind_ear = _smoothstep(1.62, 2.05, abs_a)     # full drop to nape right behind ear
+temple_sb  = _gauss(abs_a, 1.08, 0.24)          # neat temple sideburns in front of ears
+ear_cutout = _gauss(abs_a, 1.50, 0.17)          # narrow arch directly over the ear
+behind_ear = _smoothstep(1.65, 2.05, abs_a)     # full drop to nape right behind ear
 z_bot = (
-    0.76 * (fw ** 1.35)
-    + 0.06 * sw * (1.0 - ear_cutout) * (1.0 - behind_ear)
-    + 0.24 * ear_cutout
-    - 0.68 * behind_ear
+    0.60 * (fw ** 1.35)
+    - 0.22 * temple_sb
+    + 0.16 * ear_cutout * (1.0 - behind_ear)
+    - 0.70 * behind_ear
 )
+# CRITICAL: Head skull widens to rx_m ~= 1.08 at temples, so keep hair shell vol_x >= 1.11
+# (and any peaked cap band >= 1.13) so skull skin NEVER clips through the sideburns!
 ```
+- **Always set `tex.extension = "REPEAT"` on hair materials** when lofting with `uv_scale=(2.0, 0.94)` (and keep `v` inside `[0.02, 0.96]`). Leaving `EXTEND` clamps `u > 1.0` to the single rightmost pixel column and causes horizontal striping around bobs and napes.
+- **Root-tuck bangs & face-framing locks:** Start lock scale inside the main hair shell at `u = 0` (`sc = 1.01 + 0.07 * _smoothstep(0.0, 0.30, u)`) so roots emerge seamlessly instead of poking up above the crown.
 
 ---
 
@@ -75,18 +80,24 @@ z_bot = (
    Start the arm root slightly inward and lower (`shoulder_x - 0.008 * h`, `z_shoulder - 0.036 * h`),
    angle arms down ~60°, and taper the embedded root station (`t = -0.12 -> 0.58 * r_sh`,
    `t = -0.03 -> 0.82 * r_sh`).
-3. **Vertex-Group Side Filtering Bug:**
+3. **Vertex-Group Side Filtering & Sleeve Accessory Naming:**
    When isolating left/right arm or leg weights after `ARMATURE_AUTO`, always test:
    `is_left = o.name.endswith("_L") or "_L_" in o.name`
    **Never** use `"_L" in o.name` — names like `*_LegSkin_R` falsely match `"_L"` and lose all
-   right-leg skinning!
-4. **sRGB vs. Linear Color Parity:**
+   right-leg skinning! Also include `_Sleeve_` (with trailing underscore) in any skinned sleeve
+   attachment name (`*_Sleeve_Armband_L`, `*_Sleeve_CuffJade_R`) so `is_arm` isolates its arm weights cleanly.
+4. **Painted Inner-Collar UV Trimming:**
+   If an upper-garment front texture draws a rounded inner back-collar at the very top (`v > 0.90`),
+   clamp/scale torso `v` (`loop.uv.y = min(0.89, loop.uv.y * 0.93)`) so the V-neck/shirt collar
+   meets the 3D neck cleanly without a painted crescent artifact.
+5. **sRGB vs. Linear Color Parity:**
    PNG textures load as `sRGB`, while Blender `Principled BSDF` RGB tuples are **linear**.
    Convert any matching flat material colors via exact sRGB-to-linear transfer (`srgb(r, g, b)`).
-5. **Blender 5.3 Removed `Scene.node_tree`:**
+6. **Blender 5.3 Removed `Scene.node_tree`:**
    Do not build Blender compositor graphs with `scene.node_tree` in Blender 5.3; apply any
    post-render color tweaks using system `python3` + Pillow instead.
-6. **Godot 4 Import & Shading:**
+7. **Godot 4 Import & Shading:**
    - Every newly added `.glb` must be registered once via `godot --headless --import --path ...`.
-   - Prefix materials with `PSX3DS_` and keep `DIFFUSE_BURLEY` + `metallic = 0.0` (no forced
-     `DIFFUSE_TOON` or heavy cartoon outline on semi-realistic faces).
+   - Prefix materials with `PSX3DS_` and keep `DIFFUSE_BURLEY` (zero `metallic` on cloth/skin,
+     but preserve `metallic` on `Brass`/`Badge`/`Gold` accessories; never force `DIFFUSE_TOON` or
+     heavy cartoon outlines on semi-realistic faces).

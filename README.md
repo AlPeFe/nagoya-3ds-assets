@@ -53,14 +53,17 @@ Ubicada en `assets/characters_base/` (todos con topología simétrica limpia en 
 ![Arquetipos Base 3DS — Vista Frontal](renders/render_archetypes_front.png)
 ![Prueba de Escala en Sakae-machi Main Street](renders/render_archetypes_street_scale.png)
 
-### 5. NPC Adulto Estilo PSX / Tokyo Bus Guide × Nintendo 3DS (`npc_nagoya_adult_psx3ds`)
-Ubicado en `assets/npc_nagoya_adult_psx3ds/`, diseñado con **rostro humano semipoligonal realista** (cuencas oculares, arco supraciliar, nariz 3D con puente/aletas, pómulos, labios, mandíbula y orejas esculpidas proyectadas con UV exacta sobre textura facial pintada a mano) sobre un **cuerpo semi-chibi 3DS (~4.8 cabezas)** continuo y sin uniones de bola:
-- `npc_nagoya_adult_psx3ds.glb` / `.blend` — Adulto urbano de Nagoya con americana azul pizarra (frontal y espalda independientes con solapas, camisa, corbata, bolsillos y costura trasera), pantalones de lana carbón, puños de camisa, manos esculpidas, calzado derby de cuero, esqueleto completo y animación `Idle_Stand`.
-- Script reproducible: `scripts/build_psx3ds_adult_npc.py`.
+### 5. Reparto Completo de NPCs Estilo PSX / Tokyo Bus Guide × Nintendo 3DS
+Todos construidos con el skill reutilizable `.agents/skills/psx-3ds-human-character` (**rostro humano semipoligonal realista** con cuencas oculares, nariz 3D, labios, mandíbula y orejas esculpidas proyectadas con UV continua sobre texturas pintadas a mano, sobre **cuerpos semi-chibi 3DS de ~4.7–4.8 cabezas** continuos, riggeados con `Idle_Stand` y sombreado `DIFFUSE_BURLEY` en Godot 4):
+- **`assets/npc_nagoya_adult_psx3ds/npc_nagoya_adult_psx3ds.glb`** (`1.68 m`) — Adulto urbano de Nagoya con americana azul pizarra (frontal y espalda independientes), camisa, corbata, pantalones de lana carbón y calzado derby.
+- **`assets/npc_nagoya_woman_psx3ds/npc_nagoya_woman_psx3ds.glb`** (`1.60 m`) — Pasajera japonesa con melena bob castaña oscura, abrigo camel de solapas (con canesú trasero independiente), jersey crema con colgante, pantalón carbón y mocasines.
+- **`assets/npc_nagoya_driver_psx3ds/npc_nagoya_driver_psx3ds.glb`** (`1.70 m`) — Conductor municipal de autobús estilo *Tokyo Bus Guide* con gorra de visera (banda jade, ribetes dorados y emblema de bus centrado), uniforme azul marino, tarjeta identificativa, brazalete `TOKYO BUS バス案内`, galones en puños y guantes blancos.
+- Scripts reproducibles: `scripts/build_psx3ds_adult_npc.py` y `scripts/build_psx3ds_new_cast.py`.
 
-![NPC Adulto PSX / Tokyo Bus Guide × 3DS — Primer plano facial (Frente, 3/4 y Perfil)](renders/render_psx3ds_adult_closeup.png)
-![NPC Adulto PSX / Tokyo Bus Guide × 3DS — Turnaround completo](renders/render_psx3ds_adult_turnaround.png)
-![NPC Adulto PSX / 3DS en la parada de Sakae-machi](renders/render_psx3ds_adult_street.png)
+![Los 3 NPCs PSX / Tokyo Bus Guide × 3DS en la parada de Sakae-machi](renders/render_bus_driver_street.png)
+![NPC Pasajera PSX/3DS — Primer plano facial](renders/render_psx3ds_woman_closeup.png)
+![NPC Conductor de Bus PSX/3DS — Primer plano facial](renders/render_psx3ds_driver_closeup.png)
+![NPC Adulto PSX / Tokyo Bus Guide × 3DS — Primer plano facial](renders/render_psx3ds_adult_closeup.png)
 
 ### 6. Otros Personajes 3DS (Cel-Shading + Contorno de Tinta)
 Reconstruidos con proporciones **4.4–5.1 cabezas**, rostros anime esculpidos con ojos verticales expresivos, mechones gráficos de pelo, ropa unificada con costuras pintadas en tinta (`1024×1024`), contorno oscuro (*inverted-hull outline*) y cel-shading nativo (`DIFFUSE_TOON`) en Godot 4:
