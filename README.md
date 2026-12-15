@@ -2,6 +2,11 @@
 
 Assets 3D, texturas optimizadas y pipeline en **Blender 5.3** diseñados para un proyecto de estilo **Nintendo 3DS (GPU PICA200)** con dirección artística **seria y realista-estilizada** (inspirada en *Shin Megami Tensei IV*, *Tetsudou Nippon! Rosen Tabi*, *A-Train 3D* y *Shenmue*), pensados para ejecutarse en hardware real sin sobrecarga de geometría ni shaders pesados.
 
+![Distrito Urbano Denso de Nagoya — Avenida 4 Carriles, Puente Peatonal Hodōkyō, Bus NS-355 y 3 NPCs](renders/render_nagoya_street_overpass.png)
+![Distrito Urbano Denso de Nagoya — Vista 3/4 Completa (Mansions, Oficinas, Machiya, Kissa, Parque y Puente)](renders/render_nagoya_34_district.png)
+![Distrito Urbano Denso de Nagoya — Callejón Residencial Sin Acera (路側帯) con Muros de Bloques y Portones](renders/render_nagoya_side_lane_walls.png)
+![Distrito Urbano Denso de Nagoya — Konbini con Parking Frontal, Parque Infantil y Templo/Santuario](renders/render_nagoya_konbini_temple.png)
+![Distrito Urbano Denso de Nagoya — Avenida de 4 Carriles de Noche](renders/render_nagoya_night_avenue.png)
 ![Sakae-machi Hero Block Pilot — Relieve Arquitectónico Real, Árboles Alpha-Cutout y Cielo Nublado](renders/render_pilot_34_hero.png)
 ![Sakae-machi Hero Block Pilot — Paseo a Pie de Calle con los 3 NPCs PSX/3DS y Bus NS-355](renders/render_pilot_street_walk.png)
 ![Sakae-machi Hero Block Pilot — Detalle de Machiya, Kōshi 3D, Rótulos y Parada](renders/render_pilot_facade_detail.png)
@@ -85,8 +90,14 @@ Reconstruidos con proporciones **4.4–5.1 cabezas**, rostros anime esculpidos c
 ![Los 3 personajes en la parada de Sakae-machi](renders/render_bus_driver_street.png)
 
 ### 7. Escenas jugables en Godot 4 (GL Compatibility / 3DS)
-- `project.godot` — Proyecto **Godot 4.3+ / 4.8** con renderizador `gl_compatibility`, sombras direccionales `4096×4096` suaves y relación de aspecto 5:3 de Nintendo 3DS (`800×480` con conmutador a `400×240`).
-- `godot/pokemon_main_street.tscn` (escena principal **Sakae-machi Main Street**) + `godot/main_street_controller.gd`:
+- `project.godot` — Proyecto **Godot 4.3+ / 4.8** con renderizador `gl_compatibility`, sombras direccionales `4096×4096` suaves y escena principal **`res://godot/nagoya_district.tscn`**.
+- `godot/nagoya_district.tscn` (escena principal **Distrito Urbano Denso de Nagoya**) + `godot/nagoya_district_controller.gd`:
+  - Ensamblada con el kit modular `scripts/nagoya_arch_kit.py` + `scripts/build_nagoya_dense_district.py` (`assets/scene_nagoya_district/scene_nagoya_district.glb` / `.blend`), texturas PBR CC0 reales (`Diffuse + Normal + Roughness`), Vertex Color AO horneado (`COLOR_0`), follaje *alpha-cutout* (`ALPHA_SCISSOR`) y cielo panorámico estático nublado `2K HDR`.
+  - Incluye avenida de **4 carriles** con mediana ajardinada, **puente peatonal elevado (*hodōkyō*)**, **mansions** residenciales de 5–6 plantas con balcones/AC/escalera exterior, **edificio de oficinas** de 7 plantas, **konbini con parking frontal de 5 plazas** y *kei-cars*, **callejón residencial sin acera elevada (`路側帯`)** flanqueado por casas tradicionales con muro de bloques *burokku-bei*, **parque de barrio** y **templo/santuario** con *torii*, *temizuya* y *hondō*, además de los **3 NPCs PSX/3DS** y el **Bus Municipal `NS-355`** pasando en tiempo real bajo el puente peatonal.
+  - `C`: alternar entre **6 cámaras** (`Avenida 4 Carriles`, `3/4 Distrito`, `Puente Peatonal`, `Callejón Sin Acera`, `Konbini y Templo`, `Seguir Bus`).
+  - `1` / `2` / `3`: **Tarde Nublada**, **Ocaso** y **Noche Urbana**. `B`: pausar/reanudar bus. `R`: `1080p` / `720p` / `400×240` (3DS). `F11`: pantalla completa.
+- `godot/sakae_pilot_block.tscn` + `godot/pilot_controller.gd` — Manzana Piloto Hero Block (`Machiya` + `Kissa`).
+- `godot/pokemon_main_street.tscn` (**Sakae-machi Main Street x3**) + `godot/main_street_controller.gd`:
   - Iluminación urbana cinematográfica y sobria con **tone mapping AgX**, etalonaje desaturado con contraste fílmico, sombras PSSM de 4 cascadas, luz ambiental azul fría, bruma aérea, 4 focos de derrame cálido desde los comercios (`ShopSpills`) y **2 faros `SpotLight3D` dinámicos en el bus en movimiento**.
   - `WASD` / `Flechas`: mover la cámara por la avenida. `Arrastrar clic izquierdo` / `Rueda`: orbitar y zoom.
   - `1` / `2` / `3` / `4`: **Tarde Urbana** (por defecto), **Nublado**, **Ocaso** y **Noche**.

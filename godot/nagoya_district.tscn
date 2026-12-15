@@ -1,0 +1,166 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/scene_nagoya_district/scene_nagoya_district.glb" id="1_district"]
+[ext_resource type="Script" path="res://godot/nagoya_district_controller.gd" id="2_ctrl"]
+[ext_resource type="PackedScene" path="res://assets/npc_nagoya_adult_psx3ds/npc_nagoya_adult_psx3ds.glb" id="3_adult"]
+[ext_resource type="PackedScene" path="res://assets/npc_nagoya_woman_psx3ds/npc_nagoya_woman_psx3ds.glb" id="4_woman"]
+[ext_resource type="PackedScene" path="res://assets/npc_nagoya_driver_psx3ds/npc_nagoya_driver_psx3ds.glb" id="5_driver"]
+[ext_resource type="Texture2D" path="res://assets/scene_sakae_pilot/textures/sky_kloofendal_48d_partly_cloudy_puresky_2k.hdr" id="6_sky"]
+
+[sub_resource type="PanoramaSkyMaterial" id="PanoramaSkyMaterial_1"]
+panorama = ExtResource("6_sky")
+energy_multiplier = 0.85
+
+[sub_resource type="Sky" id="Sky_1"]
+sky_material = SubResource("PanoramaSkyMaterial_1")
+
+[sub_resource type="Environment" id="Environment_1"]
+background_mode = 2
+sky = SubResource("Sky_1")
+sky_rotation = Vector3(0, 2.0, 0)
+ambient_light_source = 3
+ambient_light_sky_contribution = 0.72
+ambient_light_color = Color(0.38, 0.48, 0.66, 1)
+ambient_light_energy = 0.54
+reflected_light_source = 1
+tonemap_mode = 4
+tonemap_exposure = 0.86
+glow_enabled = true
+glow_intensity = 0.18
+glow_strength = 0.65
+glow_bloom = 0.05
+glow_hdr_threshold = 1.15
+fog_enabled = true
+fog_light_color = Color(0.64, 0.69, 0.76, 1)
+fog_light_energy = 0.85
+fog_density = 0.0028
+adjustment_enabled = true
+adjustment_brightness = 0.98
+adjustment_contrast = 1.07
+adjustment_saturation = 0.90
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_HUD"]
+content_margin_left = 14.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
+bg_color = Color(0.06, 0.08, 0.11, 0.80)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[node name="NagoyaDenseDistrict" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_1")
+
+[node name="SunNagoya" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.788011, -0.326352, 0.521985, 0, 0.848048, 0.529919, -0.615661, -0.417582, 0.668271, 0, 35, 0)
+light_color = Color(1, 0.93, 0.84, 1)
+light_energy = 1.28
+shadow_enabled = true
+shadow_opacity = 0.78
+shadow_bias = 0.035
+shadow_normal_bias = 1.15
+shadow_blur = 1.25
+directional_shadow_mode = 2
+directional_shadow_split_1 = 0.07
+directional_shadow_split_2 = 0.22
+directional_shadow_split_3 = 0.52
+directional_shadow_blend_splits = true
+directional_shadow_max_distance = 135.0
+
+[node name="StreetSpills" type="Node3D" parent="."]
+
+[node name="SpillMachiya" type="OmniLight3D" parent="StreetSpills"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.0, 2.0, -10.2)
+light_color = Color(1, 0.74, 0.36, 1)
+light_energy = 0.55
+omni_range = 8.5
+omni_attenuation = 1.5
+
+[node name="SpillKissa" type="OmniLight3D" parent="StreetSpills"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.4, 2.0, -10.4)
+light_color = Color(1, 0.76, 0.42, 1)
+light_energy = 0.55
+omni_range = 8.5
+omni_attenuation = 1.5
+
+[node name="SpillKonbini" type="OmniLight3D" parent="StreetSpills"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34.5, 2.6, -19.2)
+light_color = Color(0.90, 0.96, 1.0, 1)
+light_energy = 0.85
+omni_range = 14.0
+omni_attenuation = 1.4
+
+[node name="SpillOverpass" type="OmniLight3D" parent="StreetSpills"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.5, 4.6, -4.2)
+light_color = Color(0.92, 0.95, 1.0, 1)
+light_energy = 0.45
+omni_range = 13.0
+omni_attenuation = 1.5
+
+[node name="SpillMedianW" type="OmniLight3D" parent="StreetSpills"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.0, 6.8, 0.0)
+light_color = Color(1, 0.82, 0.52, 1)
+light_energy = 0.65
+omni_range = 16.0
+omni_attenuation = 1.4
+
+[node name="SpillMedianE" type="OmniLight3D" parent="StreetSpills"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.0, 6.8, 0.0)
+light_color = Color(1, 0.82, 0.52, 1)
+light_energy = 0.65
+omni_range = 16.0
+omni_attenuation = 1.4
+
+[node name="SpillSideLane" type="OmniLight3D" parent="StreetSpills"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.0, 4.2, -26.0)
+light_color = Color(1, 0.80, 0.46, 1)
+light_energy = 0.50
+omni_range = 12.0
+omni_attenuation = 1.5
+
+[node name="DistrictScene" parent="." instance=ExtResource("1_district")]
+
+[node name="WaitingAdult" parent="." instance=ExtResource("3_adult")]
+transform = Transform3D(0.913545, 0, 0.406737, 0, 1, 0, -0.406737, 0, 0.913545, -5.65, 0.18, -8.25)
+
+[node name="WaitingWoman" parent="." instance=ExtResource("4_woman")]
+transform = Transform3D(0.951057, 0, 0.309017, 0, 1, 0, -0.309017, 0, 0.951057, -4.65, 0.18, -8.05)
+
+[node name="BusGuideNPC" parent="." instance=ExtResource("5_driver")]
+transform = Transform3D(0.898794, 0, 0.438371, 0, 1, 0, -0.438371, 0, 0.898794, -3.55, 0.18, -8.05)
+
+[node name="CameraRig" type="Node3D" parent="."]
+script = ExtResource("2_ctrl")
+
+[node name="Camera3D" type="Camera3D" parent="CameraRig"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.2, 1.72, -5.1)
+current = true
+fov = 38.0
+near = 0.25
+far = 360.0
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="Margin" type="MarginContainer" parent="HUD"]
+offset_right = 1680.0
+offset_bottom = 60.0
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 12
+
+[node name="Panel" type="PanelContainer" parent="HUD/Margin"]
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_HUD")
+
+[node name="StatusLabel" type="Label" parent="HUD/Margin/Panel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.94, 0.95, 0.97, 1)
+theme_override_font_sizes/font_size = 17
+text = "名古屋・栄地区 (Nagoya Distrito Urbano)  |  Tarde Nublada  |  Cám: Avenida 4 Carriles  |  [1-3] Luz  [C] Cám  [B] Bus  [R] Res  [F11]"

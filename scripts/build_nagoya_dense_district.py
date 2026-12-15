@@ -1,0 +1,636 @@
+#!/usr/bin/env python3
+"""
+Nagoya Dense Urban District Builder (Blender 5.3 -> glTF 2.0 + Godot 4)
+=======================================================================
+Builds a rich, authentic Nagoya urban neighborhood (Sakae / Fushimi / Osu mix)
+at the exact architectural relief & PBR craft of our approved Hero Block Pilot:
+  - Wide 4-lane boulevard (2 lanes per direction) + landscaped central concrete median
+  - Steel Pedestrian Overpass Bridge (Hodokyo, 歩道橋) crossing the 4-lane avenue w/ stairs & blue signs
+  - Japanese Residential Mansions (5-6F, stacked balconies, AC units, exterior steel stairs)
+  - 7-Story Nagoya Office Building (curtain-wall ribbon windows, stone piers, rooftop chillers)
+  - Konbini + 5-space front asphalt parking lot (wheel stops, bollards, pylon sign, parked kei-cars)
+  - Narrow flush residential side street WITH NO RAISED SIDEWALK (生活道路 / 路側帯 painted stripes)
+  - Traditional Japanese Walled Ikkodate houses (concrete-block garden walls w/ kawara coping & gates)
+  - Small Neighborhood Temple / Shrine Precinct (ishigaki wall, steps, muted vermilion torii, hondo, toro)
+  - Small Urban Neighborhood Park (pipe fence, gravel court, pergola, benches, drinking fountain, slide)
+  - Hero Machiya + Hero Kissa Cafe + Bus Stop + Nagoya City Bus (NS-355) + Alpha-Cutout Zelkova Trees
+  - Static 2K partly-cloudy HDRI panorama sky + 5 Cycles AgX QA renders (incl. night avenue!)
+"""
+
+import math
+import os
+import sys
+import bmesh
+import bpy
+from mathutils import Vector
+
+REPO = "/home/polaper/.t3/scratch/2026-12-12-crea-un-low-poly-3d-a9f016b4/nagoya-3ds-assets"
+SCRIPTS_DIR = os.path.join(REPO, "scripts")
+if SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, SCRIPTS_DIR)
+
+import nagoya_arch_kit as K
+
+OUT_DIR    = os.path.join(REPO, "assets", "scene_nagoya_district")
+RENDER_DIR = os.path.join(REPO, "renders")
+TEX_DIR    = os.path.join(REPO, "assets", "scene_sakae_pilot", "textures")
+HDRI_SKY   = os.path.join(TEX_DIR, "sky_kloofendal_48d_partly_cloudy_puresky_2k.hdr")
+BUS_GLB    = os.path.join(REPO, "assets", "bus_nagoya_ns355", "nagoya_bus_3ds_512.glb")
+ADULT_GLB  = os.path.join(REPO, "assets", "npc_nagoya_adult_psx3ds", "npc_nagoya_adult_psx3ds.glb")
+WOMAN_GLB  = os.path.join(REPO, "assets", "npc_nagoya_woman_psx3ds", "npc_nagoya_woman_psx3ds.glb")
+DRIVER_GLB = os.path.join(REPO, "assets", "npc_nagoya_driver_psx3ds", "npc_nagoya_driver_psx3ds.glb")
+
+os.makedirs(OUT_DIR, exist_ok=True)
+os.makedirs(RENDER_DIR, exist_ok=True)
+
+# Clean scene
+bpy.ops.wm.read_factory_settings(use_empty=True)
+scene = bpy.context.scene
+
+
+def make_col(name):
+    c = bpy.data.collections.new(name)
+    scene.collection.children.link(c)
+    return c
+
+
+col_roads = make_col("District_Roads_Sidewalks")
+col_north = make_col("District_North_Blocks")
+col_south = make_col("District_South_Blocks")
+col_lane  = make_col("District_SideLane_Houses")
+col_bg    = make_col("District_Background_Skyline")
+col_props = make_col("District_Street_Life")
+col_trees = make_col("District_Zelkova_Trees")
+col_bus   = make_col("District_Vehicles")
+
+M = K.create_material_palette()
+# Extra concrete utility pole material using plaster normal/roughness
+M["CONC_POLE"] = K.make_pbr_mat(
+    "Nagoya_ConcPole", K.T("tex_plaster_diff.png"), K.T("tex_plaster_norm.png"),
+    rough_val=0.88, norm_str=0.45, tint=(0.74, 0.75, 0.77)
+)
+
+
+# ---------------------------------------------------------------------------
+# 1. WIDE 4-LANE AVENUE + LANDSCAPED MEDIAN + SIDEWALKS + FLUSH NO-SIDEWALK LANE
+# ---------------------------------------------------------------------------
+
+def build_crowned_carriageway(name, x0, x1, y0, y1, mat, col, tile_len=7.2):
+    """Crowned 2-lane carriageway (+2.5 cm center crown) with exact UV alignment across [y0..y1]."""
+    bm = bmesh.new()
+    uv_l = bm.loops.layers.uv.verify()
+    nx, ny = 32, 6
+    w = y1 - y0
+    grid = []
+    for ix in range(nx + 1):
+        tx = ix / float(nx)
+        x = x0 + (x1 - x0) * tx
+        row = []
+        for iy in range(ny + 1):
+            ty = iy / float(ny)
+            y = y0 + w * ty
+            crown = 0.024 * math.sin(ty * math.pi)
+            row.append(bm.verts.new((x, y, crown)))
+        grid.append(row)
+    for ix in range(nx):
+        for iy in range(ny):
+            f = bm.faces.new((grid[ix][iy], grid[ix + 1][iy], grid[ix + 1][iy + 1], grid[ix][iy + 1]))
+            f.smooth = True
+            for lp in f.loops:
+                u = (lp.vert.co.y - y0) / w
+                v = lp.vert.co.x / tile_len
+                lp[uv_l].uv = (u, v)
+    return K.finish_mesh(name, bm, mat, col, smooth=True)
+
+
+def build_flush_side_lane(name, x0, x1, y0, y1, mat, col, tile_len=6.5):
+    """Narrow residential Japanese street WITH NO RAISED SIDEWALK (painted 路側帯 stripes on flush asphalt)."""
+    bm = bmesh.new()
+    uv_l = bm.loops.layers.uv.verify()
+    nx, ny = 4, 18
+    w = x1 - x0
+    grid = []
+    for ix in range(nx + 1):
+        tx = ix / float(nx)
+        x = x0 + w * tx
+        row = []
+        for iy in range(ny + 1):
+            ty = iy / float(ny)
+            y = y0 + (y1 - y0) * ty
+            z = 0.018 + 0.008 * math.sin(tx * math.pi)
+            row.append(bm.verts.new((x, y, z)))
+        grid.append(row)
+    for ix in range(nx):
+        for iy in range(ny):
+            f = bm.faces.new((grid[ix][iy], grid[ix + 1][iy], grid[ix + 1][iy + 1], grid[ix][iy + 1]))
+            f.smooth = True
+            for lp in f.loops:
+                u = (lp.vert.co.x - x0) / w
+                v = (lp.vert.co.y - y0) / tile_len
+                lp[uv_l].uv = (u, v)
+    return K.finish_mesh(name, bm, mat, col, smooth=True)
+
+
+def build_road_network():
+    c = col_roads
+    sz = 0.18
+    x_min, x_max = -78.0, 86.0
+
+    # Deep ground backing slab beneath the whole district (clean plain unmarked asphalt!)
+    K.make_arch_box("District_BaseGround", (4.0, 4.0, -0.18), (195.0, 145.0, 0.32), M["ASPHALT_PK"], c, uv_tile=6.0, vcol_ao=False)
+
+    # 1. Twin 2-Lane Carriageways (4 lanes total!)
+    build_crowned_carriageway("Avenue_North2Lanes", x_min, x_max,  0.55,  7.15, M["ASPHALT_2L"], c, tile_len=7.4)
+    build_crowned_carriageway("Avenue_South2Lanes", x_min, x_max, -7.15, -0.55, M["ASPHALT_2L"], c, tile_len=7.4)
+    # Center median gap asphalt backing (under crosswalks & junctions)
+    K.make_arch_box("Avenue_MedianBase", (3.0, 0.0, 0.004), (x_max - x_min, 1.24, 0.014), M["ASPHALT_PK"], c, uv_tile=3.0, vcol_ao=False)
+
+    # 2. Landscaped Central Concrete Median Strip (broken cleanly at West Crosswalk X=-13.5 & Side Lane X=+12.0!)
+    median_segs = [(-76.0, -16.0), (-11.0, 8.8), (15.2, 84.0)]
+    for si, (mx0, mx1) in enumerate(median_segs):
+        mlen = mx1 - mx0
+        mcx = (mx0 + mx1) * 0.5
+        K.make_arch_box(f"Median_Curb_{si}", (mcx, 0.0, 0.08), (mlen, 1.08, 0.16), M["GRANITE"], c, uv_tile=1.8, bevel=0.022, vcol_bot=(0.62, 0.62, 0.64))
+        K.make_arch_box(f"Median_Grass_{si}", (mcx, 0.0, 0.165), (mlen - 0.36, 0.72, 0.04), M["GRASS_MUTE"], c, uv_tile=1.8, vcol_ao=False)
+        # Low trimmed roadside hedge blocks along the median (breaks flat concrete bar!)
+        n_hedge = max(2, int(mlen / 6.5))
+        for hi in range(n_hedge):
+            hx = mx0 + 2.2 + (mlen - 4.4) * (hi / float(max(1, n_hedge - 1))) if n_hedge > 1 else mcx
+            K.make_arch_box(f"Median_Hedge_{si}_{hi}", (hx, 0.0, 0.36), (3.4, 0.54, 0.38), M["GRASS_MUTE"], c, uv_tile=1.2, bevel=0.06, vcol_bot=(0.48, 0.52, 0.44))
+
+    # 3. Painted White Zebra Crosswalks (West Crosswalk at X=-13.5 + Side Lane Crossing at Y=+8.4!)
+    for zi in range(11):
+        zy = -6.2 + zi * 1.24
+        if abs(zy) < 0.45:
+            continue
+        K.make_arch_box(f"Crosswalk_W_{zi}", (-13.5, zy, 0.028), (3.4, 0.52, 0.012), M["PAINT_WHITE"], c, vcol_ao=False)
+    # White stop lines before West crosswalk (left-hand traffic in Japan!)
+    K.make_arch_box("StopLine_NW", (-10.6,  3.85, 0.028), (0.38, 6.2, 0.012), M["PAINT_WHITE"], c, vcol_ao=False)
+    K.make_arch_box("StopLine_SE", (-16.4, -3.85, 0.028), (0.38, 6.2, 0.012), M["PAINT_WHITE"], c, vcol_ao=False)
+    # Crosswalk stripes across the mouth of the Flush Side Lane (X=+9.3..+14.7, Y=+8.4)
+    for zi in range(5):
+        zx = 10.0 + zi * 1.0
+        K.make_arch_box(f"Crosswalk_Lane_{zi}", (zx, 8.6, 0.028), (0.45, 2.2, 0.012), M["PAINT_WHITE"], c, vcol_ao=False)
+    # White "止まれ" style stop bar on the side lane exiting onto the 4-lane avenue
+    K.make_arch_box("StopLine_SideLane", (13.2, 10.6, 0.028), (2.2, 0.34, 0.012), M["PAINT_WHITE"], c, vcol_ao=False)
+
+    # 4. Flush Narrow Residential Side Street (NO RAISED SIDEWALK! 路側帯 painted stripes!)
+    build_flush_side_lane("SideLane_FlushAsphalt", 9.3, 14.7, 7.10, 48.0, M["ASPHALT_SL"], c, tile_len=6.5)
+
+    # 5. Concrete Drainage Gutters & Cast-Iron Drain Grates along outer curbs
+    for side_y in (-7.02, 7.02):
+        K.make_arch_box(f"Gutter_{side_y:.1f}", (3.0, side_y, -0.004), (x_max - x_min, 0.34, 0.02), M["GRANITE"], c, uv_tile=2.0, vcol_ao=False)
+    for gi, gx in enumerate([-45.0, -24.0, -11.5, -5.0, 2.5, 19.5, 31.0, 44.0]):
+        K.make_arch_box(f"Grate_N_{gi}", (gx,  7.00, 0.008), (0.94, 0.28, 0.016), M["IRON"], c, vcol_ao=False)
+        K.make_arch_box(f"Grate_S_{gi}", (gx, -7.00, 0.008), (0.94, 0.28, 0.016), M["IRON"], c, vcol_ao=False)
+
+    # 6. Raised Stone North Sidewalk (split cleanly for Konbini flush driveway apron & Flush Side Lane!)
+    north_sw_segs = [
+        ("NW",  -78.0, -42.7),
+        ("NM",  -26.3,   9.3),
+        ("NE",   14.7,  86.0),
+    ]
+    for tag, sx0, sx1 in north_sw_segs:
+        slen = sx1 - sx0
+        scx = (sx0 + sx1) * 0.5
+        K.make_arch_box(f"Sidewalk_N_{tag}", (scx, 12.2, sz * 0.5), (slen, 9.8, sz), M["SIDEWALK"], c, uv_tile=2.2, vcol_ao=False)
+        # Beveled granite curb blocks along Y = +7.28
+        n_curb = max(2, int(slen / 1.8))
+        bw = slen / float(n_curb)
+        for ci in range(n_curb):
+            cx = sx0 + (ci + 0.5) * bw
+            K.make_arch_box(f"Curb_N_{tag}_{ci:02d}", (cx, 7.28, sz * 0.5), (bw - 0.04, 0.20, sz), M["GRANITE"], c, uv_tile=1.4, bevel=0.022, vcol_bot=(0.60, 0.60, 0.62))
+
+    # Konbini Flush Sloped Concrete Driveway Apron (X = -42.7 .. -26.3, Y = +7.2 .. +11.4, smooth low entry!)
+    K.make_arch_box("Konbini_Apron", (-34.5, 9.3, 0.03), (16.4, 4.2, 0.06), M["SIDEWALK"], c, uv_tile=2.2, vcol_ao=False)
+    K.make_arch_box("Konbini_ApronCurb", (-34.5, 7.28, 0.03), (16.4, 0.22, 0.06), M["GRANITE"], c, uv_tile=1.6, bevel=0.015)
+
+    # 7. Continuous Raised Stone South Sidewalk (Y = -7.2 .. -24.5)
+    K.make_arch_box("Sidewalk_S", (3.0, -15.8, sz * 0.5), (x_max - x_min, 17.2, sz), M["SIDEWALK"], c, uv_tile=2.2, vcol_ao=False)
+    n_curb_s = 72
+    bw_s = (x_max - x_min) / float(n_curb_s)
+    for ci in range(n_curb_s):
+        cx = x_min + (ci + 0.5) * bw_s
+        K.make_arch_box(f"Curb_S_{ci:02d}", (cx, -7.28, sz * 0.5), (bw_s - 0.04, 0.20, sz), M["GRANITE"], c, uv_tile=1.4, bevel=0.022, vcol_bot=(0.60, 0.60, 0.62))
+
+    # 8. Yellow Tactile Braille Pads (Tenji) at Bus Stop & West Crosswalk!
+    K.make_arch_box("Tenji_BusStop",  (-4.4,  7.62, sz + 0.007), (4.0, 0.34, 0.014), M["TENJI"], c, bevel=0.004, vcol_ao=False)
+    K.make_arch_box("Tenji_Cross_N",  (-13.5, 7.62, sz + 0.007), (3.4, 0.36, 0.014), M["TENJI"], c, bevel=0.004, vcol_ao=False)
+    K.make_arch_box("Tenji_Cross_S",  (-13.5, -7.62, sz + 0.007), (3.4, 0.36, 0.014), M["TENJI"], c, bevel=0.004, vcol_ao=False)
+
+
+# ---------------------------------------------------------------------------
+# 2. ASSEMBLE ALL NAGOYA URBAN BLOCKS (NORTH, SOUTH, SIDE LANE, BACKGROUND!)
+# ---------------------------------------------------------------------------
+
+def build_all_buildings():
+    oz = 0.18
+
+    # === NORTH SIDE OF 4-LANE AVENUE (West -> East, facing South -Y, rot_z = 0.0) ===
+    # Far-West 5F Residential Mansion closing the West skyline
+    K.build_jp_mansion(M, "North_Mansion_FarW", (-50.5, 16.8, oz), 0.0, col_north, floors=5, wall_mat_key="MANSION_T2")
+    # Konbini + 5-space Front Asphalt Parking Lot + 2 Parked Kei-Cars + Pylon Sign!
+    K.build_konbini_with_parking(M, "North_Konbini_Lot", (-34.5, 11.4, 0.0), 0.0, col_north)
+    # 6-Story Sandstone Japanese Residential Mansion #1 (stacked balconies, AC units, exterior stair!)
+    K.build_jp_mansion(M, "North_Mansion_MidW", (-19.2, 16.8, oz), 0.0, col_north, floors=6, wall_mat_key="MANSION_T1")
+    # Hero Pilot Machiya right behind Sakae Bus Stop!
+    K.build_hero_machiya(M, "North_Hero_Machiya", (-7.0, 14.9, oz), 0.0, col_north)
+    # Hero Pilot Kissa Cafe & Bakery right beside Machiya!
+    K.build_hero_kissa(M, "North_Hero_Kissa", (2.8, 15.2, oz), 0.0, col_north)
+
+    # --- FLUSH NO-SIDEWALK RESIDENTIAL SIDE LANE (X = +9.3 .. +14.7, Y = +7.2 .. +48.0) ---
+    # Concrete-block walled traditional Japanese Ikkodate houses facing INTO the flush side lane!
+    # (+pi/2 rotates local -Y -> +X East; -pi/2 rotates local -Y -> -X West!)
+    K.build_walled_ikkodate(M, "SideLane_House_W1", (4.6,  24.8, 0.02),  math.pi * 0.5, col_lane, seed=11)
+    K.build_walled_ikkodate(M, "SideLane_House_W2", (4.6,  35.0, 0.02),  math.pi * 0.5, col_lane, seed=19)
+    K.build_walled_ikkodate(M, "SideLane_House_E1", (19.4, 28.5, 0.02), -math.pi * 0.5, col_lane, seed=23)
+    K.build_walled_ikkodate(M, "SideLane_House_E2", (19.4, 38.8, 0.02), -math.pi * 0.5, col_lane, seed=29)
+    # Quiet closing house at the North end of the side lane (blocks void at end of alley!)
+    K.build_walled_ikkodate(M, "SideLane_House_End", (12.0, 49.5, 0.02), 0.0, col_lane, seed=31)
+
+    # --- STEEL PEDESTRIAN OVERPASS BRIDGE (Hodokyo, 歩道橋) SPANNING ALL 4 LANES! ---
+    K.build_pedestrian_overpass(M, "Nagoya_Hodokyo_Overpass", 16.5, col_roads)
+
+    # --- EAST OF OVERPASS: 7-STORY NAGOYA OFFICE BUILDING + 5F MANSION ---
+    K.build_office_building(M, "North_Office_Sakae7F", (31.5, 16.8, oz), 0.0, col_north, floors=7)
+    K.build_jp_mansion(M, "North_Mansion_East", (46.0, 16.8, oz), 0.0, col_north, floors=5, wall_mat_key="MANSION_T2")
+
+    # === SOUTH SIDE OF 4-LANE AVENUE (West -> East, facing North +Y, rot_z = math.pi) ===
+    # Small Neighborhood Temple / Shrine Precinct (ishigaki wall, stone steps, torii, temizuya, hondo!)
+    K.build_small_temple(M, "South_Temple_Precinct", (-37.5, -18.5, oz), math.pi, col_south)
+    # Small Urban Neighborhood Park (pipe fence, gravel court, pergola, benches, fountain, slide!)
+    K.build_neighborhood_park(M, "South_Jido_Park", (-18.0, -17.6, oz), math.pi, col_south)
+    # South Shotengai low-rise canyon (Machiya + Kissa facing the Hero Block!)
+    K.build_hero_machiya(M, "South_Machiya", (-3.0, -15.2, oz), math.pi, col_south)
+    K.build_hero_kissa(M, "South_Kissa", (7.2, -15.4, oz), math.pi, col_south)
+    # Walled Traditional House right behind South Overpass Pier (zero empty gap!)
+    K.build_walled_ikkodate(M, "South_Walled_Mid", (17.3, -16.2, oz), math.pi, col_south, seed=43)
+    # 6-Story Sandstone Mansion #3 behind Overpass South Stair!
+    K.build_jp_mansion(M, "South_Mansion_East", (29.5, -16.8, oz), math.pi, col_south, floors=6, wall_mat_key="MANSION_T1")
+    # South-East Walled Traditional House!
+    K.build_walled_ikkodate(M, "South_Walled_East", (43.5, -16.2, oz), math.pi, col_south, seed=47)
+    # Far-West South Mansion framing behind Temple
+    K.build_jp_mansion(M, "South_Mansion_FarW", (-53.0, -17.2, oz), math.pi, col_south, floors=5, wall_mat_key="MANSION_T1")
+
+    # === BACKGROUND DENSITY SKYLINE ROW (REAL ARCHITECTURAL BLOCKS — ZERO VOID EDGES!) ===
+    K.build_office_building(M, "BG_Office_NW", (-34.5, 38.5, 0.0), 0.0, col_bg, floors=6)
+    K.build_jp_mansion(M, "BG_Mansion_N1", (-17.5, 34.5, 0.0), 0.0, col_bg, floors=6, wall_mat_key="MANSION_T2")
+    K.build_jp_mansion(M, "BG_Mansion_N2", (-5.5, 32.0, 0.0), 0.0, col_bg, floors=5, wall_mat_key="MANSION_T1")
+    K.build_jp_mansion(M, "BG_Mansion_NE", (34.5, 35.0, 0.0), 0.0, col_bg, floors=6, wall_mat_key="MANSION_T1")
+    K.build_office_building(M, "BG_Office_FarE", (59.5, 17.2, oz), 0.0, col_bg, floors=7)
+    K.build_jp_mansion(M, "BG_Mansion_FarE2", (74.0, 17.0, oz), 0.0, col_bg, floors=6, wall_mat_key="MANSION_T1")
+    K.build_office_building(M, "BG_Office_FarES", (58.5, -17.2, oz), math.pi, col_bg, floors=6)
+    K.build_jp_mansion(M, "BG_Mansion_FarES2", (73.5, -17.0, oz), math.pi, col_bg, floors=5, wall_mat_key="MANSION_T2")
+    # Far-West avenue canyon closing blocks so West view disappears naturally into Nagoya city!
+    K.build_office_building(M, "BG_Office_FarWN", (-65.5, 17.2, oz), 0.0, col_bg, floors=6)
+    K.build_jp_mansion(M, "BG_Mansion_FarWS", (-67.0, -17.2, oz), math.pi, col_bg, floors=6, wall_mat_key="MANSION_T2")
+    K.build_jp_mansion(M, "BG_Mansion_FarWN2", (-52.0, 35.0, 0.0), 0.0, col_bg, floors=6, wall_mat_key="MANSION_T1")
+
+    K.build_jp_mansion(M, "BG_Mansion_SW", (-36.0, -35.5, 0.0), math.pi, col_bg, floors=5, wall_mat_key="MANSION_T2")
+    K.build_jp_mansion(M, "BG_Mansion_SM", (-11.0, -33.5, 0.0), math.pi, col_bg, floors=6, wall_mat_key="MANSION_T1")
+    K.build_office_building(M, "BG_Office_SE", (10.5, -34.5, 0.0), math.pi, col_bg, floors=6)
+    K.build_jp_mansion(M, "BG_Mansion_SE", (36.0, -34.5, 0.0), math.pi, col_bg, floors=6, wall_mat_key="MANSION_T2")
+
+    # Distant Iconic Nagoya TV Tower (Mirai Tower) down the East vanishing point of the 4-lane avenue!
+    tx_t, ty_t = 88.0, 0.0
+    for lx, ly in [(-2.2, -2.2), (2.2, -2.2), (2.2, 2.2), (-2.2, 2.2)]:
+        K.make_arch_box(
+            f"NagoyaTVTower_Leg_{lx}_{ly}", (tx_t + lx * 0.55, ty_t + ly * 0.55, 7.5),
+            (0.65, 0.65, 15.0), M["WHITE_TRIM"], col_bg, rot=(ly * 0.07, -lx * 0.07, 0.0), vcol_ao=False
+        )
+    K.make_arch_box("NagoyaTVTower_Deck1", (tx_t, ty_t, 15.2), (4.8, 4.8, 1.8), M["WHITE_TRIM"], col_bg, vcol_ao=False)
+    K.make_cyl("NagoyaTVTower_Shaft", (tx_t, ty_t, 21.0), 1.4, 10.5, M["WHITE_TRIM"], col_bg, segs=8, r2=0.85)
+    K.make_arch_box("NagoyaTVTower_Deck2", (tx_t, ty_t, 26.8), (3.4, 3.4, 1.4), M["WHITE_TRIM"], col_bg, vcol_ao=False)
+    K.make_cyl("NagoyaTVTower_Spire", (tx_t, ty_t, 33.0), 0.42, 11.5, M["WHITE_TRIM"], col_bg, segs=8, r2=0.06)
+    K.make_cyl("NagoyaTVTower_Beacon", (tx_t, ty_t, 38.8), 0.28, 0.42, M["BEACON_RED"], col_bg, segs=8)
+
+
+# ---------------------------------------------------------------------------
+# 3. STREET LIFE, UTILITY POLES, OVERHEAD WIRES, STREETLAMPS, BIKES & TREES
+# ---------------------------------------------------------------------------
+
+def build_bike(bname, x, y, oz, yaw, col):
+    K.add_ao(M, f"{bname}_AO", x, y, oz, 1.95, 0.75, col)
+    ca, sa = math.cos(yaw), math.sin(yaw)
+    lean = math.radians(7.0)
+
+    def pt(lx, ly, lz):
+        ly_l = ly * math.cos(lean) - lz * math.sin(lean)
+        lz_l = ly * math.sin(lean) + lz * math.cos(lean)
+        return (x + lx * ca - ly_l * sa, y + lx * sa + ly_l * ca, oz + lz_l)
+
+    for tag, wx in [("F", 0.54), ("R", -0.54)]:
+        K.make_cyl(f"{bname}_Tire_{tag}", pt(wx, 0, 0.32), 0.32, 0.055, M["TIRE"], col, segs=14, rot=(math.pi * 0.5 + lean, 0, yaw))
+        K.make_cyl(f"{bname}_Rim_{tag}",  pt(wx, 0, 0.32), 0.25, 0.062, M["PIPE_ALU"], col, segs=12, rot=(math.pi * 0.5 + lean, 0, yaw))
+    for si, (a, b, r) in enumerate([
+        (pt(-0.54, 0, 0.32), pt(-0.06, 0, 0.28), 0.017), (pt(-0.54, 0, 0.32), pt(-0.22, 0, 0.78), 0.017),
+        (pt(-0.06, 0, 0.28), pt(-0.22, 0, 0.78), 0.020), (pt(-0.06, 0, 0.28), pt(0.42, 0, 0.62), 0.020),
+        (pt(0.42, 0, 0.62),  pt(0.36, 0, 0.96), 0.020),  (pt(0.54, 0, 0.32),  pt(0.42, 0, 0.62), 0.017),
+    ]):
+        K.make_tube(f"{bname}_Frm_{si}", a, b, r, M["BIKE_TEAL"], col, segs=6)
+    K.make_tube(f"{bname}_HBar", pt(0.34, -0.26, 0.98), pt(0.34, 0.26, 0.98), 0.014, M["IRON"], col, segs=6)
+    K.make_arch_box(f"{bname}_Saddle", pt(-0.24, 0, 0.84), (0.24, 0.15, 0.06), M["WOOD_DARK"], col, rot=(lean, 0, yaw), bevel=0.01)
+    K.make_arch_box(f"{bname}_Basket", pt(0.52, 0, 0.80), (0.28, 0.34, 0.22), M["IRON"], col, rot=(lean, 0, yaw), bevel=0.01)
+
+
+def build_catenary_wire(name, p0, p1, sag, col):
+    bm = bmesh.new()
+    v0, v1 = Vector(p0), Vector(p1)
+    pts = [v0.lerp(v1, i / 8.0) - Vector((0, 0, sag * 4.0 * (i / 8.0) * (1.0 - i / 8.0))) for i in range(9)]
+    rings = []
+    for idx, p in enumerate(pts):
+        tang = (pts[min(8, idx + 1)] - pts[max(0, idx - 1)]).normalized()
+        up = Vector((0, 0, 1)) if abs(tang.z) < 0.95 else Vector((1, 0, 0))
+        uv_ = tang.cross(up).normalized()
+        vv_ = tang.cross(uv_).normalized()
+        rings.append([bm.verts.new(p + (uv_ * math.cos(a) + vv_ * math.sin(a)) * 0.014) for a in [(k / 5.0) * 6.283 for k in range(5)]])
+    for idx in range(8):
+        for k in range(5):
+            kn = (k + 1) % 5
+            bm.faces.new((rings[idx][k], rings[idx][kn], rings[idx + 1][kn], rings[idx + 1][k]))
+    K.finish_mesh(name, bm, M["WIRE"], col)
+
+
+def build_denchu_pole(name, px, py, oz, col, rot_z=0.0, has_tr=False):
+    K.add_ao(M, f"{name}_AO", px, py, oz, 0.72, 0.72, col)
+    K.make_cyl(f"{name}_Shaft", (px, py, oz + 3.85), 0.145, 7.70, M["CONC_POLE"], col, segs=10, r2=0.095, uv_scale=2.0)
+    K.make_cyl(f"{name}_WarnY", (px, py, oz + 1.38), 0.142, 0.42, M["TENJI"], col, segs=10, r2=0.138)
+    K.make_cyl(f"{name}_WarnB", (px, py, oz + 1.38), 0.144, 0.12, M["IRON"], col, segs=10, r2=0.142)
+    ca, sa = math.cos(rot_z), math.sin(rot_z)
+    for zi, z_arm in enumerate([6.65, 7.25]):
+        K.make_arch_box(f"{name}_Arm_{zi}", (px, py, oz + z_arm), (0.10, 1.35, 0.09), M["IRON"], col, rot=(0, 0, rot_z), vcol_ao=False)
+        for dy in (-0.54, -0.20, 0.20, 0.54):
+            ix = px - dy * sa
+            iy = py + dy * ca
+            K.make_cyl(f"{name}_Ins_{zi}_{dy:.2f}", (ix, iy, oz + z_arm + 0.09), 0.04, 0.12, M["WHITE_TRIM"], col, segs=6)
+    if has_tr:
+        K.make_cyl(f"{name}_Trans", (px + 0.34 * ca, py + 0.34 * sa, oz + 5.75), 0.22, 0.72, M["CONC_POLE"], col, segs=10)
+
+
+def build_street_life():
+    c = col_props
+    oz = 0.18
+
+    # 1. Alpha-Cutout Japanese Zelkova Street Trees along the 4-lane avenue sidewalks!
+    street_trees = [
+        ("Zelkova_AvNW",    -24.2,  8.8, oz, 1.04, 3),
+        ("Zelkova_AvMachiya",-11.8, 8.8, oz, 1.04, 7),
+        ("Zelkova_AvKissa",   8.1,  9.2, oz, 0.96, 13),
+        ("Zelkova_AvEast",   39.4,  8.8, oz, 1.10, 17),
+        ("Zelkova_AvSW",    -28.0, -8.8, oz, 1.06, 21),
+        ("Zelkova_AvSMid",   -8.2, -8.8, oz, 1.02, 27),
+        ("Zelkova_AvSE1",    12.0, -8.8, oz, 1.00, 33),
+        ("Zelkova_AvSE2",    36.8, -8.8, oz, 1.08, 39),
+    ]
+    for tn, tx, ty, tz, tsc, tsd in street_trees:
+        K.build_alpha_zelkova_tree(M, tn, tx, ty, tz, col_trees, scale=tsc, seed=tsd)
+
+    # 2. Grounded Contact AO under our 3 Approved PSX/3DS NPCs waiting at Sakae Bus Stop!
+    for tag, nx, ny in [("Adult", -5.65, 8.25), ("Woman", -4.65, 8.05), ("Driver", -3.55, 8.05)]:
+        K.add_ao(M, f"NPC_AO_{tag}", nx, ny, oz, 0.80, 0.80, c)
+
+    # 3. Sakae Bus Stop Pole (mapped SIGN_BUS disc) + Weathered Cedar Bench w/ Parcel & Umbrella!
+    bx, by = -2.85, 8.02
+    K.add_ao(M, "BusStop_AO", bx, by, oz, 0.85, 0.85, c)
+    K.make_cyl("BusStop_Base", (bx, by, oz + 0.12), 0.24, 0.24, M["GRANITE"], c, segs=10)
+    K.make_cyl("BusStop_Pole", (bx, by, oz + 1.18), 0.042, 2.15, M["IRON"], c, segs=8)
+    K.make_cyl("BusStop_Disc", (bx, by, oz + 2.18), 0.34, 0.07, M["WHITE_TRIM"], c, segs=18, rot=(math.pi * 0.5, 0, 0))
+    for side_y in (-1.0, 1.0):
+        dbm = bmesh.new()
+        uv_l = dbm.loops.layers.uv.verify()
+        vc = dbm.verts.new((0.0, 0.0, 0.0))
+        ring_v = [dbm.verts.new((math.cos(a) * 0.33, 0.0, math.sin(a) * 0.33)) for a in [(k / 18.0) * 6.283 for k in range(18)]]
+        for k in range(18):
+            kn = (k + 1) % 18
+            df = dbm.faces.new((vc, ring_v[k], ring_v[kn]) if side_y < 0 else (vc, ring_v[kn], ring_v[k]))
+            for lp in df.loops:
+                lp[uv_l].uv = (0.5 + lp.vert.co.x / 0.66, 0.5 + lp.vert.co.z / 0.66)
+        K.finish_mesh(f"BusStop_Face_{side_y:.0f}", dbm, M["SIGN_BUS"], c, loc=(bx, by + side_y * 0.038, oz + 2.18))
+
+    # Waiting Bench behind NPCs (Y = 9.25, leaving comfortable walking room!)
+    K.add_ao(M, "Bench_AO", -4.55, 9.25, oz, 2.1, 0.85, c)
+    for si, sy_o in enumerate([-0.14, 0.0, 0.14]):
+        K.make_arch_box(f"Bench_Slat_{si}", (-4.55, 9.25 + sy_o, oz + 0.44), (1.84, 0.11, 0.045), M["WOOD_DARK"], c, uv_tile=1.4, bevel=0.008)
+    for bi, bz_o in enumerate([0.66, 0.82]):
+        K.make_arch_box(f"Bench_Back_{bi}", (-4.55, 9.45, oz + bz_o), (1.84, 0.045, 0.12), M["WOOD_DARK"], c, uv_tile=1.4, bevel=0.008)
+    for lx in (-5.28, -3.82):
+        K.make_arch_box(f"Bench_Leg_{lx:.1f}", (lx, 9.25, oz + 0.22), (0.08, 0.48, 0.44), M["IRON"], c, bevel=0.008)
+    K.make_arch_box("Bench_Parcel", (-5.06, 9.24, oz + 0.54), (0.28, 0.22, 0.16), M["PARCEL"], c, rot=(0, 0, 0.14), bevel=0.008)
+    K.make_arch_box("Bench_Twine",  (-5.06, 9.24, oz + 0.54), (0.29, 0.025, 0.17), M["WHITE_TRIM"], c, rot=(0, 0, 0.14), vcol_ao=False)
+    K.make_tube("Bench_Umbrella", (-4.05, 9.18, oz + 0.49), (-3.60, 9.30, oz + 0.49), 0.022, M["UMBRELLA"], c, segs=8)
+
+    # 4. Parked Mamachari Bicycles (outside Machiya, Mansion bike bay, and along the Flush Side Lane!)
+    build_bike("Bike_Machiya",  -8.85,  10.35, oz,   math.radians(-14), c)
+    build_bike("Bike_Mansion", -16.80,  11.65, oz,   math.radians(82),  c)
+    build_bike("Bike_SideLane",  9.85,  22.20, 0.02, math.radians(86),  c)
+
+    # 5. Cafe A-Frame Chalkboard outside Kissa + Alley AC Condenser Unit!
+    mx, my, myaw = 0.65, 9.95, math.radians(-20)
+    K.add_ao(M, "Menu_AO", mx, my, oz, 0.72, 0.65, c)
+    for sgn, tag in [(-1.0, "F"), (1.0, "B")]:
+        K.make_arch_box(f"Menu_Frm_{tag}", (mx - sgn * 0.12 * math.sin(myaw), my + sgn * 0.12 * math.cos(myaw), oz + 0.46),
+                        (0.54, 0.04, 0.92), M["WOOD_DARK"], c, rot=(sgn * math.radians(14), 0, myaw), bevel=0.008)
+        K.make_arch_box(f"Menu_Brd_{tag}", (mx - sgn * 0.14 * math.sin(myaw), my + sgn * 0.14 * math.cos(myaw), oz + 0.50),
+                        (0.44, 0.02, 0.68), M["CHALK"], c, rot=(sgn * math.radians(14), 0, myaw), vcol_ao=False)
+    ax, ay = -2.15, 12.25
+    K.add_ao(M, "AC_Alley_AO", ax, ay, oz, 0.96, 0.56, c)
+    K.make_arch_box("AC_Alley_Body", (ax, ay, oz + 0.35), (0.78, 0.32, 0.56), M["WHITE_TRIM"], c, bevel=0.014, vcol_bot=(0.68, 0.68, 0.68))
+    K.make_cyl("AC_Alley_Fan", (ax - 0.14, ay - 0.165, oz + 0.35), 0.20, 0.03, M["IRON"], c, segs=12, rot=(math.pi * 0.5, 0, 0))
+    K.make_cyl("AC_Alley_Pipe", (ax + 0.42, ay, oz + 1.35), 0.035, 2.30, M["WHITE_TRIM"], c, segs=6)
+
+    # 6. Japanese Utility Poles (Denchu) + Overhead Catenary Cables!
+    # A) Along North Boulevard WEST of Side Lane (cleanly stopping at X = +8.8 so cables NEVER clip the Overpass at X=+16.5!)
+    ave_poles = [(-25.8, 7.82, True), (-12.2, 7.82, False), (-0.8, 7.82, False), (8.8, 7.82, True)]
+    for pi, (px, py, tr) in enumerate(ave_poles):
+        build_denchu_pole(f"Pole_AvW_{pi}", px, py, oz, c, rot_z=0.0, has_tr=tr)
+    for pi in range(len(ave_poles) - 1):
+        x0, y0, _ = ave_poles[pi]
+        x1, y1, _ = ave_poles[pi + 1]
+        for wi, (dy, zh, sag) in enumerate([(-0.50, 7.36, 0.34), (0.0, 7.36, 0.30), (0.50, 7.36, 0.36), (-0.34, 6.76, 0.28)]):
+            build_catenary_wire(f"Wire_AvW_{pi}_{wi}", (x0, y0 + dy, oz + zh), (x1, y1 + dy, oz + zh), sag, c)
+
+    # B) Turning NORTH down the Flush No-Sidewalk Residential Side Lane (quintessential Nagoya alley wiring!)
+    lane_poles = [(9.05, 19.5, False), (9.05, 31.2, True), (9.05, 43.0, False)]
+    for pi, (px, py, tr) in enumerate(lane_poles):
+        build_denchu_pole(f"Pole_Lane_{pi}", px, py, 0.02, c, rot_z=math.pi * 0.5, has_tr=tr)
+    # Connect corner avenue pole (8.8, 7.82) to first side-lane pole (9.05, 19.5) and down the lane!
+    all_lane_pts = [(8.8, 7.82, oz)] + [(px, py, 0.02) for (px, py, _) in lane_poles]
+    for pi in range(len(all_lane_pts) - 1):
+        x0, y0, z0 = all_lane_pts[pi]
+        x1, y1, z1 = all_lane_pts[pi + 1]
+        for wi, (dx, zh, sag) in enumerate([(-0.35, 7.35, 0.32), (0.0, 7.35, 0.28), (0.35, 7.35, 0.34), (0.20, 6.75, 0.25)]):
+            build_catenary_wire(f"Wire_Lane_{pi}_{wi}", (x0 + dx, y0, z0 + zh), (x1 + dx, y1, z1 + zh), sag, c)
+
+    # 7. Tall Twin-Arm Boulevard Streetlamps along the Central Median (classic 4-lane Nagoya streetscape!)
+    for li, lx in enumerate([-44.0, -26.0, -4.0, 4.5, 29.0, 46.0]):
+        K.make_arch_box(f"MedLamp_{li}_Base", (lx, 0.0, 0.26), (0.38, 0.38, 0.24), M["GRANITE"], c, bevel=0.015)
+        K.make_cyl(f"MedLamp_{li}_Post", (lx, 0.0, 3.65), 0.095, 6.60, M["IRON"], c, segs=10, r2=0.068)
+        for sgn, tag in [(-1.0, "S"), (1.0, "N")]:
+            K.make_tube(f"MedLamp_{li}_Arm_{tag}", (lx, 0.0, 6.80), (lx, sgn * 1.45, 7.15), 0.042, M["IRON"], c, segs=6)
+            K.make_arch_box(f"MedLamp_{li}_Head_{tag}", (lx, sgn * 1.55, 7.16), (0.28, 0.62, 0.12), M["PIPE_ALU"], c, bevel=0.01)
+            K.make_arch_box(f"MedLamp_{li}_Glow_{tag}", (lx, sgn * 1.55, 7.09), (0.22, 0.50, 0.04), M["LANTERN"], c, vcol_ao=False)
+
+    # Sidewalk Pedestrian Globes + Side-Lane Wall-Mounted Night Lamp!
+    for li, (lx, ly) in enumerate([(-10.2, 7.95), (5.0, 7.95), (-11.0, -7.95), (3.5, -7.95), (27.5, 7.95)]):
+        K.add_ao(M, f"PedLamp_{li}_AO", lx, ly, oz, 0.78, 0.78, c)
+        K.make_arch_box(f"PedLamp_{li}_Base", (lx, ly, oz + 0.14), (0.40, 0.40, 0.28), M["GRANITE"], c, bevel=0.016)
+        K.make_cyl(f"PedLamp_{li}_Post", (lx, ly, oz + 1.85), 0.08, 3.20, M["IRON"], c, segs=10, r2=0.06)
+        K.make_arch_box(f"PedLamp_{li}_Arm", (lx, ly, oz + 3.22), (0.82, 0.09, 0.08), M["IRON"], c)
+        for dx in (-0.32, 0.32):
+            K.make_cyl(f"PedLamp_{li}_Glb_{dx:.2f}", (lx + dx, ly, oz + 2.98), 0.13, 0.26, M["LANTERN"], c, segs=10)
+            K.make_cyl(f"PedLamp_{li}_Cap_{dx:.2f}", (lx + dx, ly, oz + 3.14), 0.16, 0.05, M["IRON"], c, segs=10)
+
+    # 8. Extra Japanese Kei-Cars (cruising in South Eastbound lane + parked tight on the flush Side Lane!)
+    K.build_kei_car(M, "Avenue_Kei_Eastbound", (-10.5, -4.95, 0.02), 0.0, M["KEI_SILVER"], col_bus)
+    K.build_kei_car(M, "SideLane_Kei_Parked",  (13.65, 31.8, 0.02), math.radians(90), M["KEI_WHITE"], col_bus)
+
+
+# ---------------------------------------------------------------------------
+# 4. ASSEMBLE DISTRICT -> IMPORT NAGOYA CITY BUS -> EXPORT GLB & .BLEND!
+# ---------------------------------------------------------------------------
+
+build_road_network()
+build_all_buildings()
+build_street_life()
+
+# Integrate Nagoya City Bus (NS-355) in North outer bus lane (Y = +5.25), gliding under Overpass at X=+16.5!
+bpy.ops.import_scene.gltf(filepath=BUS_GLB)
+bus_main = None
+for o in list(scene.objects):
+    if o.type == "MESH" and o.name.startswith("NagoyaBus"):
+        K.link_c(o, col_bus)
+        o.location = (1.2, 5.25, 0.02)
+        bus_main = o
+if bus_main is not None:
+    bao = K.add_ao(M, "NagoyaBus_AO", 0.0, 0.0, 0.0, 10.6, 3.2, col_bus)
+    bao.parent = bus_main
+
+# Export clean Godot-ready GLB & editable .blend (WITHOUT NPCs so Godot instances our 3 NPC GLBs cleanly!)
+bpy.ops.object.select_all(action="SELECT")
+glb_out   = os.path.join(OUT_DIR, "scene_nagoya_district.glb")
+blend_out = os.path.join(OUT_DIR, "scene_nagoya_district.blend")
+bpy.ops.export_scene.gltf(filepath=glb_out, export_format="GLB", export_apply=True)
+bpy.ops.wm.save_as_mainfile(filepath=blend_out)
+
+total_tris = sum(sum(max(1, len(p.vertices) - 2) for p in o.data.polygons) for o in scene.objects if o.type == "MESH")
+print(f"Exported Nagoya Dense District: {glb_out} ({os.path.getsize(glb_out)/1024:.1f} KB, {total_tris} tris)")
+
+
+# ---------------------------------------------------------------------------
+# 5. IMPORT OUR 3 APPROVED PSX/3DS NPCS + CYCLES AgX 5-SHOT VISUAL QA!
+# ---------------------------------------------------------------------------
+
+for path, loc, rz in [
+    (ADULT_GLB,  (-5.65, 8.25, 0.18), math.radians(-24)),
+    (WOMAN_GLB,  (-4.65, 8.05, 0.18), math.radians(-18)),
+    (DRIVER_GLB, (-3.55, 8.05, 0.18), math.radians(-26)),
+]:
+    if os.path.exists(path):
+        before = set(scene.objects)
+        bpy.ops.import_scene.gltf(filepath=path)
+        for o in scene.objects:
+            if o not in before and o.parent is None:
+                o.location = loc
+                o.rotation_mode = "XYZ"
+                o.rotation_euler = (0, 0, rz)
+scene.frame_set(1)
+
+# Static 2K Partly-Cloudy HDRI Panorama Sky (natural overcast-afternoon Japanese light, zero volumetric fog!)
+world = bpy.data.worlds.new("NagoyaCloudySky")
+scene.world = world
+world.use_nodes = True
+wt = world.node_tree
+wt.nodes.clear()
+w_out = wt.nodes.new("ShaderNodeOutputWorld")
+w_bg  = wt.nodes.new("ShaderNodeBackground")
+w_env = wt.nodes.new("ShaderNodeTexEnvironment")
+cs_names = [i.identifier for i in bpy.data.images.new("_tmp", 1, 1).colorspace_settings.bl_rna.properties["name"].enum_items]
+w_env.image = K.load_img(HDRI_SKY, "Linear Rec.709" if "Linear Rec.709" in cs_names else "Linear")
+w_map = wt.nodes.new("ShaderNodeMapping")
+w_map.inputs["Rotation"].default_value = (0.0, 0.0, math.radians(115))
+w_tc  = wt.nodes.new("ShaderNodeTexCoord")
+wt.links.new(w_tc.outputs["Generated"], w_map.inputs["Vector"])
+wt.links.new(w_map.outputs["Vector"], w_env.inputs["Vector"])
+wt.links.new(w_env.outputs["Color"], w_bg.inputs["Color"])
+w_bg.inputs["Strength"].default_value = 0.88
+wt.links.new(w_bg.outputs["Background"], w_out.inputs["Surface"])
+
+# Crisp grounded Japanese afternoon sun (angled cleanly into both the 4-lane avenue and flush side lane!)
+sd = bpy.data.lights.new("Sun_Nagoya", type="SUN")
+sd.energy = 3.2
+sd.color = (1.0, 0.93, 0.84)
+sd.angle = math.radians(1.5)
+so = bpy.data.objects.new("Sun_Nagoya", sd)
+scene.collection.objects.link(so)
+so.rotation_euler = (math.radians(52), math.radians(8), math.radians(-32))
+
+# Warm shop/konbini/lamp spill lights (subtle by day, atmospheric by night!)
+spills = []
+for idx, (lx, ly, lz, col, en) in enumerate([
+    (-6.0,   10.2, 2.0, (1.0, 0.74, 0.36), 34.0),  # Machiya
+    ( 2.4,   10.4, 2.0, (1.0, 0.76, 0.42), 34.0),  # Kissa
+    (-34.5,  19.2, 2.6, (0.90, 0.96, 1.0), 55.0),  # Konbini glow
+    ( 16.5,   4.2, 4.6, (0.92, 0.95, 1.0), 30.0),  # Under overpass
+    ( -4.0,   0.0, 6.8, (1.0, 0.82, 0.52), 45.0),  # Median lamp W
+    (  4.5,   0.0, 6.8, (1.0, 0.82, 0.52), 45.0),  # Median lamp E
+    ( 29.0,   0.0, 6.8, (1.0, 0.82, 0.52), 45.0),  # Median lamp FarE
+    ( 12.0,  26.0, 4.2, (1.0, 0.80, 0.46), 32.0),  # Side lane night glow
+]):
+    ld = bpy.data.lights.new(f"Spill_{idx}", type="POINT")
+    ld.color = col
+    ld.energy = en
+    ld.shadow_soft_size = 0.55
+    lo = bpy.data.objects.new(f"Spill_{idx}", ld)
+    lo.location = (lx, ly, lz)
+    scene.collection.objects.link(lo)
+    spills.append(ld)
+
+cd = bpy.data.cameras.new("Cam_Nagoya")
+co = bpy.data.objects.new("Cam_Nagoya", cd)
+scene.collection.objects.link(co)
+scene.camera = co
+
+scene.render.engine = "CYCLES"
+scene.cycles.device = "CPU"
+scene.cycles.samples = 40
+scene.cycles.use_denoising = True
+scene.render.resolution_x = 1280
+scene.render.resolution_y = 720
+scene.view_settings.view_transform = "AgX"
+try:
+    scene.view_settings.look = "AgX - High Contrast"
+except Exception:
+    pass
+scene.view_settings.exposure = -0.18
+
+
+def shoot(pos, target, lens, fname):
+    co.location = Vector(pos)
+    co.rotation_euler = (Vector(target) - Vector(pos)).to_track_quat("-Z", "Y").to_euler()
+    cd.lens = lens
+    scene.render.filepath = os.path.join(RENDER_DIR, fname)
+    bpy.ops.render.render(write_still=True)
+
+
+# 1. Signature Street-Level 4-Lane Avenue + 3 NPCs + Nagoya Bus + Pedestrian Overpass + Office Tower + Cloudy Sky!
+shoot((-13.2, 5.1, 1.72), (16.5, 4.8, 3.3), 30.0, "render_nagoya_street_overpass.png")
+
+# 2. Wide 3/4 Elevated District Overview (4-Lane Avenue, Median, Overpass, Mansions, Office, Machiya, Kissa, Park, Temple, Konbini!)
+shoot((-34.0, -34.0, 22.0), (4.0, 6.0, 3.0), 28.0, "render_nagoya_34_district.png")
+
+# 3. Narrow Flush Residential Side Lane WITH NO RAISED SIDEWALK (路側帯) + Walled Ikkodate Houses + Gates + Utility Wires!
+shoot((12.0, 12.2, 1.72), (11.6, 36.0, 2.3), 28.0, "render_nagoya_side_lane_walls.png")
+
+# 4. West District: Konbini 5-Space Parking Lot w/ Kei-Cars + 6F Mansion + Neighborhood Park + Temple / Shrine Precinct!
+shoot((-4.5, -1.0, 16.5), (-35.5, -2.5, 2.2), 23.0, "render_nagoya_konbini_temple.png")
+
+# 5. Moody Nagoya Urban Night down the 4-Lane Avenue (Overpass + Bus + Glowing Machiya/Kissa/Office/Median Lamps!)
+w_bg.inputs["Strength"].default_value = 0.08
+sd.energy = 0.14
+sd.color = (0.48, 0.62, 0.92)
+for ld in spills:
+    ld.energy *= 4.8
+scene.view_settings.exposure = 0.15
+shoot((-13.2, 5.1, 1.72), (16.5, 4.8, 3.3), 30.0, "render_nagoya_night_avenue.png")
+
+print("NAGOYA DENSE URBAN DISTRICT BUILT & ALL 5 QA RENDERS COMPLETE!")
