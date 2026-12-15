@@ -1,23 +1,19 @@
 extends Node3D
 ## Interactive Nagoya Closed-Loop Urban District Controller (Tokyo Bus Guide / 東京バス案内 x Nintendo 3DS)
-## Bus NS-355 drives a continuous 355.3 m rounded-corner city loop with 4 authentic Nagoya bus stops:
-##   1. 栄・広小路 (Sakae Bus Stop — under Pedestrian Overpass, beside our 3 PSX/3DS NPCs)
-##   2. 大須神社西 (Temple & Koban West Avenue)
-##   3. 大須公園南 (South Osu Boulevard — before the Meitetsu Railway Fumikiri Crossing!)
-##   4. 栄東オフィス前 (Sakae East Office Connector)
+## Living City Simulation:
+##   - Outer Loop (355.3 m CCW): Bus NS-355 #1 (stopping at 4 Nagoya bus stops) + Crown Taxi + Suzuki Lapin + Crown Sedan
+##     with safe headway spacing so vehicles never clip into a stopped bus!
+##   - Inner Counter-Loop (316.0 m CW): 2nd Nagoya City Bus + oncoming Crown Taxi, Suzuki Lapin & Crown Sedan!
+##   - Living Citizens: 3 bus-stop waiting NPCs + 6 patrolling walking Japanese citizens (Student, Shopper, Elder)
+##     playing seamless skeletal Walk_Loop animations across sidewalks, the flush side lane & the Fumikiri!
 ##
 ## Controls:
-##   [G] : Toggle GODMODE Free-Fly Camera (full 360 deg yaw/pitch + 6-DOF flight anywhere in the city!)
-##         - Drag Left/Right Mouse (or [M] for Mouse-Lock FPS look, [ESC] to unlock) : Rotate camera freely
-##         - WASD / Arrows : Fly forward / back / strafe along look direction
-##         - E / Space (Up) & Q (Down) : Ascend / Descend vertically
-##         - Shift (Fast x2.6) / Ctrl (Slow precision x0.35) / Mouse Wheel : Adjust fly speed
-##         - [T] : Teleport camera right beside Bus NS-355
-##   [C] : Cycle 8 preset cameras (Avenida 4 Carriles, Cabina Bus Loop, Circuito Aéreo, Puente Peatonal,
+##   [G] : Toggle GODMODE 6-DOF Free-Fly Camera (Drag / [M] 360 mouse look, WASD+Q/E fly, Shift/Ctrl/Wheel speed, [T] Bus)
+##   [C] : Cycle 8 cameras (Avenida 4 Carriles, Cabina Bus Loop, Circuito Aéreo, Puente Peatonal,
 ##         Callejón Sin Acera, Konbini y Templo, Fumikiri Sur, Seguir Bus)
 ##   [1-3] : 3 REAL CC0 Photographed 2K HDR Skies (Día Natural / Ocaso Japonés / Noche Urbana)
-##   [B] : Pause / Resume Bus NS-355 loop driving
-##   [H] : Show / Hide HUD overlay (for clean screenshots)
+##   [B] : Pause / Resume live traffic & buses
+##   [H] : Show / Hide HUD overlay
 ##   [R] : Cycle 1080p / 720p HD / 400x240 Nintendo 3DS native resolution
 ##   [F11] : Toggle Fullscreen
 
@@ -26,6 +22,8 @@ extends Node3D
 @onready var world_env: WorldEnvironment = get_node("../WorldEnvironment")
 @onready var district_scene: Node3D = get_node("../DistrictScene")
 @onready var street_spills: Node3D = get_node("../StreetSpills")
+@onready var live_traffic: Node3D = get_node_or_null("../LiveTraffic")
+@onready var living_citizens: Node3D = get_node_or_null("../LivingCitizens")
 @onready var hud_layer: CanvasLayer = get_node("../HUD")
 @onready var status_label: Label = get_node("../HUD/Margin/Panel/StatusLabel")
 
@@ -44,7 +42,7 @@ var _time_mode := 0
 var _res_mode := 0
 var _ambient_t := 0.0
 
-# GODMODE Free-Fly Camera state (6-DOF flight + 360 deg yaw/pitch!)
+# GODMODE Free-Fly Camera state
 var _godmode := false
 var _god_pos := Vector3(-13.8, 4.5, -5.1)
 var _god_yaw := -1.57
@@ -56,20 +54,27 @@ var _noren_nodes: Array[Node3D] = []
 var _noren_base_x: Array[float] = []
 var _spills: Array[OmniLight3D] = []
 
-# --- EXACT CLOSED 355.3 m ROUNDED-CORNER BUS LOOP PARAMETRIZATION (Blender XY -> Godot X, -Y) ---
+# --- OUTER LOOP (355.3 m CCW: Sakae N -> West Temple -> South Osu Fumikiri -> East Office) ---
 const LOOP_R := 6.5
-const ARC_LEN := PI * 0.5 * LOOP_R   # 10.2102 m per 90-deg corner
-const LEG_N_LEN := 107.0             # X: +53.5 -> -53.5 at Y_b = +5.25
-const LEG_W_LEN := 50.25             # Y_b: -1.25 -> -51.5 at X = -60.0
-const LEG_S_LEN := 107.0             # X: -53.5 -> +53.5 at Y_b = -58.0
-const LEG_E_LEN := 50.25             # Y_b: -51.5 -> -1.25 at X = +60.0
+const ARC_LEN := PI * 0.5 * LOOP_R
+const LEG_N_LEN := 107.0
+const LEG_W_LEN := 50.25
+const LEG_S_LEN := 107.0
+const LEG_E_LEN := 50.25
 const LOOP_TOTAL := LEG_N_LEN + ARC_LEN + LEG_W_LEN + ARC_LEN + LEG_S_LEN + ARC_LEN + LEG_E_LEN + ARC_LEN
 
+# --- INNER COUNTER-LOOP (316.3 m CW Oncoming Lanes: Sakae S East -> East S -> South W -> West N) ---
+const IN_R := 4.2
+const IN_ARC := PI * 0.5 * IN_R
+const IN_X_LEN := 103.2              # X: -51.6 <-> +51.6 at Y_b = -3.85 / -53.8
+const IN_Y_LEN := 41.55              # Y_b: -8.05 <-> -49.6 at X = +55.8 / -55.8
+const IN_TOTAL := IN_X_LEN + IN_ARC + IN_Y_LEN + IN_ARC + IN_X_LEN + IN_ARC + IN_Y_LEN + IN_ARC
+
 const STOP_S := [
-	52.3,                                                                    # Stop 1: 栄・広小路 (Sakae!)
-	LEG_N_LEN + ARC_LEN + 23.25,                                             # Stop 2: 大須神社西 (Temple!)
-	LEG_N_LEN + ARC_LEN + LEG_W_LEN + ARC_LEN + 43.5,                        # Stop 3: 大須公園南 (before Fumikiri!)
-	LEG_N_LEN + ARC_LEN + LEG_W_LEN + ARC_LEN + LEG_S_LEN + ARC_LEN + 27.5,  # Stop 4: 栄東オフィス前 (East Office!)
+	52.3,                                                                    # Stop 1: 栄・広小路
+	LEG_N_LEN + ARC_LEN + 23.25,                                             # Stop 2: 大須神社西
+	LEG_N_LEN + ARC_LEN + LEG_W_LEN + ARC_LEN + 43.5,                        # Stop 3: 大須公園南
+	LEG_N_LEN + ARC_LEN + LEG_W_LEN + ARC_LEN + LEG_S_LEN + ARC_LEN + 27.5,  # Stop 4: 栄東オフィス前
 ]
 const STOP_NAMES := ["栄・広小路", "大須神社西", "大須公園南", "栄東オフィス前"]
 
@@ -81,6 +86,13 @@ var _next_stop_idx := 1
 var _bus_pos := Vector3(1.2, 0.02, -5.25)
 var _bus_yaw := 0.0
 const BUS_CRUISE_SPEED := 8.2
+
+# Circulating traffic arrays: [{node, s, base_speed, outer}]
+var _outer_cars: Array[Dictionary] = []
+var _inner_cars: Array[Dictionary] = []
+
+# Patrolling walking pedestrians: [{node, p0, p1, t, dir, speed, pause}]
+var _walkers: Array[Dictionary] = []
 
 const SKIP_VCOL_SUBSTRS := [
 	"Shoji", "KissaGlass", "Win2F", "OfficeGlass", "KonbiniGlass",
@@ -94,7 +106,8 @@ func _ready() -> void:
 		if c is OmniLight3D:
 			_spills.append(c)
 	_configure_district_materials(district_scene)
-	_start_npcs()
+	_setup_live_traffic()
+	_setup_citizens()
 	_apply_bus_pose(_bus_s)
 	_apply_camera_preset(0)
 	_apply_lighting(0)
@@ -133,21 +146,7 @@ func _configure_district_materials(node: Node) -> void:
 	for child in node.get_children():
 		_configure_district_materials(child)
 
-func _start_npcs() -> void:
-	for cname in ["WaitingAdult", "WaitingWoman", "BusGuideNPC"]:
-		var ch := get_node_or_null("../" + cname)
-		if ch != null:
-			_preserve_psx_npc(ch)
-			var ap := ch.find_child("AnimationPlayer", true, false) as AnimationPlayer
-			if ap != null:
-				var anims := ap.get_animation_list()
-				if anims.size() > 0:
-					var anim := ap.get_animation(anims[0])
-					if anim != null:
-						anim.loop_mode = Animation.LOOP_LINEAR
-					ap.play(anims[0])
-
-func _preserve_psx_npc(node: Node) -> void:
+func _apply_burley_recursive(node: Node) -> void:
 	if node is MeshInstance3D:
 		var mi := node as MeshInstance3D
 		if mi.mesh:
@@ -155,12 +154,92 @@ func _preserve_psx_npc(node: Node) -> void:
 				var mat := mi.get_active_material(i)
 				if mat is StandardMaterial3D:
 					var smat := mat as StandardMaterial3D
-					if smat.resource_name.begins_with("PSX3DS_"):
-						smat.diffuse_mode = BaseMaterial3D.DIFFUSE_BURLEY
-						if not smat.resource_name.contains("Brass") and not smat.resource_name.contains("Badge"):
-							smat.metallic = 0.0
+					smat.diffuse_mode = BaseMaterial3D.DIFFUSE_BURLEY
+					if smat.resource_name.begins_with("PSX3DS_") and not smat.resource_name.contains("Brass") and not smat.resource_name.contains("Badge"):
+						smat.metallic = 0.0
 	for child in node.get_children():
-		_preserve_psx_npc(child)
+		_apply_burley_recursive(child)
+
+func _setup_live_traffic() -> void:
+	if live_traffic == null:
+		return
+	_apply_burley_recursive(live_traffic)
+	# Outer CCW traffic sharing lanes smoothly with Bus #1 (safe headway prevents ever clipping Bus #1!)
+	var outer_cfg := [
+		["Traffic_Taxi_Outer",  125.0, 9.4],
+		["Traffic_Lapin_Outer", 215.0, 8.8],
+		["Traffic_Crown_Outer", 308.0, 9.6],
+	]
+	for item in outer_cfg:
+		var nd := live_traffic.get_node_or_null(item[0]) as Node3D
+		if nd != null:
+			_outer_cars.append({"node": nd, "s": float(item[1]), "speed": float(item[2])})
+			var st := _loop_sample(float(item[1]))
+			nd.position = st["pos"]
+			nd.rotation = Vector3(0.0, st["yaw"], 0.0)
+
+	# Inner CW oncoming traffic (2nd Nagoya Bus + Crown Taxi + Suzuki Lapin + Crown Sedan!)
+	var inner_cfg := [
+		["Bus2_Counter",         28.0, 7.6],
+		["Traffic_Taxi_Inner",  102.0, 9.2],
+		["Traffic_Lapin_Inner", 184.0, 8.6],
+		["Traffic_Crown_Inner", 258.0, 9.4],
+	]
+	for item in inner_cfg:
+		var nd := live_traffic.get_node_or_null(item[0]) as Node3D
+		if nd != null:
+			_inner_cars.append({"node": nd, "s": float(item[1]), "speed": float(item[2])})
+			var st := _inner_sample(float(item[1]))
+			nd.position = st["pos"]
+			nd.rotation = Vector3(0.0, st["yaw"], 0.0)
+
+func _play_first_anim(ch: Node, speed_scale: float = 1.0, phase_offset: float = 0.0) -> void:
+	var ap := ch.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if ap != null:
+		var anims := ap.get_animation_list()
+		if anims.size() > 0:
+			var anim := ap.get_animation(anims[0])
+			if anim != null:
+				anim.loop_mode = Animation.LOOP_LINEAR
+				ap.play(anims[0], -1.0, speed_scale)
+				ap.seek(fposmod(phase_offset, maxf(0.1, anim.length)), true)
+
+func _setup_citizens() -> void:
+	# 1. Existing 3 Bus-Stop Waiting NPCs
+	for cname in ["WaitingAdult", "WaitingWoman", "BusGuideNPC"]:
+		var ch := get_node_or_null("../" + cname)
+		if ch != null:
+			_apply_burley_recursive(ch)
+			_play_first_anim(ch, 1.0, 0.0)
+
+	# 2. 6 Patrolling Walking Japanese Citizens (Student, Shopper, Elder) with Walk_Loop!
+	if living_citizens == null:
+		return
+	var patrol_defs := [
+		# [node_name, start_pos(Godot), end_pos(Godot), start_t, walk_speed(m/s), anim_speed]
+		["Walk_Student_North",          Vector3(-23.0, 0.18,  -9.2), Vector3(  7.5, 0.18,  -9.2), 0.35, 1.45, 1.12],
+		["Walk_Shopper_NorthEast",      Vector3( 26.8, 0.18, -10.5), Vector3( 49.0, 0.18, -10.5), 0.45, 1.28, 1.02],
+		["Walk_Shopper_SideLane",       Vector3( 10.4, 0.02, -13.0), Vector3( 10.4, 0.02, -42.0), 0.25, 1.25, 1.00],
+		["Walk_Elder_Park",             Vector3(-44.0, 0.18,   9.4), Vector3( -9.5, 0.18,   9.4), 0.55, 1.05, 0.88],
+		["Walk_Student_SouthFumikiri",  Vector3(-34.0, 0.18,  50.6), Vector3( 42.0, 0.18,  50.6), 0.52, 1.42, 1.10],
+		["Walk_Elder_WestAve",          Vector3(-63.8, 0.18,  12.5), Vector3(-63.8, 0.18,  45.5), 0.40, 1.04, 0.86],
+	]
+	for idx in range(patrol_defs.size()):
+		var d: Array = patrol_defs[idx]
+		var nd := living_citizens.get_node_or_null(d[0]) as Node3D
+		if nd != null:
+			_apply_burley_recursive(nd)
+			_play_first_anim(nd, float(d[5]), float(idx) * 0.23)
+			var p0: Vector3 = d[1]
+			var p1: Vector3 = d[2]
+			var t0: float = float(d[3])
+			nd.position = p0.lerp(p1, t0)
+			var dv := (p1 - p0).normalized()
+			nd.rotation = Vector3(0.0, atan2(dv.x, dv.z), 0.0)
+			_walkers.append({
+				"node": nd, "p0": p0, "p1": p1, "t": t0, "dir": 1.0,
+				"speed": float(d[4]), "dist": maxf(0.1, p0.distance_to(p1))
+			})
 
 func _loop_sample(s_in: float) -> Dictionary:
 	var s := fposmod(s_in, LOOP_TOTAL)
@@ -178,49 +257,72 @@ func _loop_sample(s_in: float) -> Dictionary:
 	var c7 := c6 + LEG_E_LEN
 
 	if s < c1:
-		xb = 53.5 - s
-		yb = 5.25
-		ry = 0.0
+		xb = 53.5 - s; yb = 5.25; ry = 0.0
 	elif s < c2:
-		var u := (s - c1) / ARC_LEN
-		var ang := u * PI * 0.5
-		xb = -53.5 - LOOP_R * sin(ang)
-		yb = -1.25 + LOOP_R * cos(ang)
-		ry = ang
-		turning = true
+		var ang := ((s - c1) / ARC_LEN) * PI * 0.5
+		xb = -53.5 - LOOP_R * sin(ang); yb = -1.25 + LOOP_R * cos(ang); ry = ang; turning = true
 	elif s < c3:
-		xb = -60.0
-		yb = -1.25 - (s - c2)
-		ry = PI * 0.5
+		xb = -60.0; yb = -1.25 - (s - c2); ry = PI * 0.5
 	elif s < c4:
-		var u := (s - c3) / ARC_LEN
-		var ang := u * PI * 0.5
-		xb = -53.5 - LOOP_R * cos(ang)
-		yb = -51.5 - LOOP_R * sin(ang)
-		ry = PI * 0.5 + ang
-		turning = true
+		var ang := ((s - c3) / ARC_LEN) * PI * 0.5
+		xb = -53.5 - LOOP_R * cos(ang); yb = -51.5 - LOOP_R * sin(ang); ry = PI * 0.5 + ang; turning = true
 	elif s < c5:
-		xb = -53.5 + (s - c4)
-		yb = -58.0
-		ry = PI
+		xb = -53.5 + (s - c4); yb = -58.0; ry = PI
 	elif s < c6:
-		var u := (s - c5) / ARC_LEN
-		var ang := u * PI * 0.5
-		xb = 53.5 + LOOP_R * sin(ang)
-		yb = -51.5 - LOOP_R * cos(ang)
-		ry = PI + ang
-		turning = true
+		var ang := ((s - c5) / ARC_LEN) * PI * 0.5
+		xb = 53.5 + LOOP_R * sin(ang); yb = -51.5 - LOOP_R * cos(ang); ry = PI + ang; turning = true
 	elif s < c7:
-		xb = 60.0
-		yb = -51.5 + (s - c6)
-		ry = PI * 1.5
+		xb = 60.0; yb = -51.5 + (s - c6); ry = PI * 1.5
 	else:
-		var u := (s - c7) / ARC_LEN
-		var ang := u * PI * 0.5
-		xb = 53.5 + LOOP_R * cos(ang)
-		yb = -1.25 + LOOP_R * sin(ang)
-		ry = PI * 1.5 + ang
-		turning = true
+		var ang := ((s - c7) / ARC_LEN) * PI * 0.5
+		xb = 53.5 + LOOP_R * cos(ang); yb = -1.25 + LOOP_R * sin(ang); ry = PI * 1.5 + ang; turning = true
+
+	return {"pos": Vector3(xb, 0.02, -yb), "yaw": ry, "turning": turning}
+
+func _inner_sample(s_in: float) -> Dictionary:
+	## Inner Counter-Loop (CW oncoming traffic: Sakae S East -> East S -> South W -> West N).
+	var s := fposmod(s_in, IN_TOTAL)
+	var xb := 0.0
+	var yb := 0.0
+	var ry := 0.0
+	var turning := false
+
+	var c1 := IN_X_LEN
+	var c2 := c1 + IN_ARC
+	var c3 := c2 + IN_Y_LEN
+	var c4 := c3 + IN_ARC
+	var c5 := c4 + IN_X_LEN
+	var c6 := c5 + IN_ARC
+	var c7 := c6 + IN_Y_LEN
+
+	if s < c1:
+		# North-Southbound carriageway going East (+X)
+		xb = -51.6 + s; yb = -3.85; ry = PI
+	elif s < c2:
+		# NE Inner Corner: East (+X) -> South (-Y), center (+51.6, -8.05)
+		var ang := ((s - c1) / IN_ARC) * PI * 0.5
+		xb = 51.6 + IN_R * sin(ang); yb = -8.05 + IN_R * cos(ang); ry = PI - ang; turning = true
+	elif s < c3:
+		# East Ave going South (-Y)
+		xb = 55.8; yb = -8.05 - (s - c2); ry = PI * 0.5
+	elif s < c4:
+		# SE Inner Corner: South (-Y) -> West (-X), center (+51.6, -49.6)
+		var ang := ((s - c3) / IN_ARC) * PI * 0.5
+		xb = 51.6 + IN_R * cos(ang); yb = -49.6 - IN_R * sin(ang); ry = PI * 0.5 - ang; turning = true
+	elif s < c5:
+		# South Osu Boulevard going West (-X) across Fumikiri!
+		xb = 51.6 - (s - c4); yb = -53.8; ry = 0.0
+	elif s < c6:
+		# SW Inner Corner: West (-X) -> North (+Y), center (-51.6, -49.6)
+		var ang := ((s - c5) / IN_ARC) * PI * 0.5
+		xb = -51.6 - IN_R * sin(ang); yb = -49.6 - IN_R * cos(ang); ry = -ang; turning = true
+	elif s < c7:
+		# West Temple Ave going North (+Y)
+		xb = -55.8; yb = -49.6 + (s - c6); ry = -PI * 0.5
+	else:
+		# NW Inner Corner: North (+Y) -> East (+X), center (-51.6, -8.05)
+		var ang := ((s - c7) / IN_ARC) * PI * 0.5
+		xb = -51.6 - IN_R * cos(ang); yb = -8.05 + IN_R * sin(ang); ry = -PI * 0.5 - ang; turning = true
 
 	return {"pos": Vector3(xb, 0.02, -yb), "yaw": ry, "turning": turning}
 
@@ -236,7 +338,6 @@ func _apply_bus_pose(s_val: float) -> void:
 func _toggle_godmode(enable: bool) -> void:
 	_godmode = enable
 	if _godmode:
-		# Seamlessly inherit current camera position & orientation (zero jump!)
 		_god_pos = cam.global_position
 		var eul := cam.global_basis.get_euler()
 		_god_yaw = eul.y
@@ -265,34 +366,96 @@ func _process(delta: float) -> void:
 		var freq := 0.95 + float(i % 3) * 0.25
 		_noren_nodes[i].rotation.x = _noren_base_x[i] + sin(_ambient_t * freq + phase) * 0.035
 
-	# Continuous 355m Closed-Loop Nagoya City Bus Driving Cycle!
-	if _bus_node != null and _bus_running:
-		if _bus_wait > 0.0:
-			_bus_wait -= delta
-		else:
-			var target_s: float = STOP_S[_next_stop_idx]
-			var dist_ahead := fposmod(target_s - _bus_s, LOOP_TOTAL)
-			var cur_st := _loop_sample(_bus_s)
-			var max_spd := 4.8 if cur_st["turning"] else BUS_CRUISE_SPEED
-			var spd := max_spd
-			if dist_ahead < 14.0:
-				spd = clampf(dist_ahead * 0.60, 1.0, max_spd)
-			var prev_s: float = STOP_S[(_next_stop_idx + STOP_S.size() - 1) % STOP_S.size()]
-			var dist_since := fposmod(_bus_s - prev_s, LOOP_TOTAL)
-			if dist_since < 9.0:
-				spd = minf(spd, clampf(1.3 + dist_since * 0.72, 1.3, max_spd))
-
-			var step := spd * delta
-			if step >= dist_ahead:
-				_bus_s = target_s
-				_bus_wait = 3.8
-				_next_stop_idx = (_next_stop_idx + 1) % STOP_S.size()
-				_refresh_hud()
+	# 1. LIVE TRAFFIC: Bus #1 + 3 Outer Sculpted Cars + 2nd Bus + 3 Oncoming Inner Sculpted Cars!
+	if _bus_running:
+		if _bus_node != null:
+			if _bus_wait > 0.0:
+				_bus_wait -= delta
 			else:
-				_bus_s = fposmod(_bus_s + step, LOOP_TOTAL)
-		_apply_bus_pose(_bus_s)
+				var target_s: float = STOP_S[_next_stop_idx]
+				var dist_ahead := fposmod(target_s - _bus_s, LOOP_TOTAL)
+				var cur_st := _loop_sample(_bus_s)
+				var max_spd := 4.8 if cur_st["turning"] else BUS_CRUISE_SPEED
+				var spd := max_spd
+				if dist_ahead < 14.0:
+					spd = clampf(dist_ahead * 0.60, 1.0, max_spd)
+				var prev_s: float = STOP_S[(_next_stop_idx + STOP_S.size() - 1) % STOP_S.size()]
+				var dist_since := fposmod(_bus_s - prev_s, LOOP_TOTAL)
+				if dist_since < 9.0:
+					spd = minf(spd, clampf(1.3 + dist_since * 0.72, 1.3, max_spd))
+				var step := spd * delta
+				if step >= dist_ahead:
+					_bus_s = target_s
+					_bus_wait = 3.8
+					_next_stop_idx = (_next_stop_idx + 1) % STOP_S.size()
+					_refresh_hud()
+				else:
+					_bus_s = fposmod(_bus_s + step, LOOP_TOTAL)
+			_apply_bus_pose(_bus_s)
 
-	# --- GODMODE 6-DOF FREE-FLY CAMERA ---
+		# Outer loop cars yield cleanly behind Bus #1 and behind each other (zero clipping!)
+		for i in range(_outer_cars.size()):
+			var car: Dictionary = _outer_cars[i]
+			var s_c: float = car["s"]
+			var st := _loop_sample(s_c)
+			var spd: float = minf(car["speed"], 5.2 if st["turning"] else car["speed"])
+			# Check nearest leader ahead (Bus #1 + other outer cars)
+			var min_gap := fposmod(_bus_s - s_c, LOOP_TOTAL)
+			for j in range(_outer_cars.size()):
+				if j != i:
+					min_gap = minf(min_gap, fposmod(_outer_cars[j]["s"] - s_c, LOOP_TOTAL))
+			if min_gap < 11.5:
+				spd = 0.0
+			elif min_gap < 22.0:
+				spd *= clampf((min_gap - 11.5) / 10.5, 0.15, 1.0)
+			s_c = fposmod(s_c + spd * delta, LOOP_TOTAL)
+			car["s"] = s_c
+			var nst := _loop_sample(s_c)
+			var nd: Node3D = car["node"]
+			nd.position = nst["pos"]
+			nd.rotation = Vector3(0.0, nst["yaw"], 0.0)
+
+		# Inner oncoming loop (Bus #2 + Crown Taxi + Lapin + Crown Sedan)
+		for i in range(_inner_cars.size()):
+			var car: Dictionary = _inner_cars[i]
+			var s_c: float = car["s"]
+			var st := _inner_sample(s_c)
+			var spd: float = minf(car["speed"], 4.8 if st["turning"] else car["speed"])
+			var min_gap := 999.0
+			for j in range(_inner_cars.size()):
+				if j != i:
+					min_gap = minf(min_gap, fposmod(_inner_cars[j]["s"] - s_c, IN_TOTAL))
+			if min_gap < 13.0:
+				spd = 0.0
+			elif min_gap < 22.0:
+				spd *= clampf((min_gap - 13.0) / 9.0, 0.2, 1.0)
+			s_c = fposmod(s_c + spd * delta, IN_TOTAL)
+			car["s"] = s_c
+			var nst := _inner_sample(s_c)
+			var nd: Node3D = car["node"]
+			nd.position = nst["pos"]
+			nd.rotation = Vector3(0.0, nst["yaw"], 0.0)
+
+	# 2. LIVING WALKING CITIZENS patrolling sidewalks, side lane & Fumikiri!
+	for w in _walkers:
+		var dt_t: float = (w["speed"] / w["dist"]) * delta * w["dir"]
+		var nt: float = w["t"] + dt_t
+		if nt >= 1.0:
+			nt = 1.0
+			w["dir"] = -1.0
+		elif nt <= 0.0:
+			nt = 0.0
+			w["dir"] = 1.0
+		w["t"] = nt
+		var p0: Vector3 = w["p0"]
+		var p1: Vector3 = w["p1"]
+		var nd: Node3D = w["node"]
+		nd.position = p0.lerp(p1, nt)
+		var dv: Vector3 = ((p1 - p0) * w["dir"]).normalized()
+		var tgt_yaw := atan2(dv.x, dv.z)
+		nd.rotation.y = lerp_angle(nd.rotation.y, tgt_yaw, minf(1.0, delta * 7.5))
+
+	# 3. GODMODE 6-DOF FREE-FLY CAMERA
 	if _godmode:
 		var inp_f := 0.0
 		var inp_r := 0.0
@@ -303,7 +466,6 @@ func _process(delta: float) -> void:
 		if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT): inp_r -= 1.0
 		if Input.is_key_pressed(KEY_E) or Input.is_key_pressed(KEY_SPACE): inp_u += 1.0
 		if Input.is_key_pressed(KEY_Q): inp_u -= 1.0
-
 		if inp_f != 0.0 or inp_r != 0.0 or inp_u != 0.0:
 			var spd := _god_speed
 			if Input.is_key_pressed(KEY_SHIFT):
@@ -319,7 +481,7 @@ func _process(delta: float) -> void:
 				_apply_god_camera()
 		return
 
-	# --- PRESET CAMERAS ---
+	# 4. PRESET CAMERAS
 	if _cam_preset == 1 and _bus_node != null:
 		var fwd := Vector3(-cos(_bus_yaw), 0.0, sin(_bus_yaw))
 		var right := Vector3(sin(_bus_yaw), 0.0, cos(_bus_yaw))
@@ -342,8 +504,8 @@ func _process(delta: float) -> void:
 		var right := Vector3(cos(yaw), 0.0, -sin(yaw))
 		var fwd := Vector3(sin(yaw), 0.0, cos(yaw))
 		var mv := (right * mx + fwd * mz).normalized() * 16.0 * delta
-		target.x = clampf(target.x + mv.x, -82.0, 82.0)
-		target.z = clampf(target.z + mv.z, -48.0, 82.0)
+		target.x = clampf(target.x + mv.x, -86.0, 86.0)
+		target.z = clampf(target.z + mv.z, -48.0, 86.0)
 		_update_camera()
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -355,14 +517,14 @@ func _unhandled_input(event: InputEvent) -> void:
 				_god_speed = clampf(_god_speed * 1.18, 3.0, 80.0)
 				_refresh_hud()
 			else:
-				distance = clampf(distance * 0.90, 4.0, 130.0)
+				distance = clampf(distance * 0.90, 4.0, 140.0)
 				_update_camera()
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed:
 			if _godmode:
 				_god_speed = clampf(_god_speed / 1.18, 3.0, 80.0)
 				_refresh_hud()
 			else:
-				distance = clampf(distance * 1.10, 4.0, 130.0)
+				distance = clampf(distance * 1.10, 4.0, 140.0)
 				_update_camera()
 	elif event is InputEventMouseMotion:
 		if _godmode and (_dragging or _mouse_captured):
@@ -415,50 +577,22 @@ func _unhandled_input(event: InputEvent) -> void:
 func _apply_camera_preset(p: int) -> void:
 	_cam_preset = p
 	match p:
-		0: # Avenida 4 Carriles + Shingoki + Guardrails + 3 NPCs + Bus + Overpass
-			target = Vector3(11.0, 2.9, -5.0)
-			distance = 24.8
-			yaw = -1.56
-			pitch = 0.04
-			cam.fov = 40.0
-		1: # Cabina Bus (Tokyo Bus Annai Driver-Eye Full 355m Loop!)
+		0:
+			target = Vector3(11.0, 2.9, -5.0); distance = 24.8; yaw = -1.56; pitch = 0.04; cam.fov = 40.0
+		1:
 			cam.fov = 48.0
-		2: # Circuito Completo Aéreo (355m Closed Loop!)
-			target = Vector3(0.0, 2.0, 26.0)
-			distance = 112.0
-			yaw = -0.78
-			pitch = 0.56
-			cam.fov = 40.0
-		3: # Puente Peatonal (Hodokyo) sobre la Avenida
-			target = Vector3(17.5, 3.6, -1.0)
-			distance = 19.0
-			yaw = -1.05
-			pitch = 0.14
-			cam.fov = 40.0
-		4: # Callejon Residencial Sin Acera (路側帯) + Muros de Bloques
-			target = Vector3(11.8, 2.2, -31.0)
-			distance = 18.5
-			yaw = 0.03
-			pitch = 0.03
-			cam.fov = 40.0
-		5: # Konbini Parking + Mansion + Parque + Templo
-			target = Vector3(-34.0, 2.4, -1.5)
-			distance = 34.0
-			yaw = 1.50
-			pitch = 0.42
-			cam.fov = 44.0
-		6: # Cruce Fumikiri Sur (Bulevar Osu + Paso a Nivel Ferroviario!)
-			target = Vector3(22.0, 2.5, 56.5)
-			distance = 24.0
-			yaw = -1.50
-			pitch = 0.06
-			cam.fov = 42.0
-		7: # Seguir Bus NS-355 por todo el circuito
-			target = _bus_pos + Vector3(0.0, 2.0, 0.0)
-			distance = 14.5
-			yaw = -0.82
-			pitch = 0.16
-			cam.fov = 40.0
+		2:
+			target = Vector3(0.0, 2.0, 26.0); distance = 112.0; yaw = -0.78; pitch = 0.56; cam.fov = 40.0
+		3:
+			target = Vector3(17.5, 3.6, -1.0); distance = 19.0; yaw = -1.05; pitch = 0.14; cam.fov = 40.0
+		4:
+			target = Vector3(11.8, 2.2, -31.0); distance = 18.5; yaw = 0.03; pitch = 0.03; cam.fov = 40.0
+		5:
+			target = Vector3(-34.0, 2.4, -1.5); distance = 34.0; yaw = 1.50; pitch = 0.42; cam.fov = 44.0
+		6:
+			target = Vector3(22.0, 2.5, 56.5); distance = 24.0; yaw = -1.50; pitch = 0.06; cam.fov = 42.0
+		7:
+			target = _bus_pos + Vector3(0.0, 2.0, 0.0); distance = 14.5; yaw = -0.82; pitch = 0.16; cam.fov = 40.0
 	if p != 1:
 		_update_camera()
 	_refresh_hud()
@@ -473,43 +607,22 @@ func _apply_lighting(m: int) -> void:
 	var env: Environment = world_env.environment
 	var sky: PanoramaSkyMaterial = env.sky.sky_material
 	if m == 0:
-		sky.panorama = _sky_tex_day
-		sky.energy_multiplier = 1.25
-		env.sky_rotation = Vector3(0.0, 0.44, 0.0)
-		env.ambient_light_color = Color(0.56, 0.66, 0.78, 1)
-		env.ambient_light_energy = 0.72
-		env.fog_light_color = Color(0.75, 0.82, 0.89, 1)
-		env.fog_density = 0.0022
-		env.tonemap_exposure = 0.94
-		sun.light_energy = 1.32
-		sun.light_color = Color(1.0, 0.96, 0.90)
-		sun.rotation_degrees = Vector3(-42.0, -30.0, 0.0)
+		sky.panorama = _sky_tex_day; sky.energy_multiplier = 1.25; env.sky_rotation = Vector3(0.0, 0.44, 0.0)
+		env.ambient_light_color = Color(0.56, 0.66, 0.78, 1); env.ambient_light_energy = 0.72
+		env.fog_light_color = Color(0.75, 0.82, 0.89, 1); env.fog_density = 0.0022; env.tonemap_exposure = 0.94
+		sun.light_energy = 1.32; sun.light_color = Color(1.0, 0.96, 0.90); sun.rotation_degrees = Vector3(-42.0, -30.0, 0.0)
 		for s in _spills: s.light_energy = 0.45
 	elif m == 1:
-		sky.panorama = _sky_tex_dusk
-		sky.energy_multiplier = 1.05
-		env.sky_rotation = Vector3(0.0, 0.45, 0.0)
-		env.ambient_light_color = Color(0.52, 0.46, 0.56, 1)
-		env.ambient_light_energy = 0.52
-		env.fog_light_color = Color(0.76, 0.60, 0.50, 1)
-		env.fog_density = 0.0026
-		env.tonemap_exposure = 0.92
-		sun.light_energy = 1.05
-		sun.light_color = Color(1.0, 0.66, 0.40)
-		sun.rotation_degrees = Vector3(-14.0, -48.0, 0.0)
+		sky.panorama = _sky_tex_dusk; sky.energy_multiplier = 1.05; env.sky_rotation = Vector3(0.0, 0.45, 0.0)
+		env.ambient_light_color = Color(0.52, 0.46, 0.56, 1); env.ambient_light_energy = 0.52
+		env.fog_light_color = Color(0.76, 0.60, 0.50, 1); env.fog_density = 0.0026; env.tonemap_exposure = 0.92
+		sun.light_energy = 1.05; sun.light_color = Color(1.0, 0.66, 0.40); sun.rotation_degrees = Vector3(-14.0, -48.0, 0.0)
 		for s in _spills: s.light_energy = 1.65
 	else:
-		sky.panorama = _sky_tex_night
-		sky.energy_multiplier = 0.36
-		env.sky_rotation = Vector3(0.0, 0.70, 0.0)
-		env.ambient_light_color = Color(0.20, 0.28, 0.44, 1)
-		env.ambient_light_energy = 0.24
-		env.fog_light_color = Color(0.09, 0.13, 0.21, 1)
-		env.fog_density = 0.0030
-		env.tonemap_exposure = 1.04
-		sun.light_energy = 0.18
-		sun.light_color = Color(0.48, 0.62, 0.92)
-		sun.rotation_degrees = Vector3(-48.0, -24.0, 0.0)
+		sky.panorama = _sky_tex_night; sky.energy_multiplier = 0.36; env.sky_rotation = Vector3(0.0, 0.70, 0.0)
+		env.ambient_light_color = Color(0.20, 0.28, 0.44, 1); env.ambient_light_energy = 0.24
+		env.fog_light_color = Color(0.09, 0.13, 0.21, 1); env.fog_density = 0.0030; env.tonemap_exposure = 1.04
+		sun.light_energy = 0.18; sun.light_color = Color(0.48, 0.62, 0.92); sun.rotation_degrees = Vector3(-48.0, -24.0, 0.0)
 		for s in _spills: s.light_energy = 3.20
 	_refresh_hud()
 
@@ -538,4 +651,4 @@ func _refresh_hud() -> void:
 	var cnames := ["Avenida 4 Carriles", "Cabina Bus (Loop)", "Circuito Aéreo", "Puente Peatonal", "Callejón Sin Acera", "Konbini y Templo", "Fumikiri Sur", "Seguir Bus"]
 	var bstate := "ON" if _bus_running else "PAUSA"
 	var next_stop: String = STOP_NAMES[_next_stop_idx]
-	status_label.text = "名古屋バス案内  |  Próx: %s  |  %s  |  Cám: %s  |  Bus: %s  |  %s  |  [G] Godmode  [C] Cám  [1-3] Cielo  [H] HUD" % [next_stop, tnames[_time_mode], cnames[_cam_preset], bstate, rnames[_res_mode]]
+	status_label.text = "名古屋バス案内  |  Próx: %s  |  %s  |  Cám: %s  |  Tráfico: %s  |  %s  |  [G] Godmode  [C] Cám  [1-3] Cielo" % [next_stop, tnames[_time_mode], cnames[_cam_preset], bstate, rnames[_res_mode]]

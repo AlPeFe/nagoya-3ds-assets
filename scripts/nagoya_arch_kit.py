@@ -616,29 +616,33 @@ def build_office_building(M, name, loc, rot_z, col, floors=7, width=13.4, depth=
 # 3. KONBINI + AUTHENTIC 5-SPACE FRONT ASPHALT PARKING LOT (コンビニ駐車場!)
 # ---------------------------------------------------------------------------
 
-def build_kei_car(M, name, loc, rot_z, body_mat, col, parent=None):
-    """Compact Japanese boxy Kei-Car (Honda N-Box / Suzuki Wagon R silhouette) for parking lots & streets!"""
+VEH_LAPIN_GLB = os.path.join(REPO, "assets", "vehicles_jp_3ds", "veh_jp_lapin_3ds.glb")
+VEH_TAXI_GLB  = os.path.join(REPO, "assets", "vehicles_jp_3ds", "veh_jp_taxi_crown_3ds.glb")
+VEH_CROWN_GLB = os.path.join(REPO, "assets", "vehicles_jp_3ds", "veh_jp_crown_sedan_3ds.glb")
+
+
+def build_kei_car(M, name, loc, rot_z, body_mat, col, parent=None, glb_path=None):
+    """
+    Places a genuinely sculpted Japanese low-poly vehicle (Suzuki Alto Lapin or Toyota Crown)
+    imported cleanly from assets/vehicles_jp_3ds/ (zero boxy placeholders!).
+    """
+    src = glb_path if glb_path else (VEH_LAPIN_GLB if body_mat == M["KEI_WHITE"] else VEH_CROWN_GLB)
     root = make_parent_empty(name, loc, rot_z, col)
-    objs = [add_ao(M, f"{name}_AO", 0, 0, 0, 3.6, 1.85, col)]
-    # Lower body + tall boxy kei-car greenhouse
-    objs.append(make_arch_box(f"{name}_Lo", (0.0, 0.0, 0.58), (3.32, 1.46, 0.64), body_mat, col, bevel=0.04, vcol_bot=(0.76, 0.78, 0.80)))
-    objs.append(make_arch_box(f"{name}_Hi", (-0.24, 0.0, 1.22), (2.26, 1.38, 0.68), body_mat, col, bevel=0.04, vcol_ao=False))
-    # Dark smoked windshield, rear tailgate glass & side cabin windows
-    objs.append(make_arch_box(f"{name}_WinF", (0.86, 0.0, 1.18), (0.08, 1.26, 0.54), M["OFFICE_ALU"], col, rot=(0, math.radians(-18), 0), vcol_ao=False))
-    objs.append(make_arch_box(f"{name}_WinB", (-1.38, 0.0, 1.22), (0.06, 1.18, 0.48), M["OFFICE_ALU"], col, vcol_ao=False))
-    objs.append(make_arch_box(f"{name}_WipB", (-1.42, 0.0, 1.02), (0.02, 0.34, 0.025), M["IRON"], col, vcol_ao=False))
-    objs.append(make_arch_box(f"{name}_WinS", (-0.26, 0.0, 1.20), (1.96, 1.41, 0.48), M["OFFICE_ALU"], col, vcol_ao=False))
-    # Yellow Japanese Kei-Car license plates (front & back!) + headlights/taillights
-    objs.append(make_arch_box(f"{name}_PltF", (1.67, 0.0, 0.40), (0.03, 0.32, 0.14), M["TENJI"], col, vcol_ao=False))
-    objs.append(make_arch_box(f"{name}_PltB", (-1.67, 0.0, 0.44), (0.03, 0.32, 0.14), M["TENJI"], col, vcol_ao=False))
-    for dy in (-0.52, 0.52):
-        objs.append(make_arch_box(f"{name}_HL_{dy:.2f}", (1.66, dy, 0.68), (0.04, 0.22, 0.14), M["LANTERN"], col, vcol_ao=False))
-        objs.append(make_arch_box(f"{name}_TL_{dy:.2f}", (-1.66, dy, 0.68), (0.04, 0.18, 0.22), M["BEACON_RED"], col, vcol_ao=False))
-    for wx in (1.02, -1.02):
-        for wy in (-0.68, 0.68):
-            objs.append(make_cyl(f"{name}_W_{wx:.1f}_{wy:.1f}", (wx, wy, 0.27), 0.27, 0.16, M["TIRE"], col, segs=12, rot=(math.pi * 0.5, 0, 0)))
-            objs.append(make_cyl(f"{name}_R_{wx:.1f}_{wy:.1f}", (wx, wy, 0.27), 0.16, 0.18, M["PIPE_ALU"], col, segs=10, rot=(math.pi * 0.5, 0, 0)))
-    parent_all(objs, root)
+    ao_sx, ao_sy = (3.6, 1.75) if src == VEH_LAPIN_GLB else (4.7, 1.95)
+    ao = add_ao(M, f"{name}_AO", 0, 0, 0, ao_sx, ao_sy, col)
+    ao.parent = root
+    if os.path.exists(src):
+        before = set(bpy.context.scene.objects)
+        bpy.ops.import_scene.gltf(filepath=src)
+        for o in list(bpy.context.scene.objects):
+            if o not in before:
+                link_c(o, col)
+                if o.parent is None:
+                    o.parent = root
+                    o.location = (0.0, 0.0, 0.0)
+                    # Sculpted vehicle GLBs face -X; align cleanly with rot_z (+X convention of parking stalls)
+                    o.rotation_mode = "XYZ"
+                    o.rotation_euler = (0.0, 0.0, math.pi)
     if parent:
         root.parent = parent
     return root

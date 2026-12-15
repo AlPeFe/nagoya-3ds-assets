@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="PackedScene" path="res://assets/scene_nagoya_district/scene_nagoya_district.glb" id="1_district"]
 [ext_resource type="Script" path="res://godot/nagoya_district_controller.gd" id="2_ctrl"]
@@ -6,6 +6,13 @@
 [ext_resource type="PackedScene" path="res://assets/npc_nagoya_woman_psx3ds/npc_nagoya_woman_psx3ds.glb" id="4_woman"]
 [ext_resource type="PackedScene" path="res://assets/npc_nagoya_driver_psx3ds/npc_nagoya_driver_psx3ds.glb" id="5_driver"]
 [ext_resource type="Texture2D" path="res://assets/scene_sakae_pilot/textures/sky_nagoya_day_sunflowers_2k.hdr" id="6_sky_day"]
+[ext_resource type="PackedScene" path="res://assets/bus_nagoya_ns355/nagoya_bus_3ds_512.glb" id="7_bus"]
+[ext_resource type="PackedScene" path="res://assets/vehicles_jp_3ds/veh_jp_lapin_3ds.glb" id="8_lapin"]
+[ext_resource type="PackedScene" path="res://assets/vehicles_jp_3ds/veh_jp_taxi_crown_3ds.glb" id="9_taxi"]
+[ext_resource type="PackedScene" path="res://assets/vehicles_jp_3ds/veh_jp_crown_sedan_3ds.glb" id="10_crown"]
+[ext_resource type="PackedScene" path="res://assets/npc_jp_student_psx3ds/npc_jp_student_psx3ds.glb" id="11_student"]
+[ext_resource type="PackedScene" path="res://assets/npc_jp_shopper_psx3ds/npc_jp_shopper_psx3ds.glb" id="12_shopper"]
+[ext_resource type="PackedScene" path="res://assets/npc_jp_elder_psx3ds/npc_jp_elder_psx3ds.glb" id="13_elder"]
 
 [sub_resource type="PanoramaSkyMaterial" id="PanoramaSkyMaterial_1"]
 panorama = ExtResource("6_sky_day")
@@ -33,7 +40,7 @@ glow_hdr_threshold = 1.20
 fog_enabled = true
 fog_light_color = Color(0.75, 0.82, 0.89, 1)
 fog_light_energy = 0.96
-fog_density = 0.0024
+fog_density = 0.0022
 fog_aerial_perspective = 0.58
 fog_sky_affect = 0.30
 adjustment_enabled = true
@@ -71,7 +78,7 @@ directional_shadow_split_1 = 0.07
 directional_shadow_split_2 = 0.22
 directional_shadow_split_3 = 0.52
 directional_shadow_blend_splits = true
-directional_shadow_max_distance = 210.0
+directional_shadow_max_distance = 220.0
 
 [node name="StreetSpills" type="Node3D" parent="."]
 
@@ -135,6 +142,49 @@ transform = Transform3D(0.951057, 0, 0.309017, 0, 1, 0, -0.309017, 0, 0.951057, 
 [node name="BusGuideNPC" parent="." instance=ExtResource("5_driver")]
 transform = Transform3D(0.898794, 0, 0.438371, 0, 1, 0, -0.438371, 0, 0.898794, -3.55, 0.18, -8.05)
 
+[node name="LiveTraffic" type="Node3D" parent="."]
+
+[node name="Bus2_Counter" parent="LiveTraffic" instance=ExtResource("7_bus")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -24.0, 0.02, 3.85)
+
+[node name="Traffic_Taxi_Outer" parent="LiveTraffic" instance=ExtResource("9_taxi")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36.0, 0.02, -5.25)
+
+[node name="Traffic_Lapin_Outer" parent="LiveTraffic" instance=ExtResource("8_lapin")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.0, 0.02, 58.0)
+
+[node name="Traffic_Crown_Outer" parent="LiveTraffic" instance=ExtResource("10_crown")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60.0, 0.02, 24.0)
+
+[node name="Traffic_Taxi_Inner" parent="LiveTraffic" instance=ExtResource("9_taxi")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 14.0, 0.02, 3.85)
+
+[node name="Traffic_Lapin_Inner" parent="LiveTraffic" instance=ExtResource("8_lapin")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.0, 0.02, 53.8)
+
+[node name="Traffic_Crown_Inner" parent="LiveTraffic" instance=ExtResource("10_crown")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -55.8, 0.02, 28.0)
+
+[node name="LivingCitizens" type="Node3D" parent="."]
+
+[node name="Walk_Student_North" parent="LivingCitizens" instance=ExtResource("11_student")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.0, 0.18, -9.2)
+
+[node name="Walk_Shopper_NorthEast" parent="LivingCitizens" instance=ExtResource("12_shopper")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34.0, 0.18, -10.5)
+
+[node name="Walk_Shopper_SideLane" parent="LivingCitizens" instance=ExtResource("12_shopper")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.4, 0.02, -24.0)
+
+[node name="Walk_Elder_Park" parent="LivingCitizens" instance=ExtResource("13_elder")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24.0, 0.18, 9.4)
+
+[node name="Walk_Student_SouthFumikiri" parent="LivingCitizens" instance=ExtResource("11_student")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.0, 0.18, 50.6)
+
+[node name="Walk_Elder_WestAve" parent="LivingCitizens" instance=ExtResource("13_elder")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -63.8, 0.18, 28.0)
+
 [node name="CameraRig" type="Node3D" parent="."]
 script = ExtResource("2_ctrl")
 
@@ -143,12 +193,12 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.8, 1.78, -5.1)
 current = true
 fov = 40.0
 near = 0.25
-far = 450.0
+far = 480.0
 
 [node name="HUD" type="CanvasLayer" parent="."]
 
 [node name="Margin" type="MarginContainer" parent="HUD"]
-offset_right = 1760.0
+offset_right = 1820.0
 offset_bottom = 60.0
 theme_override_constants/margin_left = 18
 theme_override_constants/margin_top = 16
@@ -165,4 +215,4 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_HUD")
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.96, 0.98, 1)
 theme_override_font_sizes/font_size = 17
-text = "名古屋バス案内 (Tokyo Bus Guide Style)  |  Día Natural  |  Cám: Avenida 4 Carriles  |  [1-3] Cielo  [C] Cám  [B] Bus  [R] Res  [F11]"
+text = "名古屋バス案内 (Loop 355m)  |  Día Natural  |  [G] Godmode  [C] Cám  [1-3] Cielo  [B] Tráfico  [R] Res  [H] HUD"

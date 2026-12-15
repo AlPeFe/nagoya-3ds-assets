@@ -148,8 +148,8 @@ def build_road_network():
     sz = 0.18
     x_min, x_max = -78.0, 86.0
 
-    # Deep ground backing slab beneath the whole closed loop (clean plain unmarked asphalt!)
-    K.make_arch_box("District_BaseGround", (2.0, -18.0, -0.18), (215.0, 185.0, 0.32), M["ASPHALT_PK"], c, uv_tile=6.0, vcol_ao=False)
+    # Deep ground backing slab beneath the whole closed loop + outer urban skyline ring!
+    K.make_arch_box("District_BaseGround", (0.0, -24.0, -0.18), (245.0, 215.0, 0.32), M["ASPHALT_PK"], c, uv_tile=6.0, vcol_ao=False)
 
     # 1. Twin 2-Lane Carriageways (4 lanes total!)
     build_crowned_carriageway("Avenue_North2Lanes", x_min, x_max,  0.55,  7.15, M["ASPHALT_2L"], c, tile_len=7.4)
@@ -496,9 +496,9 @@ def build_street_life():
             K.make_cyl(f"PedLamp_{li}_Glb_{dx:.2f}", (lx + dx, ly, oz + 2.98), 0.13, 0.26, M["LANTERN"], c, segs=10)
             K.make_cyl(f"PedLamp_{li}_Cap_{dx:.2f}", (lx + dx, ly, oz + 3.14), 0.16, 0.05, M["IRON"], c, segs=10)
 
-    # 8. Extra Japanese Kei-Cars (cruising in South Eastbound lane + parked tight on the flush Side Lane!)
-    K.build_kei_car(M, "Avenue_Kei_Eastbound", (-10.5, -4.95, 0.02), 0.0, M["KEI_SILVER"], col_bus)
-    K.build_kei_car(M, "SideLane_Kei_Parked",  (13.65, 31.8, 0.02), math.radians(90), M["KEI_WHITE"], col_bus)
+    # 8. Parked Sculpted Suzuki Lapin tucked neatly onto the Flush No-Sidewalk Side Lane!
+    # (Live circulating traffic — Taxis, Lapins, Crowns & 2nd Bus — are instanced dynamically in Godot 4!)
+    K.build_kei_car(M, "SideLane_Lapin_Parked", (13.65, 31.8, 0.02), math.radians(90), M["KEI_WHITE"], col_bus, glb_path=K.VEH_LAPIN_GLB)
 
     # 9. TOKYO BUS GUIDE (東京バス案内) ROADSIDE TRAFFIC FURNITURE & STREET VARIETY!
     build_tokyo_bus_guide_traffic_furniture(c, oz)
@@ -662,10 +662,26 @@ print(f"Exported Nagoya Dense District: {glb_out} ({os.path.getsize(glb_out)/102
 # 5. IMPORT OUR 3 APPROVED PSX/3DS NPCS + CYCLES AgX 5-SHOT VISUAL QA!
 # ---------------------------------------------------------------------------
 
+# --- IMPORT LIVING NPCS & CIRCULATING SCULPTED VEHICLES FOR CYCLES QA RENDERS! ---
+STUDENT_GLB = os.path.join(REPO, "assets", "npc_jp_student_psx3ds", "npc_jp_student_psx3ds.glb")
+SHOPPER_GLB = os.path.join(REPO, "assets", "npc_jp_shopper_psx3ds", "npc_jp_shopper_psx3ds.glb")
+ELDER_GLB   = os.path.join(REPO, "assets", "npc_jp_elder_psx3ds",   "npc_jp_elder_psx3ds.glb")
+
 for path, loc, rz in [
-    (ADULT_GLB,  (-5.65, 8.25, 0.18), math.radians(-24)),
-    (WOMAN_GLB,  (-4.65, 8.05, 0.18), math.radians(-18)),
-    (DRIVER_GLB, (-3.55, 8.05, 0.18), math.radians(-26)),
+    # 3 Waiting Bus-Stop NPCs
+    (ADULT_GLB,   (-5.65,  8.25, 0.18), math.radians(-24)),
+    (WOMAN_GLB,   (-4.65,  8.05, 0.18), math.radians(-18)),
+    (DRIVER_GLB,  (-3.55,  8.05, 0.18), math.radians(-26)),
+    # 3 New Walking Everyday Citizens bringing the avenue, side lane & Fumikiri to life!
+    (STUDENT_GLB, ( 4.2,   9.10, 0.18), math.radians(-92)),
+    (SHOPPER_GLB, (10.4,  21.50, 0.02), math.radians(175)),
+    (ELDER_GLB,   ( 7.6, -50.60, 0.18), math.radians(88)),
+    # Live Circulating Sculpted Japanese Traffic (Crown Taxi, Suzuki Lapin, Crown Sedan & 2nd Bus!)
+    (K.VEH_TAXI_GLB,  (-10.0,  -3.85, 0.02), math.pi),        # Oncoming Crown Taxi on Sakae Southbound!
+    (K.VEH_LAPIN_GLB, ( 22.5,   2.25, 0.02), 0.0),            # Suzuki Lapin passing under Overpass!
+    (K.VEH_CROWN_GLB, (  8.5, -53.80, 0.02), 0.0),            # Civilian Crown approaching Fumikiri!
+    (K.VEH_TAXI_GLB,  (-55.8, -28.00, 0.02), -math.pi * 0.5), # Crown Taxi on West Temple Ave!
+    (BUS_GLB,         ( 14.0, -58.00, 0.02), math.pi),        # 2nd Nagoya Bus crossing Fumikiri on South Loop!
 ]:
     if os.path.exists(path):
         before = set(scene.objects)
@@ -675,7 +691,7 @@ for path, loc, rz in [
                 o.location = loc
                 o.rotation_mode = "XYZ"
                 o.rotation_euler = (0, 0, rz)
-scene.frame_set(1)
+scene.frame_set(6)
 
 # REAL PHOTOGRAPHED 2K CC0 JAPANESE-STYLE SKY (Sunflowers PureSky for Day, Kloppenheim 07 for Night!)
 # Uses Light Path -> Is Camera Ray so the visible sky is airy, bright & photographic while scene bounce stays crisp,

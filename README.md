@@ -5,6 +5,8 @@ Assets 3D, texturas optimizadas y pipeline en **Blender 5.3** diseñados para un
 ![Distrito Urbano Denso de Nagoya — Vista Cabina Bus estilo Tokyo Bus Guide (東京バス案内)](renders/render_nagoya_driver_cab.png)
 ![Distrito Urbano Denso de Nagoya — Circuito Urbano Cerrado de 355 m (Vista Aérea)](renders/render_nagoya_loop_aerial.png)
 ![Distrito Urbano Denso de Nagoya — Bulevar Sur Osu y Paso a Nivel Ferroviario Fumikiri (踏切)](renders/render_nagoya_south_fumikiri.png)
+![Vehículos Japoneses Esculpidos Low-Poly 3DS — Suzuki Lapin, Taxi Crown Comfort y Crown Sedán](renders/render_jp_vehicles_lineup.png)
+![Ciudadanos Caminando PSX/3DS (Walk_Loop) — Estudiante Kōkōsei, Vecina de Compras y Senior Ojīsan](renders/render_jp_citizens_lineup.png)
 ![Distrito Urbano Denso de Nagoya — Avenida 4 Carriles, Puente Peatonal Hodōkyō, Bus NS-355 y 3 NPCs](renders/render_nagoya_street_overpass.png)
 ![Distrito Urbano Denso de Nagoya — Vista 3/4 Completa (Mansions, Oficinas, Machiya, Kissa, Parque y Puente)](renders/render_nagoya_34_district.png)
 ![Distrito Urbano Denso de Nagoya — Callejón Residencial Sin Acera (路側帯) con Muros de Bloques y Portones](renders/render_nagoya_side_lane_walls.png)
@@ -33,13 +35,17 @@ Assets 3D, texturas optimizadas y pipeline en **Blender 5.3** diseñados para un
 
 ## Contenido del Repositorio
 
-### 1. Vehículo — Nagoya City Bus (`NS-355 栄 Sakae`)
-Ubicado en `assets/bus_nagoya_ns355/`:
-- **Optimización para 3DS:** reducido de **4.080 → 1.142 triángulos** (`-72%`, preservando costuras UV y silueta), **1 único *draw call***, centrado en el origen con ruedas en `Y = 0`.
-- **Texturas:** convertidas de tres mapas `4096×4096` (~192 MB VRAM) a variantes potencia de dos:
-  - `nagoya_bus_3ds_512.glb` + `nagoya_3ds_512.png` (`512×512`, 75 KB — *3DS HD / vehículo protagonista*).
-  - `nagoya_bus_3ds_256.glb` + `nagoya_3ds_256.png` (`256×256`, 35 KB — *presupuesto VRAM PICA200 estricto*).
-  - `nagoya_3ds_emissive_512.png` (`512×512`, 4 KB — letrero LED `栄 Sakae`, faros y pilotos).
+### 1. Vehículos Japoneses Esculpidos Low-Poly 3DS (`NS-355` + Tráfico Urbano)
+- **Nagoya City Bus (`NS-355 栄 Sakae`)** — `assets/bus_nagoya_ns355/`:
+  - **Optimización para 3DS:** reducido de **4.080 → 1.142 triángulos** (`-72%`, preservando costuras UV y silueta), **1 único *draw call***, centrado en el origen con ruedas en `Y = 0`.
+  - **Texturas:** convertidas de tres mapas `4096×4096` (~192 MB VRAM) a variantes potencia de dos:
+    - `nagoya_bus_3ds_512.glb` + `nagoya_3ds_512.png` (`512×512`, 75 KB — *3DS HD / vehículo protagonista*).
+    - `nagoya_bus_3ds_256.glb` + `nagoya_3ds_256.png` (`256×256`, 35 KB — *presupuesto VRAM PICA200 estricto*).
+    - `nagoya_3ds_emissive_512.png` (`512×512`, 4 KB — letrero LED `栄 Sakae`, faros y pilotos).
+- **Flota de Tráfico Urbano Esculpida** — `assets/vehicles_jp_3ds/` (`scripts/build_jp_vehicles_3ds.py`, misma factura Dreamcast/PS2/3DS que el bus, cero placeholders cúbicos, orientación unificada `-X` y ruedas en `Z = 0`):
+  - `veh_jp_lapin_3ds.glb` — Kei-car retro inspirado en *Suzuki Alto Lapin* (carrocería verde salvia, techo abombado crema, faros redondos con aro cromado, matrícula kei amarilla).
+  - `veh_jp_taxi_crown_3ds.glb` — Taxi japonés clásico *Crown Comfort* (azul marino, franja ajedrezada amarillo/blanco, **espejos cromados sobre aleta**, farolillo de techo *andon* luminoso, cartel rojo `空車` y matrícula comercial verde).
+  - `veh_jp_crown_sedan_3ds.glb` — Sedán ejecutivo civil *Toyota Crown* (plata perlado metálico, parrilla cromada de lamas, llantas de 5 radios y matrícula privada blanca).
 
 ### 2. Escena Urbana Residencial de Nagoya
 Ubicada en `assets/scene_nagoya_street/`:
@@ -67,12 +73,17 @@ Ubicada en `assets/characters_base/` (todos con topología simétrica limpia en 
 ![Arquetipos Base 3DS — Vista Frontal](renders/render_archetypes_front.png)
 ![Prueba de Escala en Sakae-machi Main Street](renders/render_archetypes_street_scale.png)
 
-### 5. Reparto Completo de NPCs Estilo PSX / Tokyo Bus Guide × Nintendo 3DS
-Todos construidos con el skill reutilizable `.agents/skills/3d-character` (**rostro humano semipoligonal realista** con cuencas oculares, nariz 3D, labios, mandíbula y orejas esculpidas proyectadas con UV continua sobre texturas pintadas a mano, sobre **cuerpos semi-chibi 3DS de ~4.7–4.8 cabezas** continuos, riggeados con `Idle_Stand` y sombreado `DIFFUSE_BURLEY` en Godot 4):
-- **`assets/npc_nagoya_adult_psx3ds/npc_nagoya_adult_psx3ds.glb`** (`1.68 m`) — Adulto urbano de Nagoya con americana azul pizarra (frontal y espalda independientes), camisa, corbata, pantalones de lana carbón y calzado derby.
-- **`assets/npc_nagoya_woman_psx3ds/npc_nagoya_woman_psx3ds.glb`** (`1.60 m`) — Pasajera japonesa con melena bob castaña oscura, abrigo camel de solapas (con canesú trasero independiente), jersey crema con colgante, pantalón carbón y mocasines.
-- **`assets/npc_nagoya_driver_psx3ds/npc_nagoya_driver_psx3ds.glb`** (`1.70 m`) — Conductor municipal de autobús estilo *Tokyo Bus Guide* con gorra de visera (banda jade, ribetes dorados y emblema de bus centrado), uniforme azul marino, tarjeta identificativa, brazalete `TOKYO BUS バス案内`, galones en puños y guantes blancos.
-- Scripts reproducibles: `scripts/build_psx3ds_adult_npc.py` y `scripts/build_psx3ds_new_cast.py`.
+### 5. Reparto Completo de NPCs Estilo PSX / Tokyo Bus Guide × Nintendo 3DS (6 Personajes)
+Todos construidos con el skill reutilizable `.agents/skills/3d-character` (**rostro humano semipoligonal realista** con cuencas oculares, nariz 3D, labios, mandíbula y orejas esculpidas proyectadas con UV continua sobre texturas pintadas a mano, sobre **cuerpos semi-chibi 3DS de ~4.7–4.8 cabezas** continuos, riggeados y sombreados con `DIFFUSE_BURLEY` en Godot 4):
+- **Parada de Bus (`Idle_Stand`):**
+  - **`assets/npc_nagoya_adult_psx3ds/npc_nagoya_adult_psx3ds.glb`** (`1.68 m`) — Adulto urbano de Nagoya con americana azul pizarra (frontal y espalda independientes), camisa, corbata, pantalones de lana carbón y calzado derby.
+  - **`assets/npc_nagoya_woman_psx3ds/npc_nagoya_woman_psx3ds.glb`** (`1.60 m`) — Pasajera japonesa con melena bob castaña oscura, abrigo camel de solapas (con canesú trasero independiente), jersey crema con colgante, pantalón carbón y mocasines.
+  - **`assets/npc_nagoya_driver_psx3ds/npc_nagoya_driver_psx3ds.glb`** (`1.70 m`) — Conductor municipal de autobús estilo *Tokyo Bus Guide* con gorra de visera (banda jade, ribetes dorados y emblema de bus centrado), uniforme azul marino, tarjeta identificativa, brazalete `TOKYO BUS バス案内`, galones en puños y guantes blancos.
+- **Ciudadanos Caminando por la Ciudad (`Walk_Loop` continuo de 32 fotogramas, `scripts/build_psx3ds_city_citizens.py`):**
+  - **`assets/npc_jp_student_psx3ds/npc_jp_student_psx3ds.glb`** (`1.57 m`) — Estudiante de instituto japonés (*kōkōsei*) con americana azul marino, escudo y botones dorados, corbata a rayas, pantalón carbón y maletín escolar.
+  - **`assets/npc_jp_shopper_psx3ds/npc_jp_shopper_psx3ds.glb`** (`1.59 m`) — Vecina de compras con cárdigan verde oliva sobre blusa marfil, pantalón índigo, melena oscura y bolsa de lona crema (*tote bag*).
+  - **`assets/npc_jp_elder_psx3ds/npc_jp_elder_psx3ds.glb`** (`1.63 m`) — Señor mayor japonés (*ojīsan*) con pelo esculpido canoso a capas, chaqueta de tweed avena con cremallera, polo verde azulado y pantalón topo.
+- Scripts reproducibles: `scripts/build_psx3ds_adult_npc.py`, `scripts/build_psx3ds_new_cast.py` y `scripts/build_psx3ds_city_citizens.py`.
 
 ![Los 3 NPCs PSX / Tokyo Bus Guide × 3DS en la parada de Sakae-machi](renders/render_bus_driver_street.png)
 ![NPC Pasajera PSX/3DS — Primer plano facial](renders/render_psx3ds_woman_closeup.png)
@@ -96,7 +107,8 @@ Reconstruidos con proporciones **4.4–5.1 cabezas**, rostros anime esculpidos c
 - `project.godot` — Proyecto **Godot 4.3+ / 4.8** con renderizador `gl_compatibility`, sombras direccionales `4096×4096` suaves y escena principal **`res://godot/nagoya_district.tscn`**.
 - `godot/nagoya_district.tscn` (escena principal **Circuito Urbano Cerrado de Nagoya — 355 m**) + `godot/nagoya_district_controller.gd`:
   - Ensamblada con `scripts/nagoya_arch_kit.py`, `scripts/nagoya_loop_extension.py`, `scripts/harmonize_nagoya_art_direction.py` y `scripts/build_nagoya_dense_district.py` (`assets/scene_nagoya_district/scene_nagoya_district.glb` / `.blend`), texturas PBR CC0 armonizadas con filtrado bilateral, Vertex Color AO horneado (`COLOR_0`), follaje *alpha-cutout* (`ALPHA_SCISSOR`), sombreado unificado `DIFFUSE_BURLEY` y **3 cielos reales fotografiados CC0 `2K` HDRI** (`sunflowers_puresky`, `kloppenheim_06_puresky`, `kloppenheim_07_puresky`).
-  - Circuito completo de **355 m** con 4 intersecciones semaforizadas (*shingōki*), **4 paradas de bus** (`栄・広小路`, `大須神社西`, `大須公園南`, `栄東オフィス前`), avenida norte de 4 carriles con mediana y **puente peatonal (*hodōkyō*)**, **bulevar sur Osu con paso a nivel ferroviario (*fumikiri*, `踏切`)**, comisaría *kōban*, 2 *konbinis* con parking frontal, *mansions* de 5–6 plantas, torres de oficinas de 7 plantas, callejón sin acera (`路側帯`) con casas tras muros *burokku-bei*, parque de barrio y templo/santuario, con el **Bus Municipal `NS-355`** recorriendo todo el circuito en bucle continuo junto a los **3 NPCs PSX/3DS**.
+  - Circuito completo de **355 m** con anillo exterior de horizonte urbano de Nagoya, prolongaciones de calzada en cruces, 4 intersecciones semaforizadas (*shingōki*), **4 paradas de bus** (`栄・広小路`, `大須神社西`, `大須公園南`, `栄東オフィス前`), avenida norte de 4 carriles con mediana y **puente peatonal (*hodōkyō*)**, **bulevar sur Osu con paso a nivel ferroviario (*fumikiri*, `踏切`)**, comisaría *kōban*, 2 *konbinis* con parking frontal, *mansions* de 5–6 plantas, torres de oficinas de 7 plantas, callejón sin acera (`路側帯`) con casas tras muros *burokku-bei*, parque de barrio y templo/santuario.
+  - **Ciudad viva en tiempo real:** tráfico bidireccional continuo (**2 autobuses municipales `NS-355`** en sentidos opuestos + **6 vehículos esculpidos** — Taxi Crown, Suzuki Lapin y Crown Sedán — con control de distancia de seguridad al parar el bus en cada parada) y **6 peatones patrullando aceras, callejón, parque y paso a nivel** con animación `Walk_Loop`, además de los 3 NPCs en la parada de Sakae.
   - `G`: activar/salir de **Godmode (cámara libre 6-DOF 360°)** (`WASD` volar en la dirección de mira, `E`/`Espacio` subir, `Q` bajar, arrastrar clic izq./der. o `M` bloqueo de ratón para rotar 360°, `Shift`/`Ctrl` y rueda para velocidad, `T` teletransportar al Bus, `H` ocultar HUD).
   - `C`: alternar entre **8 cámaras** (`Avenida 4 Carriles`, `Cabina Bus (Loop)`, `Circuito Aéreo`, `Puente Peatonal`, `Callejón Sin Acera`, `Konbini y Templo`, `Fumikiri Sur`, `Seguir Bus`).
   - `1` / `2` / `3`: **Día Natural**, **Ocaso Japonés** y **Noche Urbana**. `B`: pausar/reanudar bus. `R`: `1080p` / `720p` / `400×240` (3DS). `F11`: pantalla completa.

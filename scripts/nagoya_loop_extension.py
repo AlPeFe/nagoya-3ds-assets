@@ -239,9 +239,9 @@ def build_nagoya_loop_extension(M, col_roads, col_south, col_bg, col_props, col_
     # East Leg Sidewalks (Inner West X=+48.5..+53.5 & Outer East X=+62.5..+72.5)
     K.make_arch_box("Loop_SW_EastIn",  ( 51.0, -33.95, oz * 0.5), ( 5.0, 19.1, oz), M["SIDEWALK"], c, uv_tile=2.2, vcol_ao=False)
     K.make_arch_box("Loop_SW_EastOut", ( 67.5, -42.45, oz * 0.5), (10.0, 36.1, oz), M["SIDEWALK"], c, uv_tile=2.2, vcol_ao=False)
-    # South Leg Sidewalks (Inner North Y=-51.5..-43.5 & Outer South Y=-70.5..-60.5)
-    K.make_arch_box("Loop_SW_SouthIn",  (0.0, -47.5, oz * 0.5), (107.0, 8.0, oz), M["SIDEWALK"], c, uv_tile=2.2, vcol_ao=False)
-    K.make_arch_box("Loop_SW_SouthOut", (0.0, -65.5, oz * 0.5), (145.0, 10.0, oz), M["SIDEWALK"], c, uv_tile=2.2, vcol_ao=False)
+    # South Leg Sidewalks (Inner North Y=-51.5..-43.5 & Outer South Y=-70.5..-60.5, leaving SW/SE South road stubs open!)
+    K.make_arch_box("Loop_SW_SouthIn",  (0.0, -47.5, oz * 0.5), (107.0,  8.0, oz), M["SIDEWALK"], c, uv_tile=2.2, vcol_ao=False)
+    K.make_arch_box("Loop_SW_SouthOut", (0.0, -65.5, oz * 0.5), (107.0, 10.0, oz), M["SIDEWALK"], c, uv_tile=2.2, vcol_ao=False)
 
     # Clean Granite Curb Bars along Loop Edges
     for tag, cx, cy, sx, sy in [
@@ -311,7 +311,7 @@ def build_nagoya_loop_extension(M, col_roads, col_south, col_bg, col_props, col_
     K.build_office_building(M, "SouthIn_OfficeE", (44.0, -43.8, oz), 0.0, col_south, floors=6)
 
     # C) Outer South Edge of South Osu Boulevard (Y = -68..-70, rot_z = math.pi facing North +Y onto South Loop!)
-    K.build_jp_mansion(M, "SouthOut_MansionFW", (-56.0, -69.5, oz), math.pi, col_bg, floors=5, wall_mat_key="MANSION_T2")
+    K.build_jp_mansion(M, "SouthOut_MansionFW", (-71.5, -70.5, oz), math.pi, col_bg, floors=5, wall_mat_key="MANSION_T2")
     K.build_konbini_with_parking(M, "SouthOut_Konbini", (-36.5, -62.5, 0.0), math.pi, col_south)
     K.build_hero_machiya(M, "SouthOut_Machiya", (-18.5, -67.2, oz), math.pi, col_south)
     K.build_jp_mansion(M, "SouthOut_MansionM",  ( -4.5, -68.8, oz), math.pi, col_south, floors=6, wall_mat_key="MANSION_T1")
@@ -319,7 +319,7 @@ def build_nagoya_loop_extension(M, col_roads, col_south, col_bg, col_props, col_
     # Gap around Fumikiri track at X = +18.0!
     K.build_hero_kissa(M, "SouthOut_KissaE",   ( 28.0, -67.2, oz), math.pi, col_south)
     K.build_jp_mansion(M, "SouthOut_MansionE", ( 41.5, -68.8, oz), math.pi, col_south, floors=6, wall_mat_key="MANSION_T2")
-    K.build_office_building(M, "SouthOut_OfficeFE", (59.0, -70.0, oz), math.pi, col_bg, floors=6)
+    K.build_office_building(M, "SouthOut_OfficeFE", (72.5, -70.5, oz), math.pi, col_bg, floors=6)
 
     # D) Outer East Edge of East Office Connector (X = +70..+72, rot_z = -pi/2 facing -X West onto East Avenue!)
     K.build_office_building(M, "EastLoop_Office1", (70.5, -17.5, oz), -math.pi * 0.5, col_south, floors=7)
@@ -351,7 +351,26 @@ def build_nagoya_loop_extension(M, col_roads, col_south, col_bg, col_props, col_
         K.make_cyl(f"LoopLamp_{li}_P", (lx, ly, oz + 2.85), 0.075, 5.70, M["IRON"], col_props, segs=8, r2=0.055)
         K.make_arch_box(f"LoopLamp_{li}_G", (lx, ly, oz + 5.72), (0.34, 0.34, 0.14), M["LANTERN"], col_props, vcol_ao=False)
 
-    # Cruising Kei-Cars on the West, South & East legs for authentic Tokyo Bus Guide traffic life!
-    K.build_kei_car(M, "Loop_Kei_WestN",  (-55.8, -32.0, 0.02),  math.pi * 0.5, M["KEI_WHITE"],  col_bus)
-    K.build_kei_car(M, "Loop_Kei_SouthW", (  4.0, -53.8, 0.02),  math.pi,       M["KEI_SILVER"], col_bus)
-    K.build_kei_car(M, "Loop_Kei_EastS",  ( 55.8, -28.0, 0.02), -math.pi * 0.5, M["KEI_WHITE"],  col_bus)
+    # 8. CONTINUING CROSSROAD STUBS + OUTER NAGOYA URBAN HORIZON RING (eliminates floating-board edges!)
+    _build_road_strip_y(M, "Stub_SW_South", -62.5, -53.5, -86.0, -60.5, M["ASPHALT_2L"], c)
+    _build_road_strip_y(M, "Stub_SE_South",  53.5,  62.5, -86.0, -60.5, M["ASPHALT_2L"], c)
+    _build_road_strip_x(M, "Stub_SW_West",  -88.0, -62.5, -60.5, -51.5, M["ASPHALT_2L"], c)
+    _build_road_strip_x(M, "Stub_SE_East",   62.5,  88.0, -60.5, -51.5, M["ASPHALT_2L"], c)
+
+    # Outer Nagoya Urban Skyline Ring (flanking mansions & office blocks beyond West, South & East perimeters!)
+    outer_ring = [
+        ("Ring_W1", "mansion", (-86.0, -18.0, 0.0),  math.pi * 0.5, 6, "MANSION_T1"),
+        ("Ring_W2", "office",  (-86.0, -38.0, 0.0),  math.pi * 0.5, 6, None),
+        ("Ring_S1", "office",  (-38.0, -84.0, 0.0),  math.pi,       6, None),
+        ("Ring_S2", "mansion", (-12.0, -84.0, 0.0),  math.pi,       6, "MANSION_T2"),
+        ("Ring_S3", "mansion", ( 32.0, -84.0, 0.0),  math.pi,       5, "MANSION_T1"),
+        ("Ring_E1", "mansion", ( 86.0, -20.0, 0.0), -math.pi * 0.5, 6, "MANSION_T2"),
+        ("Ring_E2", "office",  ( 86.0, -40.0, 0.0), -math.pi * 0.5, 7, None),
+        ("Ring_N1", "mansion", (-76.0,  32.0, 0.0),  0.0,           6, "MANSION_T1"),
+        ("Ring_N2", "office",  ( 76.0,  32.0, 0.0),  0.0,           7, None),
+    ]
+    for rname, rtype, rloc, rrot, rfl, rmat in outer_ring:
+        if rtype == "office":
+            K.build_office_building(M, rname, rloc, rrot, col_bg, floors=rfl)
+        else:
+            K.build_jp_mansion(M, rname, rloc, rrot, col_bg, floors=rfl, wall_mat_key=rmat)
