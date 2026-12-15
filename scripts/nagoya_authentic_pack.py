@@ -106,17 +106,17 @@ def _make_mapped_disc(name, radius, mat, col, loc=(0, 0, 0), rot=(0, 0, 0), segs
 # ---------------------------------------------------------------------------
 
 def register_authentic_materials(M):
-    # Architectural facade varieties
-    M["TERRACOTTA"]   = K.make_pbr_mat("Nagoya_TerracottaBrick", DT("tex_terracotta_brick.png"), K.T("tex_tile_facade_norm.png"), rough_val=0.76, norm_str=0.52)
-    M["ROSE_TILE"]    = K.make_pbr_mat("Nagoya_RoseTile",        DT("tex_rose_tile.png"),        K.T("tex_tile_facade_norm.png"), rough_val=0.74, norm_str=0.48)
-    M["WHITE_MOSAIC"] = K.make_pbr_mat("Nagoya_WhiteMosaic",     DT("tex_white_mosaic_tile.png"),K.T("tex_tile_facade_norm.png"), rough_val=0.46, norm_str=0.42)
-    M["SILVER_ALU"]   = K.make_pbr_mat("Nagoya_SilverCurtain",   K.T("tex_plaster_diff.png"),    K.T("tex_plaster_norm.png"),     rough_val=0.36, metallic=0.46, norm_str=0.22, tint=(0.82, 0.85, 0.88))
-    M["SKY_OFFICE_GL"]= K.make_pbr_mat("Nagoya_SkyOfficeGlass",  K.T("tex_office_glass.png"),    rough_val=0.08, metallic=0.22, emit_img=K.T("tex_office_glass.png"), emit_val=0.28, use_vcol=False, tint=(0.76, 0.90, 1.08))
-    M["SHOWA_YELLOW"] = K.make_pbr_mat("Nagoya_ShowaCream",      K.T("tex_plaster_diff.png"),    K.T("tex_plaster_norm.png"),     rough_val=0.84, norm_str=0.42, tint=(0.94, 0.87, 0.68))
-    M["TOWN_PINK"]    = K.make_pbr_mat("Nagoya_TownBeigePink",   K.T("tex_plaster_diff.png"),    K.T("tex_tile_facade_norm.png"), rough_val=0.78, norm_str=0.38, tint=(0.88, 0.78, 0.74))
-    M["CLINIC_WHITE"] = K.make_pbr_mat("Nagoya_ClinicWhite",     K.T("tex_plaster_diff.png"),    K.T("tex_plaster_norm.png"),     rough_val=0.78, norm_str=0.35, tint=(0.92, 0.92, 0.90))
-    M["CLINIC_BLUE"]  = K.make_pbr_mat("Nagoya_ClinicBlue",      color=(0.10, 0.34, 0.74),       rough_val=0.38, metallic=0.14)
-    M["SLATE_MODERN"] = K.make_pbr_mat("Nagoya_SlateModern",     K.T("tex_plaster_diff.png"),    K.T("tex_plaster_norm.png"),     rough_val=0.76, norm_str=0.36, tint=(0.26, 0.28, 0.32))
+    # Architectural facade varieties — dedicated weathered PBR sets (seams, kiln-varied tiles, amadare rain grime)
+    M["TERRACOTTA"]   = K.make_pbr_mat("Nagoya_TerracottaBrick", DT("tex_fac_terracotta_diff.png"), DT("tex_fac_terracotta_norm.png"), DT("tex_fac_terracotta_rough.png"), norm_str=0.68, tint=(1.06, 1.04, 1.04))
+    M["ROSE_TILE"]    = K.make_pbr_mat("Nagoya_RoseTile",        DT("tex_fac_rose_tile_diff.png"),  DT("tex_fac_rose_tile_norm.png"),  DT("tex_fac_rose_tile_rough.png"),  norm_str=0.64)
+    M["WHITE_MOSAIC"] = K.make_pbr_mat("Nagoya_WhiteMosaic",     DT("tex_white_mosaic_tile.png"),   K.T("tex_tile_facade_norm.png"),   rough_val=0.46, norm_str=0.45)
+    M["SILVER_ALU"]   = K.make_pbr_mat("Nagoya_SilverCurtain",   DT("tex_fac_silver_alu_diff.png"), DT("tex_fac_silver_alu_norm.png"), DT("tex_fac_silver_alu_rough.png"), metallic=0.46, norm_str=0.58)
+    M["SKY_OFFICE_GL"]= K.make_pbr_mat("Nagoya_SkyOfficeGlass",  K.T("tex_office_glass.png"),       rough_val=0.08, metallic=0.22, emit_img=K.T("tex_office_glass.png"), emit_val=0.28, use_vcol=False, tint=(0.76, 0.90, 1.08))
+    M["SHOWA_YELLOW"] = K.make_pbr_mat("Nagoya_ShowaCream",      DT("tex_fac_showa_cream_diff.png"),DT("tex_fac_showa_cream_norm.png"),DT("tex_fac_showa_cream_rough.png"),norm_str=0.64)
+    M["TOWN_PINK"]    = K.make_pbr_mat("Nagoya_TownBeigePink",   DT("tex_fac_town_siding_diff.png"),DT("tex_fac_town_siding_norm.png"),DT("tex_fac_town_siding_rough.png"),norm_str=0.62)
+    M["CLINIC_WHITE"] = K.make_pbr_mat("Nagoya_ClinicWhite",     DT("tex_fac_alc_white_diff.png"),  DT("tex_fac_alc_white_norm.png"),  DT("tex_fac_alc_white_rough.png"),  norm_str=0.62)
+    M["CLINIC_BLUE"]  = K.make_pbr_mat("Nagoya_ClinicBlue",      color=(0.10, 0.34, 0.74),          rough_val=0.38, metallic=0.14)
+    M["SLATE_MODERN"] = K.make_pbr_mat("Nagoya_SlateModern",     DT("tex_fac_dark_slate_diff.png"), DT("tex_fac_dark_slate_norm.png"), DT("tex_fac_dark_slate_rough.png"), norm_str=0.65, tint=(1.08, 1.08, 1.08))
     M["FROST_GLASS"]  = K.make_pbr_mat("Nagoya_FrostBalcGlass",  color=(0.66, 0.76, 0.78),       rough_val=0.26, metallic=0.12)
     M["POLY_CARPORT"] = K.make_pbr_mat("Nagoya_PolyCarport",     color=(0.48, 0.44, 0.42),       rough_val=0.24, metallic=0.10)
     M["SHUTTER_BRN"]  = K.make_pbr_mat("Nagoya_ShutterBrown",    color=(0.44, 0.34, 0.28),       rough_val=0.62, metallic=0.18)
@@ -124,7 +124,7 @@ def register_authentic_materials(M):
     M["LOBBY_DARK"]   = K.make_pbr_mat("Nagoya_LobbyDepth",      color=(0.08, 0.09, 0.11),       rough_val=0.88, use_vcol=False)
     M["LOBBY_WARM"]   = K.make_pbr_mat("Nagoya_LobbyWarmGlow",   color=(0.98, 0.88, 0.68),       rough_val=0.30, emit_val=0.95, use_vcol=False)
     M["ENTRY_DOOR"]   = K.make_pbr_mat("Nagoya_EntryDoor",       color=(0.14, 0.12, 0.11),       rough_val=0.42, metallic=0.28)
-    M["BRICK_PLANTER"]= K.make_pbr_mat("Nagoya_BrickPlanter",    DT("tex_terracotta_brick.png"), K.T("tex_tile_facade_norm.png"), rough_val=0.86, norm_str=0.55, tint=(0.74, 0.68, 0.64))
+    M["BRICK_PLANTER"]= K.make_pbr_mat("Nagoya_BrickPlanter",    DT("tex_fac_terracotta_diff.png"), DT("tex_fac_terracotta_norm.png"), DT("tex_fac_terracotta_rough.png"), norm_str=0.65, tint=(0.84, 0.80, 0.76))
 
     # Construction site materials (Photo 4)
     M["SCAFF_MESH"]   = K.make_pbr_mat("Nagoya_ScaffMesh",       DT("tex_scaffolding_mesh.png"), K.T("tex_fabric_norm.png"),      rough_val=0.86, norm_str=0.35)

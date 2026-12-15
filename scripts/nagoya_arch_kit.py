@@ -24,11 +24,17 @@ from mathutils import Vector, Euler
 
 REPO = "/home/polaper/.t3/scratch/2026-12-12-crea-un-low-poly-3d-a9f016b4/nagoya-3ds-assets"
 TEX_DIR = os.path.join(REPO, "assets", "scene_sakae_pilot", "textures")
+DIST_TEX_DIR = os.path.join(REPO, "assets", "scene_nagoya_district", "textures")
 OLD_AO_IMG = os.path.join(REPO, "assets", "scene_pokemon_main_street", "contact_ao_128.png")
 
 
 def T(fname):
     return os.path.join(TEX_DIR, fname)
+
+
+def DT_FAC(fname, fallback_fname):
+    p = os.path.join(DIST_TEX_DIR, fname)
+    return p if os.path.exists(p) else T(fallback_fname)
 
 
 def link_c(obj, col):
@@ -167,9 +173,9 @@ def create_material_palette():
     M["SIDEWALK"]   = make_pbr_mat("Nagoya_Sidewalk",    T("tex_sidewalk_diff.png"),    T("tex_sidewalk_norm.png"),   T("tex_sidewalk_rough.png"),   norm_str=0.48)
     M["KAWARA"]     = make_pbr_mat("Nagoya_Kawara",      T("tex_kawara_diff.png"),      T("tex_kawara_norm.png"),     T("tex_kawara_rough.png"),     norm_str=0.62)
     M["DADO_TILE"]  = make_pbr_mat("Nagoya_DadoTile",    T("tex_tile_facade_diff.png"), T("tex_tile_facade_norm.png"),T("tex_tile_facade_rough.png"),norm_str=0.52)
-    M["MANSION_T1"] = make_pbr_mat("Nagoya_MansionSand", T("tex_plaster_diff.png"),     T("tex_tile_facade_norm.png"),T("tex_plaster_rough.png"),    norm_str=0.42, tint=(0.96, 0.91, 0.84))
-    M["MANSION_T2"] = make_pbr_mat("Nagoya_MansionGrey", T("tex_plaster_diff.png"),     T("tex_tile_facade_norm.png"),T("tex_plaster_rough.png"),    norm_str=0.42, tint=(0.82, 0.85, 0.89))
-    M["PLASTER"]    = make_pbr_mat("Nagoya_Plaster",     T("tex_plaster_diff.png"),     T("tex_plaster_norm.png"),    T("tex_plaster_rough.png"),    norm_str=0.38)
+    M["MANSION_T1"] = make_pbr_mat("Nagoya_MansionSand", DT_FAC("tex_fac_mansion_sand_diff.png", "tex_plaster_diff.png"), DT_FAC("tex_fac_mansion_sand_norm.png", "tex_tile_facade_norm.png"), DT_FAC("tex_fac_mansion_sand_rough.png", "tex_plaster_rough.png"), norm_str=0.62)
+    M["MANSION_T2"] = make_pbr_mat("Nagoya_MansionGrey", DT_FAC("tex_fac_mansion_grey_diff.png", "tex_plaster_diff.png"), DT_FAC("tex_fac_mansion_grey_norm.png", "tex_tile_facade_norm.png"), DT_FAC("tex_fac_mansion_grey_rough.png", "tex_plaster_rough.png"), norm_str=0.62)
+    M["PLASTER"]    = make_pbr_mat("Nagoya_Plaster",     DT_FAC("tex_fac_alc_white_diff.png",    "tex_plaster_diff.png"), DT_FAC("tex_fac_alc_white_norm.png",    "tex_plaster_norm.png"),     DT_FAC("tex_fac_alc_white_rough.png",    "tex_plaster_rough.png"), norm_str=0.56)
     M["BLOCK_WALL"] = make_pbr_mat("Nagoya_BlockWall",   T("tex_sidewalk_diff.png"),    T("tex_sidewalk_norm.png"),   rough_val=0.90, norm_str=0.48, tint=(0.88, 0.87, 0.85))
     M["WOOD_DARK"]  = make_pbr_mat("Nagoya_WoodDark",    T("tex_wood_dark_diff.png"),   T("tex_wood_dark_norm.png"),  T("tex_wood_dark_rough.png"),  norm_str=0.50)
     M["WOOD_WARM"]  = make_pbr_mat("Nagoya_WoodWarm",    T("tex_wood_dark_diff.png"),   T("tex_wood_dark_norm.png"),  rough_val=0.78, norm_str=0.45, tint=(1.35, 1.18, 0.98))
