@@ -170,6 +170,25 @@ def register_authentic_materials(M):
     M["VEND_FRONT"]   = K.make_pbr_mat("Nagoya_VendFront",       DT("tex_vending_front.png"),    rough_val=0.26, emit_img=DT("tex_vending_front.png"), emit_val=0.58, use_vcol=False)
     M["DOOR_LOBBY"]   = K.make_pbr_mat("Nagoya_DoorLobby",       DT("tex_door_lobby_interior.png"), rough_val=0.14, metallic=0.12, emit_img=DT("tex_door_lobby_interior.png"), emit_val=0.38, use_vcol=False)
     M["KONBINI_SHOP"] = K.make_pbr_mat("Nagoya_KonbiniShop",     DT("tex_konbini_storefront.png"),  rough_val=0.16, metallic=0.08, emit_img=DT("tex_konbini_storefront.png"),  emit_val=0.72, use_vcol=False)
+
+    # Sakae Themed Izakaya, White Zakkyo-Biru, Nobori Flags, Bike-Lane Blue & Gritty Street Props
+    M["POLE_STRIPE"]  = K.make_pbr_mat("Nagoya_PoleWarnStripe",  DT("tex_pole_warn_stripes.png"), rough_val=0.52, use_vcol=False)
+    M["IZAK_ROOF"]    = K.make_pbr_mat("Nagoya_IzakRoofBill",    DT("tex_izakaya_roof_billboard.png"), rough_val=0.44, emit_img=DT("tex_izakaya_roof_billboard.png"), emit_val=0.22, use_vcol=False)
+    M["IZAK_BANNER"]  = K.make_pbr_mat("Nagoya_IzakBanner",      DT("tex_izakaya_upper_banner.png"),   rough_val=0.48, use_vcol=False)
+    M["IZAK_MARQ"]    = K.make_pbr_mat("Nagoya_IzakMarquee",     DT("tex_izakaya_marquee.png"),        rough_val=0.34, emit_img=DT("tex_izakaya_marquee.png"), emit_val=0.68, use_vcol=False)
+    M["IZAK_NOREN"]   = K.make_pbr_mat("Nagoya_IzakNoren",       DT("tex_izakaya_noren.png"),          rough_val=0.84, double_sided=True, use_vcol=False)
+    M["ZAK_MENU"]     = K.make_pbr_mat("Nagoya_ZakMenuWall",     DT("tex_zakkyo_izakaya_menu.png"),    rough_val=0.46, emit_img=DT("tex_zakkyo_izakaya_menu.png"), emit_val=0.24, use_vcol=False)
+    M["ZAK_REDWIN"]   = K.make_pbr_mat("Nagoya_ZakRedWin",       DT("tex_zakkyo_red_window.png"),      rough_val=0.24, emit_img=DT("tex_zakkyo_red_window.png"), emit_val=0.32, use_vcol=False)
+    M["NOBORI_YEL"]   = K.make_pbr_mat("Nagoya_NoboriYellow",    DT("tex_nobori_yellow.png"),          rough_val=0.78, double_sided=True, use_vcol=False)
+    M["NOBORI_RED"]   = K.make_pbr_mat("Nagoya_NoboriRed",       DT("tex_nobori_red.png"),             rough_val=0.78, double_sided=True, use_vcol=False)
+    M["BIKE_BLUE"]    = K.make_pbr_mat("Nagoya_BikeLaneBlue",    color=(0.24, 0.56, 0.84),             rough_val=0.82, use_vcol=False)
+    M["FENCE_BRZ"]    = K.make_pbr_mat("Nagoya_FenceBronze",     color=(0.16, 0.13, 0.11),             rough_val=0.44, metallic=0.42)
+    M["TRASH_GREY"]   = K.make_pbr_mat("Nagoya_TrashGrey",       color=(0.56, 0.55, 0.53),             rough_val=0.64)
+    M["CRATE_RED"]    = K.make_pbr_mat("Nagoya_CrateRed",        color=(0.76, 0.14, 0.12),             rough_val=0.52)
+    M["CONE_ORG"]     = K.make_pbr_mat("Nagoya_ConeOrange",      color=(0.90, 0.28, 0.06),             rough_val=0.44)
+    M["CHOCHIN_RED"]  = K.make_pbr_mat("Nagoya_ChochinRed",      color=(0.92, 0.16, 0.12),             rough_val=0.40, emit_val=1.45, use_vcol=False)
+    M["CHOCHIN_YEL"]  = K.make_pbr_mat("Nagoya_ChochinYel",      color=(0.96, 0.78, 0.18),             rough_val=0.40, emit_val=1.45, use_vcol=False)
+    M["CHOCHIN_WHT"]  = K.make_pbr_mat("Nagoya_ChochinWht",      color=(0.96, 0.94, 0.86),             rough_val=0.40, emit_val=1.25, use_vcol=False)
     return M
 
 
@@ -744,3 +763,203 @@ def build_vending_machine_detailed(M, name, loc, rot_z, body_mat, col):
     ]
     K.parent_all(objs, root)
     return root
+
+
+# ---------------------------------------------------------------------------
+# 7. ICONIC SAKAE THEMED BUILDINGS & LIVING NAGOYA STREET DETAILS (NEW!)
+# ---------------------------------------------------------------------------
+
+def build_sakae_izakaya_building(M, name, loc, rot_z, col):
+    """
+    Photo 2 (Sakae/Sumiyoshi): Hyper-themed 3F Japanese Gyoza Izakaya (大衆酒場 餃子のかっちゃん)!
+      - Ground-floor recessed glass entrance + hanging white cloth noren curtain + A-frame stand
+      - Twin horizontal rows of glowing red/yellow/white chochin paper lanterns framing yellow marquee
+      - 2F recessed window + giant colorful upper banner (大衆酒場 栄住吉店)
+      - Bold white rooftop billboard (肉汁製作所 餃子のかっちゃん)
+    """
+    root = K.make_parent_empty(name, loc, rot_z, col)
+    w, d, h = 7.6, 6.8, 10.2
+    yf = -d * 0.5
+    y_front = yf + 0.24
+    objs = [K.add_ao(M, f"{name}_AO", 0, 0, 0, w + 1.4, d + 1.4, col)]
+
+    objs.append(K.make_arch_box(f"{name}_Body", (0, 0.12, h * 0.5), (w, d - 0.24, h), M["SLATE_MODERN"], col, uv_tile=2.2, bevel=0.018))
+    for sx in (-w * 0.5 + 0.34, w * 0.5 - 0.34):
+        objs.append(K.make_arch_box(f"{name}_Pier_{sx:.1f}", (sx, yf - 0.04, h * 0.5), (0.68, 0.56, h + 0.2), M["GRANITE"], col, bevel=0.015))
+    objs.append(K.make_arch_box(f"{name}_Cornice", (0, yf - 0.18, h + 0.14), (w + 0.36, 0.85, 0.38), M["IRON"], col, bevel=0.02))
+
+    # 1. Ground-floor visible glass entrance + hanging white Izakaya noren curtain!
+    build_visible_entrance(M, f"{name}_Entry", -0.35, y_front, 4.4, 2.65, col, parent=root, canopy_mat=M["IRON"])
+    objs.append(_make_mapped_quad(f"{name}_Noren", 4.1, 0.84, M["IZAK_NOREN"], col, loc=(-0.35, y_front - 0.44, 2.38)))
+    objs.append(K.make_arch_box(f"{name}_Stand", (2.65, y_front - 0.65, 0.72), (0.85, 0.18, 1.38), M["IRON"], col, bevel=0.01))
+    objs.append(_make_mapped_quad(f"{name}_StandF", 0.78, 1.28, M["IZAK_MARQ"], col, loc=(2.65, y_front - 0.75, 0.72)))
+
+    # 2. Bright Yellow/Red Marquee + TWO Glowing Rows of Chochin Paper Lanterns!
+    objs.append(K.make_arch_box(f"{name}_MarqBox", (0, y_front - 0.12, 3.68), (w - 1.1, 0.22, 1.18), M["IRON"], col, bevel=0.01))
+    objs.append(_make_mapped_quad(f"{name}_MarqF", w - 1.2, 1.10, M["IZAK_MARQ"], col, loc=(0, y_front - 0.24, 3.68)))
+    lan_mats = [M["CHOCHIN_RED"], M["CHOCHIN_YEL"], M["CHOCHIN_WHT"]]
+    for row_z, rtag in [(2.96, "B"), (4.42, "T")]:
+        for li in range(11):
+            lx = -2.85 + li * 0.57
+            objs.append(K.make_cyl(f"{name}_Lan_{rtag}_{li}", (lx, y_front - 0.26, row_z), 0.15, 0.32, lan_mats[(li + (0 if rtag == "B" else 1)) % 3], col, segs=10))
+
+    # 3. 2F Recessed Window + Giant Upper Colorful Banner (大衆酒場 栄住吉店)!
+    K.build_recessed_window(M, f"{name}_2FW", 0.0, yf - 0.02, 5.45, w - 1.6, 1.35, 0.20, M["PIPE_ALU"], M["OFFICE_GL"], col, mullions_x=3, mullions_z=0, parent=root)
+    objs.append(K.make_arch_box(f"{name}_BanBox", (0, y_front - 0.10, 7.95), (w - 1.2, 0.16, 3.35), M["WHITE_TRIM"], col))
+    objs.append(_make_mapped_quad(f"{name}_BanF", w - 1.3, 3.25, M["IZAK_BANNER"], col, loc=(0, y_front - 0.19, 7.95)))
+
+    # 4. Massive White Rooftop Billboard (肉汁製作所 餃子のかっちゃん)!
+    objs.append(K.make_arch_box(f"{name}_RoofBill", (0, y_front + 0.20, h + 1.85), (w - 0.4, 0.28, 3.15), M["WHITE_TRIM"], col, bevel=0.015))
+    objs.append(_make_mapped_quad(f"{name}_RoofBillF", w - 0.5, 3.05, M["IZAK_ROOF"], col, loc=(0, y_front + 0.04, h + 1.85)))
+    build_vertical_blade_sign(M, f"{name}_Blade", w * 0.5 - 0.10, yf - 0.48, 6.2, 3.6, "BLADE_IZAK", col, parent=root)
+
+    K.parent_all(objs, root)
+    return root
+
+
+def build_sakae_zakkyo_building(M, name, loc, rot_z, col, floors=5):
+    """
+    Photo 4 (Sakae Downtown): Iconic White Concrete Multi-Tenant Zakkyo-Biru (雑居ビル / サントロビル)!
+      - Clean white 5F concrete corner mass with OPEN EXTERIOR CONCRETE STAIRCASE zig-zagging up left flank
+      - Cantilevered 2F concrete terrace balcony + 5 stacked colorful multi-tenant lightboxes
+      - Ground-floor visible elevator/stair lobby + dark-wood corner izakaya (大黒) w/ wooden fuda menu wall
+      - Upper recessed windows including red vertical Japanese tenant window sticker (24時間営業 なごみや)!
+    """
+    root = K.make_parent_empty(name, loc, rot_z, col)
+    w, d = 10.8, 8.4
+    fl_h = 3.05
+    tot_h = 3.50 + (floors - 1) * fl_h
+    yf = -d * 0.5
+    y_front = yf + 0.30
+    objs = [K.add_ao(M, f"{name}_AO", 0, 0, 0, w + 1.8, d + 1.8, col)]
+
+    tw = 7.8
+    tcx = 1.4
+    objs.append(K.make_arch_box(f"{name}_Tower", (tcx, 0.15, tot_h * 0.5), (tw, d - 0.30, tot_h), M["CLINIC_WHITE"], col, uv_tile=2.4, bevel=0.02))
+    objs.append(K.make_arch_box(f"{name}_StairSpine", (-3.8, 1.4, tot_h * 0.5), (2.8, d - 2.8, tot_h), M["CLINIC_WHITE"], col, uv_tile=2.4, bevel=0.015))
+
+    for fl in range(floors):
+        z0 = fl * fl_h
+        objs.append(K.make_arch_box(f"{name}_Land_{fl}", (-3.6, yf + 1.15, z0 + 0.16), (3.1, 2.3, 0.26), M["CLINIC_WHITE"], col, bevel=0.012))
+        objs.append(K.make_arch_box(f"{name}_LPar_{fl}", (-3.6, yf + 0.04, z0 + 0.68), (3.1, 0.14, 0.96), M["CLINIC_WHITE"], col, bevel=0.01))
+        if fl < floors - 1:
+            objs.append(K.make_tube(f"{name}_Flight_{fl}", (-4.8, yf + 0.55, z0 + 0.25), (-2.3, yf + 0.55, z0 + fl_h + 0.15), 0.22, M["CLINIC_WHITE"], col, segs=4))
+            objs.append(K.make_tube(f"{name}_Hand_{fl}",   (-4.8, yf + 0.22, z0 + 1.15), (-2.3, yf + 0.22, z0 + fl_h + 1.05), 0.035, M["PIPE_ALU"], col, segs=6))
+
+    objs.append(K.make_arch_box(f"{name}_Terr2F", (-0.6, yf - 0.35, 3.65), (4.4, 1.45, 0.92), M["CLINIC_WHITE"], col, bevel=0.015))
+    build_visible_entrance(M, f"{name}_Lobby", -0.8, y_front, 2.7, 2.85, col, parent=root, canopy_mat=M["CLINIC_WHITE"])
+    build_visible_entrance(M, f"{name}_IzakDoor", 2.9, y_front, 2.8, 2.55, col, parent=root, canopy_mat=M["WOOD_DARK"])
+    objs.append(K.make_arch_box(f"{name}_MenuBox", (2.9, y_front - 0.16, 3.42), (4.2, 0.20, 1.38), M["WOOD_DARK"], col, bevel=0.01))
+    objs.append(_make_mapped_quad(f"{name}_MenuF", 4.1, 1.30, M["ZAK_MENU"], col, loc=(2.9, y_front - 0.27, 3.42)))
+
+    for fl in range(1, floors):
+        fz = 3.50 + (fl - 1) * fl_h + 1.55
+        K.build_recessed_window(M, f"{name}_WL_{fl}", -0.4, yf + 0.04, fz, 2.1, 1.65, 0.20, M["OFFICE_ALU"], M["OFFICE_GL"], col, mullions_x=1, mullions_z=0, parent=root)
+        wmat = M["ZAK_REDWIN"] if fl == 2 else M["OFFICE_GL"]
+        K.build_recessed_window(M, f"{name}_WR_{fl}",  3.1, yf + 0.04, fz, 2.2, 1.65, 0.20, M["OFFICE_ALU"], wmat, col, mullions_x=1, mullions_z=0, parent=root)
+
+    blade_mats = ["BLADE_IZAK", "BLADE_CLIN", "BLADE_FUD", "IZAK_MARQ", "BLADE_CLIN"]
+    for bi in range(5):
+        bz = 4.2 + bi * 2.15
+        objs.append(K.make_arch_box(f"{name}_TenBox_{bi}", (-5.35, yf + 0.4, bz), (0.36, 0.72, 1.65), M["IRON"], col, bevel=0.01))
+        objs.append(_make_mapped_quad(f"{name}_TenF_{bi}", 0.64, 1.55, M[blade_mats[bi]], col, loc=(-5.35, yf + 0.03, bz)))
+
+    objs.append(K.make_arch_box(f"{name}_ParaTop", (tcx, 0.15, tot_h + 0.36), (tw + 0.16, d - 0.18, 0.72), M["CLINIC_WHITE"], col, bevel=0.015))
+    K.parent_all(objs, root)
+    return root
+
+
+def build_dark_sidewalk_fence(M, name, p0, p1, oz, col):
+    """Photo 1: Sleek low dark-bronze Japanese tubular sidewalk separation fence (ガードパイプ)."""
+    v0, v1 = Vector((p0[0], p0[1], 0.0)), Vector((p1[0], p1[1], 0.0))
+    d = v1 - v0
+    ln = d.length
+    if ln < 0.6:
+        return
+    mid = (v0 + v1) * 0.5
+    yaw = math.atan2(d.y, d.x)
+    K.make_arch_box(f"{name}_Top", (mid.x, mid.y, oz + 0.72), (ln, 0.055, 0.055), M["FENCE_BRZ"], col, rot=(0, 0, yaw), vcol_ao=False)
+    K.make_arch_box(f"{name}_Mid", (mid.x, mid.y, oz + 0.38), (ln, 0.040, 0.040), M["FENCE_BRZ"], col, rot=(0, 0, yaw), vcol_ao=False)
+    n_p = max(2, int(ln / 1.8) + 1)
+    for pi in range(n_p):
+        t = pi / float(max(1, n_p - 1))
+        K.make_cyl(f"{name}_P_{pi}", (v0.x + d.x * t, v0.y + d.y * t, oz + 0.37), 0.030, 0.74, M["FENCE_BRZ"], col, segs=8)
+
+
+def build_sidewalk_bike_rack(M, name, loc, rot_z, col):
+    """Photo 1: Sakae curb-side bicycle parking bay (駐輪場) w/ dark bronze railing, wheel hoops, sign & bikes!"""
+    root = K.make_parent_empty(name, loc, rot_z, col)
+    objs = []
+    objs.append(K.make_arch_box(f"{name}_RailF", (0, -0.58, 0.64), (4.6, 0.048, 0.048), M["FENCE_BRZ"], col, vcol_ao=False))
+    objs.append(K.make_arch_box(f"{name}_RailM", (0, -0.58, 0.32), (4.6, 0.036, 0.036), M["FENCE_BRZ"], col, vcol_ao=False))
+    for px in (-2.25, -0.75, 0.75, 2.25):
+        objs.append(K.make_cyl(f"{name}_Post_{px:.2f}", (px, -0.58, 0.33), 0.028, 0.66, M["FENCE_BRZ"], col, segs=8))
+    for ex in (-2.25, 2.25):
+        objs.append(K.make_arch_box(f"{name}_End_{ex:.2f}", (ex, 0.0, 0.64), (0.045, 1.18, 0.045), M["FENCE_BRZ"], col, vcol_ao=False))
+        objs.append(K.make_cyl(f"{name}_EndP_{ex:.2f}", (ex, 0.56, 0.33), 0.028, 0.66, M["FENCE_BRZ"], col, segs=8))
+    for hi in range(6):
+        hx = -1.75 + hi * 0.70
+        objs.append(K.make_arch_box(f"{name}_Hoop_{hi}", (hx, -0.35, 0.24), (0.14, 0.42, 0.44), M["PIPE_ALU"], col, vcol_ao=False))
+    objs.append(K.make_arch_box(f"{name}_InfoBd", (-2.75, 0.05, 0.92), (0.72, 0.08, 1.15), M["FENCE_BRZ"], col, bevel=0.01))
+    for dx in (-0.34, 0.34):
+        objs.append(K.make_cyl(f"{name}_InfoL_{dx:.2f}", (-2.75 + dx, 0.05, 0.65), 0.026, 1.30, M["FENCE_BRZ"], col, segs=6))
+    objs.append(K.make_cyl(f"{name}_Cone", (-2.25, 0.35, 0.34), 0.14, 0.68, M["CONE_ORG"], col, segs=8, r2=0.028))
+    for bi, (bx, bmat) in enumerate([(-1.05, M["CRATE_RED"]), (0.35, M["WHITE_TRIM"])]):
+        for wy in (-0.35, 0.55):
+            objs.append(K.make_cyl(f"{name}_BT_{bi}_{wy:.2f}", (bx, wy, 0.30), 0.30, 0.05, M["TIRE"], col, segs=12, rot=(0, math.pi * 0.5, 0)))
+            objs.append(K.make_cyl(f"{name}_BR_{bi}_{wy:.2f}", (bx, wy, 0.30), 0.23, 0.055, M["PIPE_ALU"], col, segs=10, rot=(0, math.pi * 0.5, 0)))
+        objs.append(K.make_tube(f"{name}_BF1_{bi}", (bx, -0.35, 0.30), (bx, 0.12, 0.66), 0.020, bmat, col, segs=5))
+        objs.append(K.make_tube(f"{name}_BF2_{bi}", (bx,  0.55, 0.30), (bx, 0.12, 0.66), 0.020, bmat, col, segs=5))
+        objs.append(K.make_tube(f"{name}_BH_{bi}",  (bx - 0.24, -0.22, 0.90), (bx + 0.24, -0.22, 0.90), 0.015, M["IRON"], col, segs=5))
+        objs.append(K.make_arch_box(f"{name}_BBsk_{bi}", (bx, -0.36, 0.72), (0.30, 0.24, 0.22), bmat, col))
+    K.parent_all(objs, root)
+    return root
+
+
+def build_street_trash_cluster(M, name, loc, rot_z, col):
+    """Photo 3: Authentic Japanese sidewalk garbage collection box (ゴミ集積ボックス) + red beer crates + cone!"""
+    root = K.make_parent_empty(name, loc, rot_z, col)
+    objs = [
+        K.add_ao(M, f"{name}_AO", 0.0, 0.0, 0.0, 2.2, 1.0, col),
+        K.make_arch_box(f"{name}_MainBin", (0.0, 0.0, 0.44), (1.12, 0.68, 0.88), M["TRASH_GREY"], col, bevel=0.04),
+        K.make_arch_box(f"{name}_MainLid", (0.0, -0.02, 0.92), (1.10, 0.64, 0.16), M["TRASH_GREY"], col, rot=(math.radians(10), 0, 0), bevel=0.03),
+        K.make_arch_box(f"{name}_SideBin", (0.82, 0.04, 0.36), (0.48, 0.56, 0.72), M["TRASH_GREY"], col, bevel=0.03),
+        K.make_arch_box(f"{name}_Crate1", (-0.82, -0.04, 0.16), (0.42, 0.36, 0.32), M["CRATE_RED"], col, bevel=0.015),
+        K.make_arch_box(f"{name}_Crate2", (-0.80, -0.02, 0.46), (0.42, 0.36, 0.28), M["CRATE_RED"], col, rot=(0, 0, 0.08), bevel=0.015),
+        K.make_cyl(f"{name}_Cone", (-0.82, -0.02, 0.88), 0.13, 0.62, M["CONE_ORG"], col, segs=8, r2=0.025),
+    ]
+    K.parent_all(objs, root)
+    return root
+
+
+def build_nobori_flag(M, name, loc, rot_z, mat_key, col):
+    """Photo 3: Tall fluttering Japanese roadside cloth Nobori flag (のぼり旗) on concrete stand!"""
+    root = K.make_parent_empty(name, loc, rot_z, col)
+    objs = [
+        K.add_ao(M, f"{name}_AO", 0, 0, 0, 0.55, 0.55, col),
+        K.make_arch_box(f"{name}_Base", (0, 0, 0.14), (0.34, 0.34, 0.28), M["GRANITE"], col, bevel=0.03),
+        K.make_cyl(f"{name}_Pole", (0, 0, 1.38), 0.016, 2.56, M["WHITE_TRIM"], col, segs=6),
+        K.make_cyl(f"{name}_Arm",  (0.32, 0, 2.62), 0.012, 0.66, M["WHITE_TRIM"], col, segs=6, rot=(0, math.pi * 0.5, 0)),
+        _make_mapped_quad(f"{name}_ClothF", 0.62, 1.72, M[mat_key], col, loc=(0.33, -0.01, 1.74)),
+        _make_mapped_quad(f"{name}_ClothB", 0.62, 1.72, M[mat_key], col, loc=(0.33,  0.01, 1.74), flip_n=True),
+    ]
+    K.parent_all(objs, root)
+    return root
+
+
+def build_blue_bike_lane_arrows(M, name, start_xy, yaw, count, col, spacing=4.2):
+    """Photos 1 & 3: Occasional Nagoya pale-blue bicycle-lane chevrons (自転車ナビライン) near select crossings!"""
+    ca, sa = math.cos(yaw), math.sin(yaw)
+    for idx in range(count):
+        dist = idx * spacing
+        cx = start_xy[0] + dist * ca
+        cy = start_xy[1] + dist * sa
+        bm = bmesh.new()
+        pts = [
+            (-1.05, -0.20), (0.35, -0.20), (0.35, -0.42),
+            ( 1.25,  0.00),
+            ( 0.35,  0.42), (0.35,  0.20), (-1.05,  0.20),
+        ]
+        vs = [bm.verts.new((cx + px * ca - py * sa, cy + px * sa + py * ca, 0.029)) for (px, py) in pts]
+        bm.faces.new(vs)
+        K.finish_mesh(f"{name}_{idx}", bm, M["BIKE_BLUE"], col)

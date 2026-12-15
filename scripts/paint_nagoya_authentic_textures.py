@@ -492,6 +492,119 @@ def paint_architectural_textures():
         d.polygon([(0, y), (128, y + 64), (128, y + 88), (0, y + 24)], fill=(32, 92, 186))
     sp.save(os.path.join(OUT, "tex_safety_stripe_blue.png"))
 
+    # G) Multi-Band Black/Yellow Japanese Utility Pole Warning Sleeve (Photo 3!)
+    pw = Image.new("RGB", (128, 256), (218, 178, 42))
+    d = ImageDraw.Draw(pw)
+    for y in range(0, 256, 36):
+        d.rectangle([0, y, 127, y + 17], fill=(28, 30, 32))
+    pw.save(os.path.join(OUT, "tex_pole_warn_stripes.png"))
+
+
+# 7. ICONIC SAKAE THEMED IZAKAYA, ZAKKYO-BIRU SIGNAGE & NOBORI FLAGS!
+def paint_sakae_themed_textures():
+    # A) Rooftop Gyoza Izakaya Billboard (512x256: 肉汁製作所 餃子のかっちゃん)
+    im = Image.new("RGB", (512, 256), (240, 238, 232))
+    d = ImageDraw.Draw(im)
+    d.ellipse([186, 16, 326, 156], fill=(196, 38, 34))
+    d.ellipse([204, 34, 308, 138], fill=(240, 238, 232))
+    d.text((256, 86), "肉汁", fill=(196, 38, 34), font=find_jp_font(44), anchor="mm")
+    d.text((256, 202), "餃子のかっちゃん", fill=(28, 30, 34), font=find_jp_font(54), anchor="mm")
+    add_subtle_grime(im, seed=61, strength=6)
+    im.save(os.path.join(OUT, "tex_izakaya_roof_billboard.png"))
+
+    # B) Giant Upper Banner (512x320: 大衆酒場 栄住吉店 安い！旨い！)
+    bn = Image.new("RGB", (512, 320), (244, 240, 230))
+    d = ImageDraw.Draw(bn)
+    d.rectangle([6, 6, 505, 313], outline=(192, 42, 36), width=8)
+    d.rectangle([14, 14, 376, 108], fill=(246, 212, 62))
+    d.text((195, 62), "大衆酒場", fill=(198, 36, 32), font=find_jp_font(68), anchor="mm")
+    d.rectangle([386, 14, 496, 238], fill=(242, 238, 228), outline=(42, 46, 52), width=4)
+    for idx, ch in enumerate(["栄", "住", "吉", "店"]):
+        d.text((441, 46 + idx * 52), ch, fill=(32, 36, 42), font=find_jp_font(40), anchor="mm")
+    # Cheerful beer mug graphic block + menu callouts
+    d.rectangle([118, 122, 364, 236], fill=(248, 246, 240), outline=(46, 50, 56), width=4)
+    d.rectangle([136, 144, 206, 222], fill=(238, 186, 44), outline=(42, 44, 48), width=4)
+    d.rectangle([136, 134, 206, 152], fill=(252, 250, 246), outline=(42, 44, 48), width=3)
+    d.text((171, 186), "99", fill=(196, 36, 32), font=find_sans_font(34), anchor="mm")
+    d.text((286, 162), "安っマ!!", fill=(32, 36, 42), font=find_jp_font(34), anchor="mm")
+    d.text((286, 206), "名物餃子199", fill=(196, 38, 34), font=find_jp_font(24), anchor="mm")
+    # Red menu tabs on left + bottom red strip
+    for ry, txt in [(132, "唐揚げ"), (166, "もつ煮"), (200, "焼き鳥")]:
+        d.rectangle([18, ry, 108, ry + 28], fill=(196, 42, 36))
+        d.text((63, ry + 14), txt, fill=(250, 248, 242), font=find_jp_font(18), anchor="mm")
+    d.rectangle([14, 248, 496, 306], fill=(198, 42, 36))
+    d.text((256, 277), "宴会最大80名様・個室あり・飲み放題", fill=(250, 246, 234), font=find_jp_font(24), anchor="mm")
+    add_subtle_grime(bn, seed=62, strength=6)
+    bn.save(os.path.join(OUT, "tex_izakaya_upper_banner.png"))
+
+    # C) Lower Bright Yellow/Red Marquee Sign (512x160: ハイボール99円 / 生ビール299円)
+    mq = Image.new("RGB", (512, 160), (242, 208, 48))
+    d = ImageDraw.Draw(mq)
+    d.rectangle([4, 4, 507, 155], outline=(32, 34, 38), width=10)
+    d.rectangle([176, 14, 336, 146], fill=(246, 242, 232))
+    d.text((92, 42), "ハイボール", fill=(28, 30, 34), font=find_jp_font(28), anchor="mm")
+    d.text((92, 106), "99円", fill=(198, 32, 28), font=find_jp_font(54), anchor="mm")
+    d.ellipse([222, 24, 290, 92], fill=(196, 38, 34))
+    d.text((256, 58), "餃子", fill=(250, 248, 242), font=find_jp_font(26), anchor="mm")
+    d.text((256, 120), "かっちゃん", fill=(28, 30, 34), font=find_jp_font(24), anchor="mm")
+    d.text((422, 42), "生ビール", fill=(28, 30, 34), font=find_jp_font(28), anchor="mm")
+    d.text((422, 106), "299円", fill=(198, 32, 28), font=find_jp_font(50), anchor="mm")
+    mq.save(os.path.join(OUT, "tex_izakaya_marquee.png"))
+
+    # D) White Izakaya Cloth Noren Curtain (512x160)
+    nr = Image.new("RGB", (512, 160), (238, 236, 228))
+    d = ImageDraw.Draw(nr)
+    d.ellipse([48, 26, 156, 134], fill=(196, 40, 34))
+    d.text((102, 80), "肉汁", fill=(246, 244, 238), font=find_jp_font(34), anchor="mm")
+    d.text((336, 82), "餃子のかっちゃん", fill=(28, 30, 34), font=find_jp_font(44), anchor="mm")
+    add_subtle_grime(nr, seed=64, strength=5)
+    nr.save(os.path.join(OUT, "tex_izakaya_noren.png"))
+
+    # E) Zakkyo-Biru Wooden Menu Fuda Wall + Red Corner Sign (512x256: 立呑み 大黒 — Photo 4!)
+    zk = Image.new("RGB", (512, 256), (34, 30, 28))
+    d = ImageDraw.Draw(zk)
+    # Top row of wooden vertical menu plaques (メニュー札!)
+    fuda_words = ["生ビール", "もつ焼", "ハツ", "タン", "レバー", "つくね", "唐揚げ", "ハイボール", "ホッピー", "サワー", "枝豆", "どて煮"]
+    for idx, wtxt in enumerate(fuda_words):
+        fx = 8 + idx * 41
+        d.rectangle([fx, 8, fx + 35, 118], fill=(224, 214, 194), outline=(48, 42, 36), width=2)
+        for ci, ch in enumerate(wtxt[:3]):
+            d.text((fx + 17, 26 + ci * 30), ch, fill=(28, 26, 24), font=find_jp_font(22), anchor="mm")
+    # Bottom right crimson pillar sign 大黒 + warm food menu showcase
+    d.rectangle([12, 130, 336, 244], fill=(196, 152, 86), outline=(42, 34, 28), width=4)
+    d.text((174, 168), "名物 焼きとん・串カツ", fill=(42, 24, 18), font=find_jp_font(28), anchor="mm")
+    d.text((174, 212), "立呑み 栄・大黒  OPEN", fill=(168, 28, 24), font=find_jp_font(24), anchor="mm")
+    d.rectangle([348, 128, 502, 248], fill=(186, 36, 32), outline=(238, 224, 186), width=4)
+    d.text((425, 188), "大黒", fill=(250, 246, 236), font=find_jp_font(62), anchor="mm")
+    add_subtle_grime(zk, seed=65, strength=6)
+    zk.save(os.path.join(OUT, "tex_zakkyo_izakaya_menu.png"))
+
+    # F) Zakkyo-Biru Red Window Tenant Sticker (256x256: 24時間営業 なごみや — Photo 4!)
+    rw = Image.new("RGB", (256, 256), (188, 38, 34))
+    d = ImageDraw.Draw(rw)
+    d.rectangle([0, 0, 255, 255], outline=(42, 46, 52), width=12)
+    d.line([(128, 12), (128, 244)], fill=(42, 46, 52), width=8)
+    for idx, ch in enumerate(["な", "ご", "み", "や"]):
+        d.text((70, 48 + idx * 52), ch, fill=(250, 248, 244), font=find_jp_font(42), anchor="mm")
+    for idx, ch in enumerate(["24", "時", "間", "営", "業"]):
+        d.text((188, 42 + idx * 42), ch, fill=(250, 236, 178), font=find_jp_font(32), anchor="mm")
+    rw.save(os.path.join(OUT, "tex_zakkyo_red_window.png"))
+
+    # G) Tall Japanese Roadside Nobori Cloth Flags (128x384 — Photo 3!)
+    flags = [
+        ("tex_nobori_yellow.png", (238, 206, 46), (26, 28, 32),   (198, 42, 34), ["名", "物", "ラ", "ン", "チ"]),
+        ("tex_nobori_red.png",    (196, 42, 36),  (250, 248, 242),(242, 208, 48),["営", "業", "中", "歓", "迎"]),
+    ]
+    for fn, bg, fg, acc, chars in flags:
+        fl = Image.new("RGB", (128, 384), bg)
+        d = ImageDraw.Draw(fl)
+        d.rectangle([0, 0, 127, 46], fill=acc)
+        d.rectangle([0, 348, 127, 383], fill=acc)
+        for idx, ch in enumerate(chars):
+            d.text((64, 78 + idx * 58), ch, fill=fg, font=find_jp_font(48), anchor="mm")
+        add_subtle_grime(fl, seed=hash(fn) & 255, strength=6)
+        fl.save(os.path.join(OUT, fn))
+
 
 if __name__ == "__main__":
     paint_bus_stop_totems()
@@ -500,4 +613,5 @@ if __name__ == "__main__":
     paint_road_signs()
     paint_commercial_signage()
     paint_architectural_textures()
+    paint_sakae_themed_textures()
     print(f"AUTHENTIC NAGOYA TEXTURES GENERATED -> {OUT}")

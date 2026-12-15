@@ -79,6 +79,9 @@ const STOP_S := [
 const STOP_NAMES := ["1 栄・広小路", "2 太閤通", "3 大宮町", "4 桜通東"]
 
 var _bus_node: Node3D = null
+var _bus_wheels: Array[Node3D] = []
+var _bus_wheel_spin := 0.0
+var _bus_steer := 0.0
 var _bus_running := true
 var _bus_s := 52.3
 var _bus_wait := 3.6
@@ -97,7 +100,8 @@ var _walkers: Array[Dictionary] = []
 const SKIP_VCOL_SUBSTRS := [
 	"Shoji", "KissaGlass", "Win2F", "OfficeGlass", "SkyOfficeGlass", "KonbiniGlass", "KonbiniShop", "DoorLobby",
 	"KonbiniSign", "OverpassSign", "Sign", "Plaq", "ShopManju", "Blade",
-	"BusStopLB", "CoinPark", "TenjiTile", "Manhole", "Asagao", "SafetyStripe",
+	"BusStopLB", "CoinPark", "TenjiTile", "Manhole", "Asagao", "SafetyStripe", "PoleWarnStripe",
+	"Izak", "Zak", "Nobori", "BikeLaneBlue", "Chochin",
 	"SigGreen", "SigAmber", "SigRed", "SigOff", "VendGlow", "VendFront", "MirrorGls",
 	"Contact_AO", "Lantern", "RedBeacon", "PaintWhite", "PaintOrange", "RedBusStrip",
 	"LobbyDepth", "LobbyWarm", "WireBlack", "Water"
@@ -122,6 +126,7 @@ func _configure_district_materials(node: Node) -> void:
 			_noren_base_x.append(n3.rotation.x)
 		elif n3.name.begins_with("NagoyaBus") and not n3.name.contains("AO") and _bus_node == null:
 			_bus_node = n3
+			_bus_wheels = _collect_wheels(n3)
 	if node is MeshInstance3D:
 		var mi := node as MeshInstance3D
 		if mi.mesh:
@@ -143,7 +148,7 @@ func _configure_district_materials(node: Node) -> void:
 							smat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 							smat.alpha_scissor_threshold = 0.42
 							smat.cull_mode = BaseMaterial3D.CULL_DISABLED
-						elif mname.contains("Noren") or mname.contains("Awning") or mname.contains("Asagao") or mname.contains("ShelterGreen") or mname.contains("CoinParkBlueRf"):
+						elif mname.contains("Noren") or mname.contains("Awning") or mname.contains("Asagao") or mname.contains("ShelterGreen") or mname.contains("CoinParkBlueRf") or mname.contains("Nobori"):
 							smat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	for child in node.get_children():
 		_configure_district_materials(child)
@@ -162,35 +167,58 @@ func _apply_burley_recursive(node: Node) -> void:
 	for child in node.get_children():
 		_apply_burley_recursive(child)
 
+func _collect_wheels(root: Node) -> Array[Node3D]:
+	var res: Array[Node3D] = []
+	for child in root.get_children():
+		if child is Node3D and (child.name.begins_with("Wheel_FL") or child.name.begins_with("Wheel_FR") or child.name.begins_with("Wheel_RL") or child.name.begins_with("Wheel_RR")):
+			res.append(child as Node3D)
+		else:
+			res.append_array(_collect_wheels(child))
+	return res
+
+func _spin_wheels(wheels: Array[Node3D], spin_rad: float, steer_rad: float) -> void:
+	for w in wheels:
+		var is_front := w.name.begins_with("Wheel_F")
+		w.rotation_order = EULER_ORDER_YXZ
+		w.rotation = Vector3(0.0, steer_rad if is_front else 0.0, spin_rad)
+
 func _setup_live_traffic() -> void:
 	if live_traffic == null:
 		return
 	_apply_burley_recursive(live_traffic)
 	# Outer CCW traffic sharing lanes smoothly with Bus #1 (safe headway prevents ever clipping Bus #1!)
 	var outer_cfg := [
-		["Traffic_Taxi_Outer",  125.0, 9.4],
-		["Traffic_Lapin_Outer", 215.0, 8.8],
-		["Traffic_Crown_Outer", 308.0, 9.6],
+		["Traffic_Taxi_Outer",  125.0, 9.4, 0.33],
+		["Traffic_Lapin_Outer", 215.0, 8.8, 0.29],
+		["Traffic_Crown_Outer", 308.0, 9.6, 0.33],
 	]
 	for item in outer_cfg:
 		var nd := live_traffic.get_node_or_null(item[0]) as Node3D
 		if nd != null:
-			_outer_cars.append({"node": nd, "s": float(item[1]), "speed": float(item[2])})
+			_outer_cars.append({
+				"node": nd, "s": float(item[1]), "speed": float(item[2]),
+				"radius": float(item[3]), "wheels": _collect_wheels(nd),
+				"spin": 0.0, "steer": 0.0,
+			})
 			var st := _loop_sample(float(item[1]))
 			nd.position = st["pos"]
 			nd.rotation = Vector3(0.0, st["yaw"], 0.0)
 
 	# Inner CW oncoming traffic (2nd Nagoya Bus + Crown Taxi + Suzuki Lapin + Crown Sedan!)
 	var inner_cfg := [
-		["Bus2_Counter",         28.0, 7.6],
-		["Traffic_Taxi_Inner",  102.0, 9.2],
-		["Traffic_Lapin_Inner", 184.0, 8.6],
-		["Traffic_Crown_Inner", 258.0, 9.4],
+		["Bus2_Counter",         28.0, 7.6, 0.492],
+		["Traffic_Taxi_Inner",  102.0, 9.2, 0.33],
+		["Traffic_Lapin_Inner", 184.0, 8.6, 0.29],
+		["Traffic_Crown_Inner", 258.0, 9.4, 0.33],
 	]
 	for item in inner_cfg:
 		var nd := live_traffic.get_node_or_null(item[0]) as Node3D
 		if nd != null:
-			_inner_cars.append({"node": nd, "s": float(item[1]), "speed": float(item[2])})
+			_inner_cars.append({
+				"node": nd, "s": float(item[1]), "speed": float(item[2]),
+				"radius": float(item[3]), "wheels": _collect_wheels(nd),
+				"spin": 0.0, "steer": 0.0,
+			})
 			var st := _inner_sample(float(item[1]))
 			nd.position = st["pos"]
 			nd.rotation = Vector3(0.0, st["yaw"], 0.0)
@@ -371,13 +399,16 @@ func _process(delta: float) -> void:
 	# 1. LIVE TRAFFIC: Bus #1 + 3 Outer Sculpted Cars + 2nd Bus + 3 Oncoming Inner Sculpted Cars!
 	if _bus_running:
 		if _bus_node != null:
+			var bus_step := 0.0
+			var bus_turning := false
 			if _bus_wait > 0.0:
 				_bus_wait -= delta
 			else:
 				var target_s: float = STOP_S[_next_stop_idx]
 				var dist_ahead := fposmod(target_s - _bus_s, LOOP_TOTAL)
 				var cur_st := _loop_sample(_bus_s)
-				var max_spd := 4.8 if cur_st["turning"] else BUS_CRUISE_SPEED
+				bus_turning = cur_st["turning"]
+				var max_spd := 4.8 if bus_turning else BUS_CRUISE_SPEED
 				var spd := max_spd
 				if dist_ahead < 14.0:
 					spd = clampf(dist_ahead * 0.60, 1.0, max_spd)
@@ -387,13 +418,18 @@ func _process(delta: float) -> void:
 					spd = minf(spd, clampf(1.3 + dist_since * 0.72, 1.3, max_spd))
 				var step := spd * delta
 				if step >= dist_ahead:
+					bus_step = dist_ahead
 					_bus_s = target_s
 					_bus_wait = 3.8
 					_next_stop_idx = (_next_stop_idx + 1) % STOP_S.size()
 					_refresh_hud()
 				else:
+					bus_step = step
 					_bus_s = fposmod(_bus_s + step, LOOP_TOTAL)
 			_apply_bus_pose(_bus_s)
+			_bus_wheel_spin = fposmod(_bus_wheel_spin + bus_step / 0.492, TAU)
+			_bus_steer = lerpf(_bus_steer, 0.28 if bus_turning else 0.0, minf(1.0, delta * 6.0))
+			_spin_wheels(_bus_wheels, _bus_wheel_spin, _bus_steer)
 
 		# Outer loop cars yield cleanly behind Bus #1 and behind each other (zero clipping!)
 		for i in range(_outer_cars.size()):
@@ -410,12 +446,16 @@ func _process(delta: float) -> void:
 				spd = 0.0
 			elif min_gap < 22.0:
 				spd *= clampf((min_gap - 11.5) / 10.5, 0.15, 1.0)
-			s_c = fposmod(s_c + spd * delta, LOOP_TOTAL)
+			var ds := spd * delta
+			s_c = fposmod(s_c + ds, LOOP_TOTAL)
 			car["s"] = s_c
 			var nst := _loop_sample(s_c)
 			var nd: Node3D = car["node"]
 			nd.position = nst["pos"]
 			nd.rotation = Vector3(0.0, nst["yaw"], 0.0)
+			car["spin"] = fposmod(float(car["spin"]) + ds / float(car["radius"]), TAU)
+			car["steer"] = lerpf(float(car["steer"]), 0.26 if nst["turning"] else 0.0, minf(1.0, delta * 6.0))
+			_spin_wheels(car["wheels"], float(car["spin"]), float(car["steer"]))
 
 		# Inner oncoming loop (Bus #2 + Crown Taxi + Lapin + Crown Sedan)
 		for i in range(_inner_cars.size()):
@@ -431,12 +471,16 @@ func _process(delta: float) -> void:
 				spd = 0.0
 			elif min_gap < 22.0:
 				spd *= clampf((min_gap - 13.0) / 9.0, 0.2, 1.0)
-			s_c = fposmod(s_c + spd * delta, IN_TOTAL)
+			var ds := spd * delta
+			s_c = fposmod(s_c + ds, IN_TOTAL)
 			car["s"] = s_c
 			var nst := _inner_sample(s_c)
 			var nd: Node3D = car["node"]
 			nd.position = nst["pos"]
 			nd.rotation = Vector3(0.0, nst["yaw"], 0.0)
+			car["spin"] = fposmod(float(car["spin"]) + ds / float(car["radius"]), TAU)
+			car["steer"] = lerpf(float(car["steer"]), -0.26 if nst["turning"] else 0.0, minf(1.0, delta * 6.0))
+			_spin_wheels(car["wheels"], float(car["spin"]), float(car["steer"]))
 
 	# 2. LIVING WALKING CITIZENS patrolling sidewalks, side lane & Fumikiri!
 	for w in _walkers:

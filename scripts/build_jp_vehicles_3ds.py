@@ -315,12 +315,25 @@ def make_cyl(name, loc, r, depth, mat, col, segs=16, rot=(0, 0, 0), r2=None):
 
 
 def add_sculpted_wheel(name, wx, wy, radius, width, m_tire, m_rim, m_chrome, m_well, col, is_retro_dish=False):
-    """Sculpted tire + recessed dark wheel well arch + metallic rim/hubcap resting dead flat at Z = 0!"""
+    """
+    Sculpted tire + recessed dark wheel well arch + metallic rim/hubcap resting dead flat at Z = 0!
+    Places all rotating parts (Tire, Rim, Dish/Cap, Spokes/Lugs) cleanly under a centered wheel pivot
+    (Wheel_FL/FR/RL/RR) at (wx, wy, radius) so Godot 4 spins all 4 wheels smoothly with zero wobble!
+    """
     objs = []
     sgn = 1.0 if wy > 0 else -1.0
-    # Dark inner wheel well liner tucked cleanly inside fender
+    # Dark inner wheel well liner stays stationary on the chassis!
     objs.append(make_cyl(f"{name}_Well", (wx, wy - sgn * 0.08, radius + 0.02), radius * 1.12, 0.22, m_well, col, segs=14, rot=(math.pi * 0.5, 0, 0)))
-    # Rounded rubber tire (beveled edges via 3-ring profile)
+
+    # Rotating wheel pivot centered at exact axle center (wx, wy, radius)!
+    wtag = ("F" if wx < 0 else "R") + ("L" if wy < 0 else "R")
+    pivot = bpy.data.objects.new(f"Wheel_{wtag}", None)
+    col.objects.link(pivot)
+    pivot.location = (wx, wy, radius)
+    objs.append(pivot)
+
+    wheel_parts = []
+    # Rounded rubber tire centered at local (0, 0, 0)
     bm = bmesh.new()
     segs = 18
     hw = width * 0.5
@@ -334,28 +347,37 @@ def add_sculpted_wheel(name, wx, wy, radius, width, m_tire, m_rim, m_chrome, m_w
     ]
     vrings = []
     for y_off, rad in rings_def:
-        vrings.append([bm.verts.new((wx + math.cos(a) * rad, wy + y_off, radius + math.sin(a) * rad)) for a in [(k / float(segs)) * 6.283185 for k in range(segs)]])
+        vrings.append([bm.verts.new((math.cos(a) * rad, y_off, math.sin(a) * rad)) for a in [(k / float(segs)) * 6.283185 for k in range(segs)]])
     for ri in range(len(vrings)):
         rn = (ri + 1) % len(vrings)
         for k in range(segs):
             kn = (k + 1) % segs
             bm.faces.new((vrings[ri][k], vrings[rn][k], vrings[rn][kn], vrings[ri][kn]))
-    objs.append(finish_obj(f"{name}_Tire", bm, m_tire, col, smooth=True))
+    wheel_parts.append(finish_obj(f"{name}_Tire", bm, m_tire, col, smooth=True))
     # Metallic Wheel Rim / Retro Dish Hubcap
-    objs.append(make_cyl(f"{name}_Rim", (wx, wy + sgn * (hw * 0.42), radius), radius * 0.62, width * 0.46, m_rim, col, segs=16, rot=(math.pi * 0.5, 0, 0)))
+    wheel_parts.append(make_cyl(f"{name}_Rim", (0.0, sgn * (hw * 0.42), 0.0), radius * 0.62, width * 0.46, m_rim, col, segs=16, rot=(math.pi * 0.5, 0, 0)))
     if is_retro_dish:
-        # Classic Suzuki Lapin domed chrome center dish cap!
-        objs.append(make_cyl(f"{name}_Dish", (wx, wy + sgn * (hw * 0.72), radius), radius * 0.38, 0.05, m_chrome, col, segs=16, rot=(math.pi * 0.5, 0, 0), r2=radius * 0.28))
+        # Classic Suzuki Lapin domed chrome center dish cap + 4 dark lug accents so wheel spin reads clearly!
+        wheel_parts.append(make_cyl(f"{name}_Dish", (0.0, sgn * (hw * 0.72), 0.0), radius * 0.38, 0.05, m_chrome, col, segs=16, rot=(math.pi * 0.5, 0, 0), r2=radius * 0.28))
+        for li in range(4):
+            ang = li * (math.pi * 0.5) + 0.35
+            wheel_parts.append(make_box(
+                f"{name}_Lug_{li}",
+                (math.cos(ang) * radius * 0.46, sgn * (hw * 0.67), math.sin(ang) * radius * 0.46),
+                (0.036, 0.024, 0.036), m_well, col, rot=(0, -ang, 0), bevel=0.004
+            ))
     else:
         # 5-spoke / center cap Crown alloy hub
-        objs.append(make_cyl(f"{name}_Cap", (wx, wy + sgn * (hw * 0.70), radius), radius * 0.20, 0.04, m_chrome, col, segs=12, rot=(math.pi * 0.5, 0, 0)))
+        wheel_parts.append(make_cyl(f"{name}_Cap", (0.0, sgn * (hw * 0.70), 0.0), radius * 0.20, 0.04, m_chrome, col, segs=12, rot=(math.pi * 0.5, 0, 0)))
         for sp in range(5):
             ang = sp * (2.0 * math.pi / 5.0)
-            objs.append(make_box(
+            wheel_parts.append(make_box(
                 f"{name}_Spk_{sp}",
-                (wx + math.cos(ang) * radius * 0.34, wy + sgn * (hw * 0.66), radius + math.sin(ang) * radius * 0.34),
+                (math.cos(ang) * radius * 0.34, sgn * (hw * 0.66), math.sin(ang) * radius * 0.34),
                 (radius * 0.46, 0.03, 0.048), m_chrome, col, rot=(0, -ang, 0), bevel=0.004
             ))
+    for wp in wheel_parts:
+        wp.parent = pivot
     return objs
 
 
@@ -604,7 +626,7 @@ for fname, builder in exports:
     builder(M, col)
     bpy.ops.object.select_all(action="SELECT")
     glb = os.path.join(OUT_DIR, f"{fname}.glb")
-    bpy.ops.export_scene.gltf(filepath=glb, export_format="GLB", export_apply=True)
+    bpy.ops.export_scene.gltf(filepath=glb, export_format="GLB", export_apply=False)
     tris = sum(sum(max(1, len(p.vertices) - 2) for p in o.data.polygons) for o in sc.objects if o.type == "MESH")
     print(f"Exported {glb} ({os.path.getsize(glb)/1024:.1f} KB, {tris} tris)")
 

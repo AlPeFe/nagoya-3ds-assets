@@ -253,14 +253,9 @@ def build_nagoya_loop_extension(M, col_roads, col_south, col_bg, col_props, col_
     ]:
         K.make_arch_box(f"Loop_Curb_{tag}", (cx, cy, oz * 0.5), (sx, sy, oz), M["GRANITE"], c, uv_tile=1.6, bevel=0.02)
 
-    # 2b. ORANGE SOLID CENTER DIVIDER LINES (追い越し禁止, Photos 2 & 9) + SUBTLE RED BUS-LANE CURB STRIPS!
-    K.make_arch_box("OrangeCenter_West",  (-58.0, -29.35, 0.029), (0.14, 43.2, 0.008), M["PAINT_ORANGE"], c, vcol_ao=False)
-    K.make_arch_box("OrangeCenter_East",  ( 58.0, -29.35, 0.029), (0.14, 43.2, 0.008), M["PAINT_ORANGE"], c, vcol_ao=False)
-    K.make_arch_box("OrangeCenter_South", (  0.0, -56.00, 0.029), (105.0, 0.14, 0.008), M["PAINT_ORANGE"], c, vcol_ao=False)
-    # Subtle red-tinted bus/bicycle edge strip along outer loop lanes (exact Taiko-dori Photo 2 touch!)
-    K.make_arch_box("RedEdge_West",  (-62.05, -29.35, 0.025), (0.72, 43.0, 0.006), M["LANE_RED"], c, vcol_ao=False)
-    K.make_arch_box("RedEdge_South", (  0.00, -60.05, 0.025), (104.0, 0.72, 0.006), M["LANE_RED"], c, vcol_ao=False)
-    K.make_arch_box("RedEdge_East",  ( 62.05, -29.35, 0.025), (0.72, 43.0, 0.006), M["LANE_RED"], c, vcol_ao=False)
+    # 2b. OCCASIONAL NAGOYA PALE-BLUE BICYCLE LANE CHEVRONS (自転車ナビライン — ONLY near select crossings, ZERO everywhere-yellow centerlines!)
+    AUTH.build_blue_bike_lane_arrows(M, "BlueBike_NW", (-61.85, -13.5), -math.pi * 0.5, 3, c, spacing=4.2)
+    AUTH.build_blue_bike_lane_arrows(M, "BlueBike_SE", ( 34.50, -59.85), 0.0,           3, c, spacing=4.2)
 
     # 3. INTERSECTION ZEBRA CROSSWALKS + ROAD LANE ARROWS + SHINGOKI TRAFFIC LIGHTS!
     # Crosswalks across West & East legs at Y = -9.2 and Y = -49.5
@@ -312,10 +307,10 @@ def build_nagoya_loop_extension(M, col_roads, col_south, col_bg, col_props, col_
     AUTH.build_jp_road_sign(M, "LoopSign_SEntry",-48.5, -50.8, oz,  0.0,           "SG_NOENTRY", col_props)
     AUTH.build_jp_road_sign(M, "LoopSign_E40",    63.2, -36.5, oz, -math.pi * 0.5, "SG_SPEED40", col_props, second_key="SG_NOPARK")
     AUTH.build_wbeam_guardrail(M, "WBeam_W1", (-62.85, -10.5), (-62.85, -20.5), oz, col_props)
-    AUTH.build_wbeam_guardrail(M, "WBeam_W2", (-62.85, -31.5), (-62.85, -47.5), oz, col_props)
-    AUTH.build_wbeam_guardrail(M, "WBeam_S1", (-27.0,  -60.85), (-14.5, -60.85), oz, col_props)
+    AUTH.build_dark_sidewalk_fence(M, "DarkFence_W2", (-62.85, -31.5), (-62.85, -47.5), oz, col_props)
+    AUTH.build_dark_sidewalk_fence(M, "DarkFence_S1", (-27.0,  -60.85), (-14.5, -60.85), oz, col_props)
     AUTH.build_wbeam_guardrail(M, "WBeam_S2", ( 22.5,  -60.85), ( 48.0, -60.85), oz, col_props)
-    AUTH.build_wbeam_guardrail(M, "WBeam_E1", ( 62.85, -10.5), ( 62.85, -19.5), oz, col_props)
+    AUTH.build_dark_sidewalk_fence(M, "DarkFence_E1", ( 62.85, -10.5), ( 62.85, -19.5), oz, col_props)
 
     # 4. ICONIC JAPANESE RAILWAY LEVEL CROSSING (FUMIKIRI, 踏切) AT X = +18.0, Y = -56.0!
     _build_fumikiri_crossing(M, "SouthLoop_Fumikiri", 18.0, -56.0, col_props)
@@ -340,7 +335,7 @@ def build_nagoya_loop_extension(M, col_roads, col_south, col_bg, col_props, col_
 
     # B) Inner North Side of South Omiyacho Boulevard (Y = -43.8..-45.0, rot_z = 0.0 facing South -Y!)
     AUTH.build_rose_tile_mansion(M, "SouthIn_RoseMansionW", (-33.5, -44.2, oz), 0.0, col_south, floors=5)
-    K.build_hero_machiya(M, "SouthIn_Machiya", (-20.0, -45.2, oz), 0.0, col_south)
+    AUTH.build_sakae_izakaya_building(M, "SouthIn_SakaeIzakaya", (-20.0, -45.2, oz), 0.0, col_south)
     AUTH.build_showa_clinic_building(M, "SouthIn_Clinic", (-9.6, -44.5, oz), 0.0, col_south, floors=4, blade_key="BLADE_IZAK")
     AUTH.build_modern_twotone_mansion(M, "SouthIn_ModernM", (3.6, -44.2, oz), 0.0, col_south, floors=7)
     # Gap around Fumikiri track at X = +18.0!
@@ -350,7 +345,7 @@ def build_nagoya_loop_extension(M, col_roads, col_south, col_bg, col_props, col_
     # C) Outer South Edge of South Omiyacho Boulevard (Y = -68..-70, rot_z = math.pi facing North +Y!)
     AUTH.build_modern_twotone_mansion(M, "SouthOut_MansionFW", (-71.5, -70.5, oz), math.pi, col_bg, floors=6)
     K.build_konbini_with_parking(M, "SouthOut_Konbini", (-36.5, -62.5, 0.0), math.pi, col_south)
-    K.build_hero_machiya(M, "SouthOut_Machiya", (-20.5, -67.2, oz), math.pi, col_south)
+    AUTH.build_sakae_zakkyo_building(M, "SouthOut_SakaeZakkyo", (-20.8, -67.8, oz), math.pi, col_south, floors=5)
     AUTH.build_rose_tile_mansion(M, "SouthOut_RoseMansionM", (-7.6, -68.8, oz), math.pi, col_south, floors=5)
     # ICONIC 24H JAPANESE COIN PARKING LOT (Photo 7: タイムズ大宮町 style!) seated flush above South sidewalk (Z=oz)!
     AUTH.build_coin_parking_lot(M, "SouthOut_CoinPark", (5.8, -60.6, oz), math.pi, col_south)
@@ -366,9 +361,15 @@ def build_nagoya_loop_extension(M, col_roads, col_south, col_bg, col_props, col_
     # Inner East edge below South_Construction (X = +44.5, rot_z = +pi/2 facing +X East!)
     AUTH.build_rose_tile_mansion(M, "EastLoop_InMansion", (44.5, -31.0, oz), math.pi * 0.5, col_south, floors=5)
 
-    # Vending machines along loop corners!
+    # Gritty living Nagoya street details along loop: vending machines, bike rack, trash boxes + beer crates, nobori flags!
     AUTH.build_vending_machine_detailed(M, "LoopVend_W", (-64.2, -32.2, oz), math.pi * 0.5, M["WHITE_TRIM"], col_props)
     AUTH.build_vending_machine_detailed(M, "LoopVend_S", (-15.5, -62.4, oz), math.pi,       M["SIGN_BLUE"],  col_props)
+    AUTH.build_sidewalk_bike_rack(M, "LoopBikeRack_W", (-64.1, -35.8, oz), -math.pi * 0.5, col_props)
+    AUTH.build_street_trash_cluster(M, "LoopTrash_S1", (-15.4, -50.6, oz), 0.0,            col_props)
+    AUTH.build_street_trash_cluster(M, "LoopTrash_W1", (-64.0, -42.0, oz), -math.pi * 0.5, col_props)
+    AUTH.build_nobori_flag(M, "LoopNobori_1", (-16.8, -50.1, oz), math.radians(15),  "NOBORI_YEL", col_props)
+    AUTH.build_nobori_flag(M, "LoopNobori_2", (-23.6, -50.1, oz), math.radians(-12), "NOBORI_RED", col_props)
+    AUTH.build_nobori_flag(M, "LoopNobori_3", ( -0.6, -61.5, oz), math.radians(165), "NOBORI_YEL", col_props)
 
     # 7. LOOP STREET TREES, STREETLAMPS & EXTRA JAPANESE KEI-CARS!
     for tn, tx, ty, tsc, tsd in [
@@ -396,7 +397,7 @@ def build_nagoya_loop_extension(M, col_roads, col_south, col_bg, col_props, col_
     # Overhead Concrete Utility Poles (Denchu) + Dense Catenary Wire Web along West Taiko-dori & South Omiyacho!
     def _loop_pole(pname, px, py, rot_z, has_tr=False):
         K.make_cyl(f"{pname}_Sh", (px, py, oz + 3.95), 0.14, 7.90, M["CONC_POLE"], col_props, segs=8, r2=0.095)
-        K.make_cyl(f"{pname}_WY", (px, py, oz + 1.38), 0.142, 0.40, M["TENJI"], col_props, segs=8)
+        K.make_cyl(f"{pname}_WY", (px, py, oz + 1.38), 0.145, 0.72, M["POLE_STRIPE"], col_props, segs=10)
         ca, sa = math.cos(rot_z), math.sin(rot_z)
         for zi, za in enumerate([6.75, 7.35]):
             K.make_arch_box(f"{pname}_A{zi}", (px, py, oz + za), (0.09, 1.32, 0.08), M["IRON"], col_props, rot=(0, 0, rot_z), vcol_ao=False)
