@@ -519,8 +519,11 @@ def build_jp_mansion(M, name, loc, rot_z, col, floors=6, width=10.6, depth=7.6, 
     objs.append(make_arch_box(f"{name}_Body", (0, 0.18, tot_h * 0.5), (width, depth - 0.36, tot_h), M[wall_mat_key], col, uv_tile=2.6, bevel=0.02, vcol_bot=(0.62, 0.62, 0.64)))
     # Ground floor dark granite entrance plinth
     objs.append(make_arch_box(f"{name}_Base1F", (0, 0.14, 1.60), (width + 0.08, depth - 0.28, 3.20), M["DADO_TILE"], col, uv_tile=2.0, bevel=0.015, vcol_bot=(0.54, 0.54, 0.56)))
-    # Recessed lobby entrance + steel-glass canopy
-    build_recessed_window(M, f"{name}_Lobby", -2.2, yf + 0.02, 1.45, 3.4, 2.55, 0.36, M["OFFICE_ALU"], M["KISSA_WIN"], col, mullions_x=2, mullions_z=1, parent=root)
+    # Street-visible recessed lobby entrance portal + canopy (Base1F front = yf + 0.28!)
+    door_mat = M.get("DOOR_LOBBY", M["KISSA_WIN"])
+    build_recessed_window(M, f"{name}_Lobby", -2.2, yf + 0.02, 1.42, 3.4, 2.65, 0.20, M["OFFICE_ALU"], door_mat, col, mullions_x=1, mullions_z=1, parent=root)
+    objs.append(make_arch_box(f"{name}_LobbyStep",   (-2.2, yf - 0.12, 0.06), (3.6, 0.72, 0.12), M["GRANITE"], col, bevel=0.012))
+    objs.append(make_arch_box(f"{name}_LobbyMat",    (-2.2, yf - 0.12, 0.13), (2.2, 0.50, 0.02), M["IRON"], col, vcol_ao=False))
     objs.append(make_arch_box(f"{name}_LobbyCanopy", (-2.2, yf - 0.62, 2.86), (4.0, 1.35, 0.14), M["OFFICE_ALU"], col, bevel=0.014))
     # Ground-floor covered resident bike parking bay (right side recessed alcove!)
     objs.append(make_arch_box(f"{name}_BikeBay", (2.6, yf + 0.30, 1.25), (4.2, 0.70, 2.40), M["IRON"], col, vcol_ao=False))
@@ -580,10 +583,16 @@ def build_office_building(M, name, loc, rot_z, col, floors=7, width=13.4, depth=
     yf = -depth * 0.5
     objs = [add_ao(M, f"{name}_AO", 0, 0, 0, width + 2.0, depth + 2.0, col)]
 
-    # Double-height granite corporate lobby base
+    # Double-height granite corporate lobby base (front surface = yf + 0.24!)
     objs.append(make_arch_box(f"{name}_LobbyBase", (0, 0.12, lobby_h * 0.5), (width, depth - 0.24, lobby_h), M["DADO_TILE"], col, uv_tile=2.2, bevel=0.02))
-    build_recessed_window(M, f"{name}_LobbyGl", 0.0, yf + 0.02, 2.05, width - 2.4, 3.65, 0.42, M["OFFICE_ALU"], M["OFFICE_GL"], col, mullions_x=5, mullions_z=1, parent=root)
-    objs.append(make_arch_box(f"{name}_LobbyMarq", (0.0, yf - 0.82, 4.15), (6.4, 1.75, 0.22), M["OFFICE_ALU"], col, bevel=0.018))
+    door_mat = M.get("DOOR_LOBBY", M["OFFICE_GL"])
+    # Central glazed automatic double-door lobby entrance (glass at yf+0.16, strictly 8cm IN FRONT of LobbyBase!)
+    build_recessed_window(M, f"{name}_LobbyDoor", 0.0, yf - 0.04, 1.85, 4.2, 3.45, 0.20, M["OFFICE_ALU"], door_mat, col, mullions_x=1, mullions_z=1, parent=root)
+    for sx_w in (-4.4, 4.4):
+        build_recessed_window(M, f"{name}_LobbySide_{sx_w:.0f}", sx_w, yf - 0.04, 1.85, 3.2, 3.45, 0.20, M["OFFICE_ALU"], M["OFFICE_GL"], col, mullions_x=1, mullions_z=1, parent=root)
+    objs.append(make_arch_box(f"{name}_LobbyStep", (0.0, yf - 0.22, 0.06), (4.8, 0.90, 0.12), M["GRANITE"], col, bevel=0.012))
+    objs.append(make_arch_box(f"{name}_LobbyMat",  (0.0, yf - 0.22, 0.13), (2.8, 0.60, 0.02), M["IRON"], col, vcol_ao=False))
+    objs.append(make_arch_box(f"{name}_LobbyMarq", (0.0, yf - 0.82, 3.85), (6.4, 1.75, 0.22), M["OFFICE_ALU"], col, bevel=0.018))
 
     # Upper curtain-wall body w/ horizontal stone/aluminum spandrel bands + deeply recessed ribbon glass!
     objs.append(make_arch_box(f"{name}_Core", (0, 0.20, lobby_h + (tot_h - lobby_h) * 0.5), (width - 0.24, depth - 0.40, tot_h - lobby_h), M["OFFICE_ALU"], col, uv_tile=2.4))
@@ -683,15 +692,18 @@ def build_konbini_with_parking(M, name, loc, rot_z, col):
     build_kei_car(M, f"{name}_Kei0", (-5.28, 4.75, 0.06), math.radians(90), M["KEI_WHITE"], col, parent=root)
     build_kei_car(M, f"{name}_Kei1", ( 2.68, 4.75, 0.06), math.radians(-88), M["KEI_SILVER"], col, parent=root)
 
-    # 2. The Konbini Store Building (Y = 9.0 .. 15.2, Z = 0.18..3.85!)
+    # 2. The Konbini Store Building (Body shifted to Y=9.24 so full storefront glass & automatic sliding doors sit cleanly IN FRONT!)
     bw, bd, bh = 14.4, 6.2, 3.65
-    by = 9.0 + bd * 0.5
+    by = 9.24 + bd * 0.5
     objs.append(make_arch_box(f"{name}_Body", (0, by, 0.18 + bh * 0.5), (bw, bd, bh), M["PLASTER"], col, uv_tile=2.4, bevel=0.018, vcol_bot=(0.68, 0.68, 0.70)))
     objs.append(make_arch_box(f"{name}_Plinth", (0, by, 0.18 + 0.35), (bw + 0.08, bd + 0.08, 0.70), M["DADO_TILE"], col, uv_tile=1.8))
     # Bright wraparound Japanese Konbini fascia canopy!
-    objs.append(make_arch_box(f"{name}_Canopy", (0, 8.75, 0.18 + 3.18), (bw + 0.65, 1.45, 0.72), M["KONBINI_FS"], col, bevel=0.015, vcol_ao=False))
-    # Wide deeply recessed glowing convenience store glass facade!
-    build_recessed_window(M, f"{name}_FrontGl", 0.0, 9.0, 0.18 + 1.48, 11.8, 2.38, 0.28, M["OFFICE_ALU"], M["KONBINI_GL"], col, mullions_x=5, mullions_z=0, parent=root)
+    objs.append(make_arch_box(f"{name}_Canopy", (0, 8.78, 0.18 + 3.18), (bw + 0.65, 1.55, 0.72), M["KONBINI_FS"], col, bevel=0.015, vcol_ao=False))
+    # Wide street-visible glowing Konbini storefront w/ central automatic glass sliding double doors (glass at Y=9.14, 6cm IN FRONT of Plinth!)
+    shop_mat = M.get("KONBINI_SHOP", M["KONBINI_GL"])
+    build_recessed_window(M, f"{name}_FrontGl", 0.0, 8.92, 0.18 + 1.42, 12.0, 2.58, 0.22, M["OFFICE_ALU"], shop_mat, col, mullions_x=5, mullions_z=0, parent=root)
+    # Dark entrance mat right in front of the central automatic sliding doors!
+    objs.append(make_arch_box(f"{name}_EntryMat", (0.0, 8.62, 0.18 + 0.015), (3.4, 0.78, 0.025), M["IRON"], col, vcol_ao=False))
     # Sorting trash bins (burnable / cans / PET bottles) & umbrella stand outside entrance!
     for ti, tx in enumerate([-5.2, -4.65, -4.1]):
         objs.append(make_arch_box(f"{name}_Bin_{ti}", (tx, 8.48, 0.18 + 0.42), (0.44, 0.42, 0.82), M["WHITE_TRIM"], col, bevel=0.015))

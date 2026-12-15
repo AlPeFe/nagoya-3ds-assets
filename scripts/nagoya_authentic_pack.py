@@ -168,6 +168,8 @@ def register_authentic_materials(M):
     M["BLADE_CLIN"]   = K.make_pbr_mat("Nagoya_BladeClinic",     DT("tex_blade_clinic.png"),     rough_val=0.42, emit_img=DT("tex_blade_clinic.png"), emit_val=0.25, use_vcol=False)
     M["BLADE_FUD"]    = K.make_pbr_mat("Nagoya_BladeFudosan",    DT("tex_blade_fudosan.png"),    rough_val=0.42, emit_img=DT("tex_blade_fudosan.png"), emit_val=0.25, use_vcol=False)
     M["VEND_FRONT"]   = K.make_pbr_mat("Nagoya_VendFront",       DT("tex_vending_front.png"),    rough_val=0.26, emit_img=DT("tex_vending_front.png"), emit_val=0.58, use_vcol=False)
+    M["DOOR_LOBBY"]   = K.make_pbr_mat("Nagoya_DoorLobby",       DT("tex_door_lobby_interior.png"), rough_val=0.14, metallic=0.12, emit_img=DT("tex_door_lobby_interior.png"), emit_val=0.38, use_vcol=False)
+    M["KONBINI_SHOP"] = K.make_pbr_mat("Nagoya_KonbiniShop",     DT("tex_konbini_storefront.png"),  rough_val=0.16, metallic=0.08, emit_img=DT("tex_konbini_storefront.png"),  emit_val=0.72, use_vcol=False)
     return M
 
 
@@ -175,31 +177,35 @@ def register_authentic_materials(M):
 # 2. REUSABLE VISIBLE BUILDING ENTRANCE & VERTICAL BLADE SIGN
 # ---------------------------------------------------------------------------
 
-def build_visible_entrance(M, name, cx, y_wall, w, h, col, parent=None, canopy_mat=None, warm_interior=True):
-    """Clearly legible recessed glass building entrance with doorway depth, step, aluminum double doors & canopy!"""
+def build_visible_entrance(M, name, cx, y_body_front, w, h, col, parent=None, canopy_mat=None, warm_interior=True):
+    """
+    100% street-visible recessed glass double-door entrance portal!
+    CRITICAL: y_body_front is the building's solid front wall surface (facing -Y).
+    The glass doors sit strictly IN FRONT of y_body_front (-0.04m) while thick architectural
+    portal jambs & lintel protrude outward (-0.40m) to create a true 36cm physical 3D recess
+    that can NEVER be occluded by the building's solid wall box!
+    """
     created = []
-    rec = 0.72
-    # Deep recessed vestibule back wall & lit ceiling strip (reads instantly as a real doorway!)
-    created.append(K.make_arch_box(f"{name}_VestBack", (cx, y_wall + rec, h * 0.5), (w - 0.16, 0.12, h - 0.08), M["LOBBY_DARK"], col, vcol_ao=False))
-    if warm_interior:
-        created.append(K.make_arch_box(f"{name}_VestGlow", (cx, y_wall + rec * 0.55, h - 0.12), (w - 0.50, rec * 0.65, 0.06), M["LOBBY_WARM"], col, vcol_ao=False))
-    # Side vestibule reveal cheeks
+    portal_d = 0.40
+    # 1. Crisp UV-mapped glazed automatic double-door panel (自動ドア / AUTOMATIC) sitting 4cm PROUD of solid wall!
+    created.append(_make_mapped_quad(f"{name}_DoorQuad", w - 0.24, h - 0.14, M["DOOR_LOBBY"], col, loc=(cx, y_body_front - 0.04, h * 0.50)))
+    # 2. 3D Aluminum Door Frame, Center Meeting Stile, Transom Bar & Brushed Steel Vertical Handles!
+    for mx in (-w * 0.5 + 0.12, 0.0, w * 0.5 - 0.12):
+        created.append(K.make_arch_box(f"{name}_FrameV_{mx:.2f}", (cx + mx, y_body_front - 0.065, h * 0.50), (0.065, 0.07, h - 0.08), M["OFFICE_ALU"], col, vcol_ao=False))
+    created.append(K.make_arch_box(f"{name}_Transom", (cx, y_body_front - 0.065, h * 0.78), (w - 0.16, 0.07, 0.075), M["OFFICE_ALU"], col, vcol_ao=False))
+    for hx in (-0.15, 0.15):
+        created.append(K.make_cyl(f"{name}_Handle_{hx:.2f}", (cx + hx, y_body_front - 0.115, 1.06), 0.018, 0.54, M["PIPE_ALU"], col, segs=6))
+    # 3. Thick Protruding Architectural Portal Cheeks & Top Soffit (creates real 36cm 3D shaded recess!)
     for sgn in (-1.0, 1.0):
-        created.append(K.make_arch_box(f"{name}_Cheek_{sgn:.0f}", (cx + sgn * (w * 0.5 - 0.08), y_wall + rec * 0.5, h * 0.5), (0.16, rec, h), M["GRANITE"], col))
-    # Threshold granite step + dark entry mat
-    created.append(K.make_arch_box(f"{name}_Step", (cx, y_wall + 0.12, 0.06), (w + 0.24, rec + 0.45, 0.12), M["GRANITE"], col, bevel=0.012))
-    created.append(K.make_arch_box(f"{name}_Mat",  (cx, y_wall - 0.04, 0.13), (w * 0.56, 0.58, 0.02), M["IRON"], col, vcol_ao=False))
-    # Double glass sliding/hinged doors with aluminum mullions & brushed steel handles!
-    door_y = y_wall + rec - 0.18
-    created.append(K.make_arch_box(f"{name}_DoorGlass", (cx, door_y, h * 0.46), (w - 0.32, 0.05, h - 0.28), M["KISSA_WIN"] if warm_interior else M["OFFICE_GL"], col, vcol_ao=False))
-    for mx in (-w * 0.45, 0.0, w * 0.45):
-        created.append(K.make_arch_box(f"{name}_FrameV_{mx:.1f}", (cx + mx, door_y - 0.03, h * 0.48), (0.07, 0.09, h - 0.14), M["OFFICE_ALU"], col, vcol_ao=False))
-    created.append(K.make_arch_box(f"{name}_Transom", (cx, door_y - 0.03, h * 0.78), (w - 0.18, 0.09, 0.08), M["OFFICE_ALU"], col, vcol_ao=False))
-    for hx in (-0.16, 0.16):
-        created.append(K.make_cyl(f"{name}_Handle_{hx:.2f}", (cx + hx, door_y - 0.09, 1.08), 0.016, 0.48, M["PIPE_ALU"], col, segs=6))
-    # Cantilevered Entrance Canopy!
+        created.append(K.make_arch_box(f"{name}_Cheek_{sgn:.0f}", (cx + sgn * (w * 0.5 - 0.06), y_body_front - portal_d * 0.5, h * 0.5), (0.18, portal_d, h + 0.08), M["GRANITE"], col, bevel=0.012))
+    created.append(K.make_arch_box(f"{name}_Lintel", (cx, y_body_front - portal_d * 0.5, h + 0.08), (w + 0.18, portal_d + 0.06, 0.16), M["GRANITE"], col, bevel=0.012))
+    if warm_interior:
+        created.append(K.make_arch_box(f"{name}_VestGlow", (cx, y_body_front - portal_d * 0.55, h - 0.02), (w - 0.44, 0.16, 0.04), M["LOBBY_WARM"], col, vcol_ao=False))
+    # 4. Granite Threshold Step + Dark Doormat + Cantilevered Weather Canopy!
+    created.append(K.make_arch_box(f"{name}_Step", (cx, y_body_front - 0.42, 0.06), (w + 0.28, 0.86, 0.12), M["GRANITE"], col, bevel=0.012))
+    created.append(K.make_arch_box(f"{name}_Mat",  (cx, y_body_front - 0.36, 0.13), (w * 0.62, 0.58, 0.02), M["IRON"], col, vcol_ao=False))
     cmat = canopy_mat if canopy_mat else M["OFFICE_ALU"]
-    created.append(K.make_arch_box(f"{name}_Canopy", (cx, y_wall - 0.56, h + 0.14), (w + 0.55, 1.25, 0.16), cmat, col, bevel=0.015))
+    created.append(K.make_arch_box(f"{name}_Canopy", (cx, y_body_front - 0.66, h + 0.20), (w + 0.58, 1.32, 0.16), cmat, col, bevel=0.015))
     if parent:
         K.parent_all(created, parent)
     return created
@@ -234,9 +240,9 @@ def build_terracotta_office(M, name, loc, rot_z, col, floors=7, width=12.6, dept
     objs.append(K.make_arch_box(f"{name}_Base", (0, 0.14, lobby_h * 0.5), (width, depth - 0.28, lobby_h), M["DADO_TILE"], col, uv_tile=2.2, bevel=0.02))
     objs.append(K.make_arch_box(f"{name}_Body", (0, 0.18, lobby_h + (tot_h - lobby_h) * 0.5), (width, depth - 0.36, tot_h - lobby_h), M["TERRACOTTA"], col, uv_tile=2.4, bevel=0.02))
 
-    # Visible recessed main lobby entrance on left + yellow-awning ground-floor cafe on right!
-    build_visible_entrance(M, f"{name}_Lobby", -2.8, yf + 0.02, 3.6, 3.25, col, parent=root)
-    K.build_recessed_window(M, f"{name}_ShopWin", 2.6, yf + 0.02, 1.68, 4.6, 2.75, 0.34, M["OFFICE_ALU"], M["KISSA_WIN"], col, mullions_x=3, mullions_z=0, parent=root)
+    # Visible recessed main lobby entrance on left + yellow-awning ground-floor cafe on right (Base front = yf+0.28)!
+    build_visible_entrance(M, f"{name}_Lobby", -2.8, yf + 0.28, 3.6, 3.25, col, parent=root)
+    K.build_recessed_window(M, f"{name}_ShopWin", 2.6, yf + 0.04, 1.68, 4.6, 2.75, 0.18, M["OFFICE_ALU"], M["KISSA_WIN"], col, mullions_x=3, mullions_z=0, parent=root)
     objs.append(K.make_arch_box(f"{name}_YelAwn", (2.6, yf - 0.56, 3.22), (5.0, 1.15, 0.24), M["AWNING_YEL"], col, rot=(math.radians(16), 0, 0), bevel=0.015))
 
     # Terracotta piers + dark bronze ribbon glass floors
@@ -262,9 +268,9 @@ def build_silver_curtain_office(M, name, loc, rot_z, col, floors=7, width=12.8, 
     objs = [K.add_ao(M, f"{name}_AO", 0, 0, 0, width + 1.8, depth + 1.8, col)]
 
     objs.append(K.make_arch_box(f"{name}_Body", (0, 0.16, tot_h * 0.5), (width, depth - 0.32, tot_h), M["SILVER_ALU"], col, uv_tile=2.6, bevel=0.02, vcol_bot=(0.74, 0.76, 0.80)))
-    build_visible_entrance(M, f"{name}_Lobby", 0.0, yf + 0.02, 4.4, 3.45, col, parent=root, canopy_mat=M["SILVER_ALU"])
+    build_visible_entrance(M, f"{name}_Lobby", 0.0, yf + 0.32, 4.4, 3.45, col, parent=root, canopy_mat=M["SILVER_ALU"])
     for sx in (-4.2, 4.2):
-        K.build_recessed_window(M, f"{name}_1F_{sx:.0f}", sx, yf + 0.02, 1.85, 2.9, 2.85, 0.30, M["OFFICE_ALU"], M["SKY_OFFICE_GL"], col, mullions_x=1, mullions_z=0, parent=root)
+        K.build_recessed_window(M, f"{name}_1F_{sx:.0f}", sx, yf + 0.06, 1.85, 2.9, 2.85, 0.20, M["OFFICE_ALU"], M["SKY_OFFICE_GL"], col, mullions_x=1, mullions_z=0, parent=root)
     for fl in range(1, floors):
         fz = lobby_h + (fl - 1) * fl_h
         objs.append(K.make_arch_box(f"{name}_Band_{fl}", (0, 0.02, fz + 0.42), (width + 0.10, depth - 0.06, 0.84), M["SILVER_ALU"], col, bevel=0.015))
@@ -288,9 +294,9 @@ def build_showa_clinic_building(M, name, loc, rot_z, col, floors=4, width=10.4, 
     # Bright cobalt-blue horizontal storefront fascia band (exact Taiko-dori Photo 2 signature!)
     objs.append(K.make_arch_box(f"{name}_BlueBand", (0, yf - 0.08, 3.35), (width + 0.12, 0.26, 0.56), M["CLINIC_BLUE"], col, bevel=0.012, vcol_ao=False))
     objs.append(K.make_arch_box(f"{name}_WhiteInset", (0, yf - 0.22, 3.35), (width * 0.56, 0.04, 0.34), M["PAINT_WHITE"], col, vcol_ao=False))
-    # Deep visible glass clinic lobby entrance + secondary waiting-room window!
-    build_visible_entrance(M, f"{name}_Entry", -1.9, yf + 0.02, 3.4, 2.75, col, parent=root, canopy_mat=M["CLINIC_BLUE"])
-    K.build_recessed_window(M, f"{name}_WaitWin", 2.5, yf + 0.02, 1.55, 3.6, 2.15, 0.26, M["OFFICE_ALU"], M["OFFICE_GL"], col, mullions_x=2, mullions_z=0, parent=root)
+    # Deep visible glass clinic lobby entrance + secondary waiting-room window (Body front = yf+0.28)!
+    build_visible_entrance(M, f"{name}_Entry", -1.9, yf + 0.28, 3.4, 2.75, col, parent=root, canopy_mat=M["CLINIC_BLUE"])
+    K.build_recessed_window(M, f"{name}_WaitWin", 2.5, yf + 0.04, 1.55, 3.6, 2.15, 0.18, M["OFFICE_ALU"], M["OFFICE_GL"], col, mullions_x=2, mullions_z=0, parent=root)
     # Upper continuous Showa ribbon aluminum windows
     for fl in range(1, floors):
         fz = base_h + (fl - 1) * fl_h
@@ -309,8 +315,8 @@ def build_rose_tile_mansion(M, name, loc, rot_z, col, floors=5, width=10.6, dept
     yf = -depth * 0.5
     objs = [K.add_ao(M, f"{name}_AO", 0, 0, 0, width + 1.6, depth + 1.6, col)]
     objs.append(K.make_arch_box(f"{name}_Body", (0, 0.18, tot_h * 0.5), (width, depth - 0.36, tot_h), M["ROSE_TILE"], col, uv_tile=2.2, bevel=0.02))
-    build_visible_entrance(M, f"{name}_Entry", -2.3, yf + 0.02, 3.4, 2.75, col, parent=root, canopy_mat=M["ROSE_TILE"])
-    K.build_recessed_window(M, f"{name}_1FW", 2.6, yf + 0.02, 1.48, 3.6, 2.05, 0.24, M["IRON"], M["WIN_2F"], col, mullions_x=2, mullions_z=0, parent=root)
+    build_visible_entrance(M, f"{name}_Entry", -2.3, yf + 0.36, 3.4, 2.75, col, parent=root, canopy_mat=M["ROSE_TILE"])
+    K.build_recessed_window(M, f"{name}_1FW", 2.6, yf + 0.08, 1.48, 3.6, 2.05, 0.20, M["IRON"], M["WIN_2F"], col, mullions_x=2, mullions_z=0, parent=root)
     for fl in range(1, floors):
         z0 = 3.30 + (fl - 1) * fl_h
         objs.append(K.make_arch_box(f"{name}_BFlr_{fl}", (0, yf - 0.45, z0 + 0.08), (width - 0.3, 1.08, 0.16), M["ROSE_TILE"], col, bevel=0.012))
@@ -335,7 +341,9 @@ def build_modern_twotone_mansion(M, name, loc, rot_z, col, floors=7, width=10.6,
     # Dark charcoal slate architectural side flank panels (exact Photo 3 two-tone look!)
     for sx in (-width * 0.5 - 0.03, width * 0.5 + 0.03):
         objs.append(K.make_arch_box(f"{name}_Flank_{sx:.1f}", (sx, 0.25, tot_h * 0.5), (0.14, depth - 0.50, tot_h), M["SLATE_MODERN"], col, uv_tile=2.4))
-    build_visible_entrance(M, f"{name}_Entry", 0.0, yf + 0.02, 3.8, 2.85, col, parent=root, canopy_mat=M["SLATE_MODERN"])
+    build_visible_entrance(M, f"{name}_Entry", 0.0, yf + 0.40, 3.8, 2.85, col, parent=root, canopy_mat=M["SLATE_MODERN"])
+    for sx in (-3.6, 3.6):
+        K.build_recessed_window(M, f"{name}_1FW_{sx:.0f}", sx, yf + 0.12, 1.55, 2.2, 2.05, 0.20, M["OFFICE_ALU"], M["OFFICE_GL"], col, mullions_x=1, mullions_z=0, parent=root)
     for fl in range(1, floors):
         z0 = 3.35 + (fl - 1) * fl_h
         objs.append(K.make_arch_box(f"{name}_Slab_{fl}", (0, yf - 0.52, z0 + 0.08), (width - 0.2, 1.18, 0.16), M["CLINIC_WHITE"], col, bevel=0.01))
@@ -416,8 +424,8 @@ def build_showa_cream_house(M, name, loc, rot_z, col):
     objs.append(K.make_arch_box(f"{name}_Belt1", (0, 0.15, 2.95), (w + 0.34, d - 0.25, 0.22), M["GRANITE"], col, bevel=0.015))
     objs.append(K.make_arch_box(f"{name}_RoofL", (0, 0.15, h + 0.12), (w + 0.52, d - 0.12, 0.26), M["GRANITE"], col, bevel=0.018))
 
-    # Clearly visible dark recessed front door + low brick porch planter wall!
-    build_visible_entrance(M, f"{name}_Door", 1.25, yf + 0.25, 1.55, 2.25, col, parent=root, canopy_mat=M["POLY_CARPORT"], warm_interior=False)
+    # Clearly visible dark recessed front door + low brick porch planter wall (Body front = yf+0.50)!
+    build_visible_entrance(M, f"{name}_Door", 1.25, yf + 0.50, 1.55, 2.25, col, parent=root, canopy_mat=M["POLY_CARPORT"], warm_interior=False)
     # Curved polycarbonate porch/carport awning covering the front porch
     objs.append(K.make_arch_box(f"{name}_PolyRoof", (0.8, yf - 0.45, 2.52), (5.2, 1.45, 0.08), M["POLY_CARPORT"], col, rot=(math.radians(10), 0, 0), vcol_ao=False))
     for px in (-1.6, 3.2):
@@ -449,8 +457,8 @@ def build_narrow_3f_townhouse(M, name, loc, rot_z, col):
     yf = -d * 0.5
     objs = [K.add_ao(M, f"{name}_AO", 0, 0, 0, w + 1.0, d + 1.0, col)]
     objs.append(K.make_arch_box(f"{name}_Body", (0, 0.2, h * 0.5), (w, d - 0.4, h), M["TOWN_PINK"], col, uv_tile=2.0, bevel=0.018))
-    build_visible_entrance(M, f"{name}_Entry", -1.1, yf + 0.2, 1.9, 2.35, col, parent=root, canopy_mat=M["TOWN_PINK"])
-    K.build_recessed_window(M, f"{name}_W1", 1.5, yf + 0.2, 1.45, 1.8, 1.55, 0.18, M["PIPE_ALU"], M["OFFICE_GL"], col, mullions_x=1, mullions_z=0, parent=root)
+    build_visible_entrance(M, f"{name}_Entry", -1.1, yf + 0.40, 1.9, 2.35, col, parent=root, canopy_mat=M["TOWN_PINK"])
+    K.build_recessed_window(M, f"{name}_W1", 1.5, yf + 0.18, 1.45, 1.8, 1.55, 0.14, M["PIPE_ALU"], M["OFFICE_GL"], col, mullions_x=1, mullions_z=0, parent=root)
     # 2F & 3F Projecting Bay Windows!
     for fl, fz in [(2, 4.35), (3, 7.10)]:
         objs.append(K.make_arch_box(f"{name}_Bay_{fl}", (0.4, yf - 0.08, fz), (3.4, 0.56, 1.62), M["TOWN_PINK"], col, bevel=0.015))
@@ -475,8 +483,8 @@ def build_corner_showa_shop(M, name, loc, rot_z, col):
     objs.append(_make_mapped_quad(f"{name}_SignFace", w + 0.08, 0.86, M["SHOP_MANJU"], col, loc=(0, yf - 0.23, 3.05)))
     # Red/white striped shop awning + visible recessed open shop window & entrance!
     objs.append(K.make_arch_box(f"{name}_Awning", (0, yf - 0.56, 2.48), (w - 0.4, 1.05, 0.12), M["AWNING"], col, rot=(math.radians(18), 0, 0), uv_tile=1.4))
-    build_visible_entrance(M, f"{name}_ShopEntry", -1.6, yf + 0.02, 2.6, 2.25, col, parent=root, canopy_mat=M["AWNING"])
-    K.build_recessed_window(M, f"{name}_Counter", 1.7, yf + 0.02, 1.32, 3.0, 1.78, 0.24, M["WOOD_DARK"], M["KISSA_WIN"], col, mullions_x=2, mullions_z=0, parent=root)
+    build_visible_entrance(M, f"{name}_ShopEntry", -1.6, yf + 0.20, 2.6, 2.25, col, parent=root, canopy_mat=M["AWNING"])
+    K.build_recessed_window(M, f"{name}_Counter", 1.7, yf - 0.04, 1.32, 3.0, 1.78, 0.18, M["WOOD_DARK"], M["KISSA_WIN"], col, mullions_x=2, mullions_z=0, parent=root)
     # 2F sliding aluminum window + wall-mounted twin electric utility meters on corner (Photo 6!)
     K.build_recessed_window(M, f"{name}_2FW", 0.0, yf + 0.05, 4.55, 3.8, 1.45, 0.16, M["PIPE_ALU"], M["WIN_2F"], col, mullions_x=2, mullions_z=0, parent=root)
     for mz in (1.75, 2.15):

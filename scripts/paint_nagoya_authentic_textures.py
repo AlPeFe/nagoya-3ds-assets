@@ -340,6 +340,75 @@ def paint_commercial_signage():
     d.rectangle([24, 392, 232, 476], fill=(36, 40, 44), outline=(124, 128, 134), width=4)
     vm.save(os.path.join(OUT, "tex_vending_front.png"))
 
+    # D) Crisp Japanese Glazed Double-Door Entrance Interior (Offices, Mansions, Clinics — 512x512!)
+    dr = Image.new("RGB", (512, 512), (46, 54, 62))
+    d = ImageDraw.Draw(dr)
+    # Warm lit recessed lobby interior visible through glass!
+    for y in range(512):
+        t = y / 511.0
+        r = int(112 * (1 - t) + 52 * t)
+        g = int(106 * (1 - t) + 56 * t)
+        b = int(96 * (1 - t) + 60 * t)
+        d.line([(0, y), (511, y)], fill=(r, g, b))
+    # Subtle warm ceiling downlights & interior hallway door/elevator silhouette
+    d.rectangle([168, 128, 344, 460], fill=(78, 76, 72), outline=(42, 44, 48), width=4)
+    d.rectangle([200, 180, 312, 456], fill=(64, 68, 74))
+    d.ellipse([104, 34, 152, 56], fill=(246, 232, 192))
+    d.ellipse([360, 34, 408, 56], fill=(246, 232, 192))
+    # Subtle diagonal sky reflection streaks across the glass panes
+    d.polygon([(30, 80), (140, 80), (60, 420), (10, 420)], fill=(134, 148, 162))
+    d.polygon([(290, 90), (370, 90), (310, 380), (260, 380)], fill=(126, 140, 154))
+    # Crisp dark aluminum double-door perimeter, transom, center seam & bottom kickplate!
+    d.rectangle([0, 0, 511, 511], outline=(38, 42, 46), width=18)
+    d.rectangle([0, 108, 511, 126], fill=(42, 46, 52))   # Transom bar
+    d.rectangle([248, 108, 264, 511], fill=(34, 38, 42)) # Center meeting stile
+    d.rectangle([0, 466, 511, 511], fill=(48, 52, 58))   # Bottom aluminum kickplate
+    # Automatic door black sensor box + white safety eye-level decal stripe + brushed steel handles!
+    d.rectangle([196, 110, 316, 128], fill=(22, 24, 26))
+    d.rectangle([18, 294, 246, 306], fill=(214, 218, 222))
+    d.rectangle([266, 294, 494, 306], fill=(214, 218, 222))
+    d.rectangle([222, 250, 236, 358], fill=(196, 200, 206), outline=(56, 60, 64), width=2)
+    d.rectangle([276, 250, 290, 358], fill=(196, 200, 206), outline=(56, 60, 64), width=2)
+    d.text((132, 276), "自動ドア", fill=(238, 240, 242), font=find_jp_font(22), anchor="mm")
+    d.text((380, 276), "AUTOMATIC", fill=(238, 240, 242), font=find_sans_font(18), anchor="mm")
+    dr.save(os.path.join(OUT, "tex_door_lobby_interior.png"))
+
+    # E) Authentic Japanese Konbini Storefront w/ Central Automatic Glass Doors, Shelves & Coolers (1024x256!)
+    kb = Image.new("RGB", (1024, 256), (228, 234, 238))
+    d = ImageDraw.Draw(kb)
+    # Bright fluorescent white interior ceiling & warm shelving aisles
+    d.rectangle([0, 0, 1023, 56], fill=(242, 248, 252))
+    for lx in range(64, 1000, 148):
+        d.rectangle([lx, 12, lx + 86, 24], fill=(255, 255, 252))
+    # Left & Right magazine racks + brightly lit drink/snack shelves behind the glass!
+    for sx in (24, 178, 690, 846):
+        d.rectangle([sx, 72, sx + 136, 236], fill=(186, 192, 198), outline=(92, 98, 106), width=3)
+        for ry in (84, 122, 160, 198):
+            d.rectangle([sx + 6, ry, sx + 130, ry + 28], fill=(232, 234, 236))
+            for bx in range(sx + 10, sx + 124, 18):
+                cc = can_cols[(bx + ry) % len(can_cols)]
+                d.rectangle([bx, ry + 4, bx + 13, ry + 26], fill=cc)
+    # Center Automatic Double Sliding Glass Entrance Doors (X = 360..664) — unmistakable Konbini entry!
+    d.rectangle([360, 22, 664, 255], fill=(198, 214, 224), outline=(44, 48, 54), width=10)
+    d.rectangle([370, 56, 654, 246], fill=(168, 184, 194))
+    # Visible checkout counter & aisles deep inside through the entrance doors
+    d.rectangle([420, 148, 604, 236], fill=(224, 216, 196), outline=(120, 112, 98), width=3)
+    d.rectangle([450, 118, 574, 148], fill=(62, 148, 92))
+    # Automatic sliding door frame, center split, green/blue Konbini safety stripe & 'OPEN 24h' badge!
+    d.rectangle([360, 56, 664, 68], fill=(44, 48, 54))
+    d.rectangle([506, 56, 518, 255], fill=(38, 42, 48))
+    d.rectangle([368, 152, 656, 162], fill=(42, 148, 86))
+    d.rectangle([368, 162, 656, 170], fill=(38, 118, 196))
+    d.text((438, 134), "いらっしゃいませ", fill=(32, 52, 72), font=find_jp_font(18), anchor="mm")
+    d.text((586, 134), "24H OPEN", fill=(32, 52, 72), font=find_sans_font(20), anchor="mm")
+    # Dark aluminum window mullions & bottom concrete sill across full storefront
+    for mx in (0, 172, 356, 668, 842, 1014):
+        d.rectangle([mx, 0, mx + 10, 255], fill=(42, 46, 52))
+    d.rectangle([0, 0, 1023, 12], fill=(42, 46, 52))
+    d.rectangle([0, 240, 356, 255], fill=(64, 68, 74))
+    d.rectangle([668, 240, 1023, 255], fill=(64, 68, 74))
+    kb.save(os.path.join(OUT, "tex_konbini_storefront.png"))
+
 
 # 6. ARCHITECTURAL FACADES & CONSTRUCTION WRAPS (Photos 1, 3, 4, 6!)
 def paint_architectural_textures():

@@ -95,7 +95,7 @@ var _inner_cars: Array[Dictionary] = []
 var _walkers: Array[Dictionary] = []
 
 const SKIP_VCOL_SUBSTRS := [
-	"Shoji", "KissaGlass", "Win2F", "OfficeGlass", "SkyOfficeGlass", "KonbiniGlass",
+	"Shoji", "KissaGlass", "Win2F", "OfficeGlass", "SkyOfficeGlass", "KonbiniGlass", "KonbiniShop", "DoorLobby",
 	"KonbiniSign", "OverpassSign", "Sign", "Plaq", "ShopManju", "Blade",
 	"BusStopLB", "CoinPark", "TenjiTile", "Manhole", "Asagao", "SafetyStripe",
 	"SigGreen", "SigAmber", "SigRed", "SigOff", "VendGlow", "VendFront", "MirrorGls",

@@ -205,7 +205,8 @@ def _build_koban_box(M, name, loc, rot_z, col):
         K.make_cyl(f"{name}_RedLamp", (-1.9, yf - 0.28, 2.15), 0.14, 0.28, M["SIG_RED"], col, segs=12),
         K.make_arch_box(f"{name}_Roof", (0, 0.10, h + 0.22), (w + 0.3, d + 0.1, 0.44), M["GRANITE"], col, bevel=0.02),
     ]
-    K.build_recessed_window(M, f"{name}_Front", 0.3, yf, 1.38, 3.6, 2.18, 0.24, M["OFFICE_ALU"], M["OFFICE_GL"], col, mullions_x=2, mullions_z=0, parent=root)
+    door_mat = M.get("DOOR_LOBBY", M["OFFICE_GL"])
+    K.build_recessed_window(M, f"{name}_Front", 0.3, yf - 0.08, 1.32, 3.6, 2.30, 0.18, M["OFFICE_ALU"], door_mat, col, mullions_x=1, mullions_z=1, parent=root)
     K.parent_all(objs, root)
     return root
 

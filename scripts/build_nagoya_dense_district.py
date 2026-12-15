@@ -839,6 +839,11 @@ shoot((21.5, 4.5, 2.35), (41.0, -7.0, 5.2), 26.0, "render_nagoya_construction_of
 # 7c. NEW AUTHENTIC NAGOYA QA 2: South Omiyacho 24h Coin Parking (コインパーキング) + Authentic Bus Stop #3 (3 大宮町) + Orange Divider!
 shoot((-14.5, -56.5, 2.05), (6.5, -62.5, 2.4), 26.0, "render_nagoya_coinpark_busstop.png")
 
+# 7d. STREET-LEVEL DOOR & STOREFRONT CLOSEUP VERIFICATION (matching exact user Godot inspection views!)
+shoot((-19.2, 6.2, 1.85), (-19.2, 13.5, 2.10), 34.0, "render_qa_doors_mansion.png")
+shoot((-34.5, 11.2, 2.05), (-34.5, 21.0, 1.85), 32.0, "render_qa_doors_konbini.png")
+shoot((-57.0, 4.8, 2.10), (-57.0, 13.5, 2.40), 28.0, "render_qa_doors_office_clinic.png")
+
 # 8. Authentic Nagoya Urban Night using REAL Photographed Night Sky (Kloppenheim 07 PureSky!)
 w_env.image = K.load_img(HDRI_NIGHT, lin_cs)
 w_map.inputs["Rotation"].default_value = (0.0, 0.0, math.radians(40))
