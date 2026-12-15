@@ -34,7 +34,13 @@ import bpy
 import bmesh
 import math
 import os
+import sys
 from mathutils import Vector
+
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+if SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, SCRIPT_DIR)
+import street_3x_expansion as exp3x
 
 REPO_ROOT  = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BUS_GLB    = os.path.join(REPO_ROOT, "assets", "bus_nagoya_ns355", "nagoya_bus_3ds_512.glb")
@@ -170,6 +176,13 @@ M_TRUNK   = make_mat("Town_TreeBark",      color=(0.28, 0.21, 0.16), roughness=0
 M_SIG_GRN = make_mat("Town_Signal_Green",  color=(0.18, 0.88, 0.52), roughness=0.25, emit_strength=1.8)
 M_SIG_RED = make_mat("Town_Signal_Red",    color=(0.92, 0.20, 0.18), roughness=0.25, emit_strength=1.4)
 M_SIG_OFF = make_mat("Town_Signal_Off",    color=(0.14, 0.16, 0.18), roughness=0.45)
+M_BALLAST = make_mat("Town_RailBallast",   color=(0.35, 0.34, 0.33), roughness=0.95)
+M_RAIL    = make_mat("Town_RailSteel",     color=(0.38, 0.39, 0.42), roughness=0.36, metallic=0.78)
+M_GLASS_DARK = make_mat("Town_SmokedGlass",color=(0.10, 0.14, 0.17), roughness=0.16, metallic=0.14)
+M_TORII   = make_mat("Town_ShrineTorii",   color=(0.64, 0.18, 0.11), roughness=0.62)
+M_KOBAN_RED = make_mat("Town_Koban_Glow",  color=(0.96, 0.14, 0.12), roughness=0.22, emit_strength=2.0)
+M_FUMI_A  = make_mat("Town_Fumikiri_A",    color=(0.98, 0.14, 0.10), roughness=0.22, emit_strength=2.0)
+M_FUMI_B  = make_mat("Town_Fumikiri_B",    color=(0.98, 0.14, 0.10), roughness=0.22, emit_strength=0.25)
 
 
 # ---------------------------------------------------------------------------
@@ -589,21 +602,34 @@ def build_lantern_lamp(name, x, y, oz, col):
 
 
 def build_traffic_signal(name, x, y, oz, arm_dir_x, rot_z, col):
-    """Authentic Japanese horizontal overhead traffic signal pole."""
+    """Authentic Japanese horizontal overhead traffic signal pole (supports straight & curved curbs)."""
     add_ao(f"{name}_AO", x, y, oz, 0.9, 0.9, col)
     make_cyl(f"{name}_Pole", (x, y, oz + 2.75), 0.11, 5.50, M_STONE, col, segs=8, r2=0.09)
+    # Local frame rotated by rot_z so curved-avenue signals overhang cleanly over the lanes!
+    ca, sa = math.cos(rot_z), math.sin(rot_z)
+    def lpt(lx, ly, lz):
+        return (x + lx * ca - ly * sa, y + lx * sa + ly * ca, oz + lz)
+
     # Overhead horizontal arm extending over the avenue
-    make_cyl(f"{name}_Arm", (x + arm_dir_x * 1.45, y, oz + 4.85), 0.06, 2.90, M_STONE, col, segs=8, rot=(0, math.pi * 0.5, 0))
-    # Horizontal 3-light Japanese signal housing
-    hx = x + arm_dir_x * 2.25
-    make_box(f"{name}_Box", (hx, y, oz + 4.85), (1.18, 0.30, 0.42), M_STONE_D, None, col, rot=(0, 0, rot_z))
-    for idx, (dx, mat_l) in enumerate([(-0.34, M_SIG_GRN), (0.0, M_SIG_OFF), (0.34, M_SIG_OFF)]):
-        make_cyl(f"{name}_Lens_{idx}", (hx + dx, y - 0.15 * (1 if rot_z == 0 else -1), oz + 4.85),
-                 0.11, 0.06, mat_l, col, segs=8, rot=(math.pi * 0.5, 0, 0))
+    arm_ly = -1.45 if abs(rot_z) > 0.05 and abs(rot_z - math.pi) > 0.05 else 0.0
+    arm_lx = 0.0 if arm_ly != 0.0 else arm_dir_x * 1.45
+    if arm_ly != 0.0:
+        make_cyl(f"{name}_Arm", lpt(0.0, -1.45, 4.85), 0.06, 2.90, M_STONE, col, segs=8, rot=(math.pi * 0.5, 0.0, rot_z))
+        make_box(f"{name}_Box", lpt(0.0, -2.25, 4.85), (0.30, 1.18, 0.42), M_STONE_D, None, col, rot=(0, 0, rot_z))
+        for idx, (dy_l, mat_l) in enumerate([(-0.34, M_SIG_GRN), (0.0, M_SIG_OFF), (0.34, M_SIG_OFF)]):
+            make_cyl(f"{name}_Lens_{idx}", lpt(-0.16, -2.25 + dy_l, 4.85),
+                     0.11, 0.06, mat_l, col, segs=8, rot=(0.0, math.pi * 0.5, rot_z))
+    else:
+        make_cyl(f"{name}_Arm", (x + arm_lx, y, oz + 4.85), 0.06, 2.90, M_STONE, col, segs=8, rot=(0, math.pi * 0.5, 0))
+        hx = x + arm_dir_x * 2.25
+        make_box(f"{name}_Box", (hx, y, oz + 4.85), (1.18, 0.30, 0.42), M_STONE_D, None, col, rot=(0, 0, rot_z))
+        for idx, (dx, mat_l) in enumerate([(-0.34, M_SIG_GRN), (0.0, M_SIG_OFF), (0.34, M_SIG_OFF)]):
+            make_cyl(f"{name}_Lens_{idx}", (hx + dx, y - 0.15 * (1 if rot_z == 0 else -1), oz + 4.85),
+                     0.11, 0.06, mat_l, col, segs=8, rot=(math.pi * 0.5, 0, 0))
     # Pedestrian signal box lower on pole
-    make_box(f"{name}_PedBox", (x, y - 0.20 * (1 if rot_z == 0 else -1), oz + 2.85), (0.28, 0.22, 0.52), M_STONE_D, None, col)
-    make_box(f"{name}_PedRed", (x, y - 0.32 * (1 if rot_z == 0 else -1), oz + 2.98), (0.16, 0.03, 0.16), M_SIG_RED, None, col)
-    make_box(f"{name}_PedGrn", (x, y - 0.32 * (1 if rot_z == 0 else -1), oz + 2.74), (0.16, 0.03, 0.16), M_SIG_GRN, None, col)
+    make_box(f"{name}_PedBox", lpt(0.0, -0.20, 2.85), (0.28, 0.22, 0.52), M_STONE_D, None, col, rot=(0, 0, rot_z))
+    make_box(f"{name}_PedRed", lpt(0.0, -0.32, 2.98), (0.16, 0.03, 0.16), M_SIG_RED, None, col, rot=(0, 0, rot_z))
+    make_box(f"{name}_PedGrn", lpt(0.0, -0.32, 2.74), (0.16, 0.03, 0.16), M_SIG_GRN, None, col, rot=(0, 0, rot_z))
 
 
 # ---------------------------------------------------------------------------
@@ -683,7 +709,7 @@ def build_roads_and_sidewalks():
         hx = x0 + 1.0
         idx = 0
         while hx <= x1 - 0.5:
-            make_foliage_puff(f"{prefix}_Hedge_{idx}", (hx, 16.8, sz + 1.68), (1.35, 1.0, 1.10), M_SHOP, UV_FOLIAGE, c, subdiv=1)
+            make_foliage_puff(f"{prefix}_Hedge_{idx}", (hx, 16.8, sz + 1.68), (1.35, 1.0, 1.10), M_LEAF_SHADE, UV_FOLIAGE, c, subdiv=1)
             hx += 2.2
             idx += 1
 
@@ -1107,7 +1133,13 @@ build_ramen_shop()
 build_civic_transit_center()
 build_south_park_and_kiosks()
 build_avenue_props()
-build_distant_city_horizon()
+
+# 3x Avenue Expansion: West District (Fumikiri + Coin Laundry + Ikkodate + Koban + Inari Shrine)
+# + Smooth Curved East District (Mansion + Tea/Book Shop + Clinic + Canal Promenade + Keitora + Sakae Tower!)
+import types as _types
+_ctx = _types.SimpleNamespace(**globals())
+exp3x.build_west_district(_ctx)
+exp3x.build_east_curved_district(_ctx)
 
 # Import adapted 3DS Nagoya City Bus (NS-355, 1,142 tris, 1 draw call!)
 # Keep its transform clean at location (1.2, 1.65, 0.0) & parent its contact AO to it

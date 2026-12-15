@@ -84,9 +84,13 @@ sd.angle = math.radians(1.6)  # crisp grounded architectural shadows
 so = bpy.data.objects.new("SunSerious", sd)
 sc.collection.objects.link(so)
 
-# Sodium-vapor Streetlamps
+# Sodium-vapor Streetlamps (West + Central + Curved East Districts!)
 lamps = []
-for i, (lx, ly) in enumerate([(-19.2, 4.15), (-8.6, 4.15), (-2.2, 4.15), (6.4, 4.15), (15.0, 4.15), (-2.4, -4.15), (9.8, -4.15)]):
+for i, (lx, ly) in enumerate([
+    (-56.0, 4.15), (-34.0, 4.15), (-19.2, 4.15), (-8.6, 4.15), (-2.2, 4.15),
+    (6.4, 4.15), (15.0, 4.15), (32.5, 4.2), (46.2, 5.2), (59.5, 7.8), (74.2, 12.2),
+    (-2.4, -4.15), (9.8, -4.15),
+]):
     ld = bpy.data.lights.new(f"Lamp_{i}", type="POINT")
     ld.color = (1.0, 0.74, 0.40)
     ld.shadow_soft_size = 0.32
@@ -95,13 +99,17 @@ for i, (lx, ly) in enumerate([(-19.2, 4.15), (-8.6, 4.15), (-2.2, 4.15), (6.4, 4
     sc.collection.objects.link(lo)
     lamps.append(ld)
 
-# Warm Shop Spill Lights
+# Warm Shop Spill Lights (All 3 Districts!)
 spills = []
 for i, (sx, sy, col) in enumerate([
-    (-5.0, 6.2, (1.0, 0.72, 0.34)),
-    ( 2.0, 6.2, (1.0, 0.74, 0.38)),
-    (10.2, 6.1, (1.0, 0.50, 0.26)),
-    (-23.4, 5.8, (0.82, 0.94, 1.0)),
+    (-50.2,  6.5, (0.90, 0.96, 1.0)),
+    (-47.6, -6.0, (1.0,  0.34, 0.26)),
+    (-23.4,  5.8, (0.82, 0.94, 1.0)),
+    ( -5.0,  6.2, (1.0,  0.72, 0.34)),
+    (  2.0,  6.2, (1.0,  0.74, 0.38)),
+    ( 10.2,  6.1, (1.0,  0.50, 0.26)),
+    ( 39.2,  6.6, (1.0,  0.76, 0.42)),
+    ( 52.0,  8.2, (1.0,  0.72, 0.36)),
 ]):
     ld = bpy.data.lights.new(f"Spill_{i}", type="POINT")
     ld.color = col
@@ -192,11 +200,25 @@ cd.lens = 44.0
 sc.render.filepath = os.path.join(RENDER_DIR, "render_bus_driver_street.png")
 bpy.ops.render.render(write_still=True)
 
-# --- RENDER 1C: Shoulder-Height Walkable Street Shot ("Compose in Motion" -> Foregnd Eave + Bike + 3 NPCs + Bus + Cables + Tower!) ---
+# --- RENDER 1C: Shoulder-Height Walkable Street Shot ("Compose in Motion" -> Foregnd Eave + Bike + 3 NPCs + Bus + Cables + Curve + Tower!) ---
 co.location = Vector((-12.2, 2.05, 1.66))
 co.rotation_euler = (Vector((2.2, 4.35, 1.85)) - co.location).to_track_quat("-Z", "Y").to_euler()
 cd.lens = 35.0
 sc.render.filepath = os.path.join(RENDER_DIR, "render_sakae_street_level_walk.png")
+bpy.ops.render.render(write_still=True)
+
+# --- RENDER 1D: NEW East Gentle Curve Boulevard Shot (Mansion + Tea Shop + Keitora Truck + Canal + Cables + Sakae Tower!) ---
+co.location = Vector((23.0, -5.8, 3.85))
+co.rotation_euler = (Vector((66.0, 7.6, 3.2)) - co.location).to_track_quat("-Z", "Y").to_euler()
+cd.lens = 34.0
+sc.render.filepath = os.path.join(RENDER_DIR, "render_sakae_east_curve.png")
+bpy.ops.render.render(write_still=True)
+
+# --- RENDER 1E: NEW West District Fumikiri Crossing, Coin Laundry, Ikkodate + Scooter, Koban & Inari Shrine! ---
+co.location = Vector((-71.5, -2.8, 3.25))
+co.rotation_euler = (Vector((-46.5, 1.8, 2.0)) - co.location).to_track_quat("-Z", "Y").to_euler()
+cd.lens = 32.0
+sc.render.filepath = os.path.join(RENDER_DIR, "render_sakae_west_fumikiri.png")
 bpy.ops.render.render(write_still=True)
 
 # Restore dramatic 3/4 avenue camera for Night render

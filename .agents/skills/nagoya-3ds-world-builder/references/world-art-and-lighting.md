@@ -88,3 +88,13 @@ cutout cards:
 | **Scale & Grounding** | Shoes, bicycle tires, bench legs, curb & *tenji* | Zero floating objects; contact AO visible under every standing NPC and prop. |
 | **Living Motion (Godot)** | `[B]` bus stop/drive, *noren* sway, `[1-4]` lights, `[C]` cams, `[R]` 3DS `400×240` | Desynchronized subtle motion; bus AO moves cleanly with bus; zero script/import errors. |
 | **Clean Repository** | `git status` after Godot headless `--import` | Never commit `.import` caches, `.blend1` backups, or Godot-extracted `.glb` PNG duplicates. |
+
+---
+
+## 6. Multi-District Curves & Shared Parametric Centerlines (Blender ↔ Godot 4)
+
+When expanding a street into a multi-district avenue (`~150–180 m`) with a gentle boulevard curve:
+- **Share one exact parametric `road_frame(s)` formula** between Blender (`s <= s0` straight, `s > s0` circular arc `R ≈ 120–150 m`, `theta = (s - s0) / R`) and Godot 4 (`Z_godot = -Y_blender`, `rotation.y = theta`) so vehicles like buses drive smoothly around the bend and stop cleanly at curbs.
+- **Split curved sidewalks into `3.5–4.2 m` lateral UV rings** (`make_curved_strip` per ring) so stone paving slabs stay square around the bend instead of stretching sideways across a wide sidewalk strip.
+- **Anchor each district with one unmistakable Japanese landmark/pause:** e.g., twin-track *fumikiri* railway crossing (alternating red `Town_Fumikiri_A/B` lamps) + *kōban* + *torii* shrine on one end, central transit stop + shops in the middle, and curved boulevard + *keitora* truck + distant TV tower on the other end.
+

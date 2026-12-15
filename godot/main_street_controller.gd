@@ -31,12 +31,15 @@ var _time_mode := 0     # 0 = Late Afternoon, 1 = Overcast, 2 = Golden Dusk, 3 =
 var _cam_preset := 0    # 0 = 3/4 Avenue, 1 = Street Walk, 2 = Follow Bus
 var _bus_drive := true
 var _bus_node: Node3D = null
+var _bus_s := 1.2
 var _bus_speed := 0.0
 var _bus_wait := 3.0
 var _bus_stopped_this_pass := false
 var _bus_bob_t := 0.0
 var _ambient_t := 0.0
 var _emissive_mats: Array[StandardMaterial3D] = []
+var _fumi_mat_a: StandardMaterial3D = null
+var _fumi_mat_b: StandardMaterial3D = null
 var _noren_nodes: Array[Node3D] = []
 var _noren_base_x: Array[float] = []
 var _arch_mat: StandardMaterial3D = null
@@ -44,10 +47,13 @@ var _lamps: Array[OmniLight3D] = []
 var _shop_spills: Array[OmniLight3D] = []
 var _bus_headlights: Array[SpotLight3D] = []
 
-const BUS_STOP_X := 1.2
-const BUS_MAX_SPEED := 5.2
-const BUS_START_X := 25.5
-const BUS_END_X := -26.5
+const BUS_STOP_S := 1.2
+const BUS_MAX_SPEED := 5.8
+const BUS_START_S := 86.0
+const BUS_END_S := -78.0
+const BUS_LANE_D := 1.65
+const CURVE_START_S := 28.8
+const CURVE_RADIUS := 135.0
 
 func _ready() -> void:
 	for child in lamp_group.get_children():
@@ -135,6 +141,10 @@ func _collect_scene_refs(node: Node) -> void:
 					var smat := mat as StandardMaterial3D
 					if smat.resource_name == "Town_Arch_Atlas":
 						_arch_mat = smat
+					elif smat.resource_name == "Town_Fumikiri_A":
+						_fumi_mat_a = smat
+					elif smat.resource_name == "Town_Fumikiri_B":
+						_fumi_mat_b = smat
 					if smat.emission_enabled and not _emissive_mats.has(smat):
 						_emissive_mats.append(smat)
 	for child in node.get_children():
@@ -151,8 +161,8 @@ func _set_scene_emission(win_e: float, shop_e: float, lantern_e: float, chochin_
 			mat.emission_energy_multiplier = shop_e
 		elif n.begins_with("NagoyaBus"):
 			mat.emission_energy_multiplier = bus_e
-		elif n.begins_with("Town_Signal"):
-			mat.emission_energy_multiplier = 1.5
+		elif n.begins_with("Town_Signal") or n.begins_with("Town_Koban") or n.begins_with("Town_Fumikiri"):
+			mat.emission_energy_multiplier = 1.8
 		else:
 			mat.emission_energy_multiplier = win_e
 
@@ -160,31 +170,45 @@ func _process(delta: float) -> void:
 	_update_bus(delta)
 	_update_ambient_motion(delta)
 	_handle_keyboard_pan(delta)
-	if _cam_preset == 2 and _bus_node != null:
+	if _cam_preset == 4 and _bus_node != null:
 		var bp := _bus_node.global_position
 		target = target.lerp(Vector3(bp.x, 2.0, bp.z), clampf(delta * 5.0, 0.0, 1.0))
 		_update_camera()
 
 func _update_ambient_motion(delta: float) -> void:
-	# Subtle desynchronized breeze on hanging shop noren curtains (different timescales per curtain)
+	# Subtle desynchronized breeze on hanging shop noren curtains + alternating Fumikiri warning lamps!
 	_ambient_t += delta
 	for i in range(_noren_nodes.size()):
 		var n := _noren_nodes[i]
 		var phase := float(i) * 1.87
 		var freq := 0.95 + float(i % 4) * 0.24
 		n.rotation.x = _noren_base_x[i] + sin(_ambient_t * freq + phase) * 0.032
+	if _fumi_mat_a != null and _fumi_mat_b != null:
+		var blink_on := fmod(_ambient_t * 1.6, 1.0) < 0.5
+		_fumi_mat_a.emission_energy_multiplier = 2.4 if blink_on else 0.15
+		_fumi_mat_b.emission_energy_multiplier = 0.15 if blink_on else 2.4
+
+func _road_pose_godot(s: float, d: float) -> Dictionary:
+	# Exact mirror of street_3x_expansion.road_frame(s) mapped from Blender Z-up to Godot Y-up (Z_godot = -Y_blender)
+	if s <= CURVE_START_S:
+		return {"pos": Vector3(s, 0.0, -d), "yaw": 0.0}
+	var theta := (s - CURVE_START_S) / CURVE_RADIUS
+	var cx := CURVE_START_S + CURVE_RADIUS * sin(theta)
+	var cy := CURVE_RADIUS * (1.0 - cos(theta))
+	var nx := -sin(theta)
+	var ny := cos(theta)
+	return {"pos": Vector3(cx + d * nx, 0.0, -(cy + d * ny)), "yaw": theta}
 
 func _update_bus(delta: float) -> void:
 	if _bus_node == null or not _bus_drive:
 		return
-	var pos := _bus_node.position
 	if _bus_wait > 0.0:
 		_bus_wait -= delta
 		_bus_speed = move_toward(_bus_speed, 0.0, 6.0 * delta)
 	else:
-		var dist_to_stop := pos.x - BUS_STOP_X
-		if not _bus_stopped_this_pass and dist_to_stop > 0.0 and dist_to_stop < 7.0:
-			var desired: float = clampf(dist_to_stop * 0.9, 0.4, BUS_MAX_SPEED)
+		var dist_to_stop := _bus_s - BUS_STOP_S
+		if not _bus_stopped_this_pass and dist_to_stop > 0.0 and dist_to_stop < 8.5:
+			var desired: float = clampf(dist_to_stop * 0.85, 0.4, BUS_MAX_SPEED)
 			_bus_speed = move_toward(_bus_speed, desired, 4.5 * delta)
 			if dist_to_stop < 0.25:
 				_bus_wait = 4.2
@@ -192,16 +216,19 @@ func _update_bus(delta: float) -> void:
 				_bus_speed = 0.0
 		else:
 			_bus_speed = move_toward(_bus_speed, BUS_MAX_SPEED, 3.2 * delta)
-	pos.x -= _bus_speed * delta
-	if pos.x < BUS_END_X:
-		pos.x = BUS_START_X
+	_bus_s -= _bus_speed * delta
+	if _bus_s < BUS_END_S:
+		_bus_s = BUS_START_S
 		_bus_stopped_this_pass = false
+	var pose := _road_pose_godot(_bus_s, BUS_LANE_D)
+	var pos: Vector3 = pose["pos"]
 	_bus_bob_t += delta * (4.0 + _bus_speed * 2.2)
 	pos.y = abs(sin(_bus_bob_t)) * (0.015 if _bus_speed > 0.2 else 0.004)
 	_bus_node.position = pos
+	_bus_node.rotation.y = pose["yaw"]
 
 func _handle_keyboard_pan(delta: float) -> void:
-	if _cam_preset == 2:
+	if _cam_preset == 4:
 		return
 	var move_x := 0.0
 	var move_z := 0.0
@@ -217,8 +244,8 @@ func _handle_keyboard_pan(delta: float) -> void:
 		var right := Vector3(cos(yaw), 0.0, -sin(yaw))
 		var forward := Vector3(sin(yaw), 0.0, cos(yaw))
 		var delta_move := (right * move_x + forward * move_z).normalized() * pan_speed * delta
-		target.x = clampf(target.x + delta_move.x, -25.0, 24.0)
-		target.z = clampf(target.z + delta_move.z, -12.0, 12.0)
+		target.x = clampf(target.x + delta_move.x, -74.0, 88.0)
+		target.z = clampf(target.z + delta_move.z, -28.0, 18.0)
 		_update_camera()
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -246,7 +273,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_4:
 				_apply_lighting(3)
 			KEY_C:
-				_apply_camera_preset((_cam_preset + 1) % 3)
+				_apply_camera_preset((_cam_preset + 1) % 5)
 			KEY_B:
 				_bus_drive = not _bus_drive
 				_refresh_hud()
@@ -262,20 +289,35 @@ func _unhandled_input(event: InputEvent) -> void:
 func _apply_camera_preset(preset: int) -> void:
 	_cam_preset = preset
 	if preset == 0:
+		# Classic 3/4 Sakae Core Avenue Overworld
 		target = Vector3(2.5, 2.4, -3.2)
 		distance = 31.0
 		yaw = -0.68
 		pitch = 0.43
 		cam.fov = 38.0
 	elif preset == 1:
-		# Shoulder-height walkable street composition ("Compose in motion"):
-		# Frames dark foreground eave & parked mamachari -> 3 PSX/3DS NPCs -> Nagoya Bus -> Sakae Tower!
+		# Shoulder-height walkable street composition ("Compose in motion")
 		target = Vector3(2.2, 1.65, -4.35)
 		distance = 14.5
 		yaw = -1.41
 		pitch = 0.01
 		cam.fov = 36.0
+	elif preset == 2:
+		# Sweeping East Gentle Curve Boulevard -> Mansion, Keitora, Canal & Sakae Tower
+		target = Vector3(58.0, 2.4, -6.2)
+		distance = 32.0
+		yaw = -1.10
+		pitch = 0.24
+		cam.fov = 38.0
+	elif preset == 3:
+		# West District Fumikiri Railway Crossing, Coin Laundry, Koban & Inari Shrine
+		target = Vector3(-52.0, 2.2, -2.0)
+		distance = 26.0
+		yaw = -0.78
+		pitch = 0.34
+		cam.fov = 38.0
 	else:
+		# Follow Bus NS-355 smoothly across all 3 districts including the East curve!
 		if _bus_node != null:
 			target = Vector3(_bus_node.global_position.x, 2.0, _bus_node.global_position.z)
 		distance = 14.5
@@ -429,7 +471,7 @@ func _refresh_hud() -> void:
 	if status_label == null:
 		return
 	var times := ["Tarde Urbana", "Nublado", "Ocaso", "Noche"]
-	var cams := ["3/4 Avenida", "Paseo Calle", "Bus NS-355"]
+	var cams := ["3/4 Avenida", "Paseo Calle", "Curva Este", "Paso a Nivel", "Bus NS-355"]
 	var res_names := ["1080p", "720p HD", "400x240 3DS"]
 	var bus_txt := "ON" if _bus_drive else "PAUSA"
 	status_label.text = "栄町大通り  |  %s  |  Cám: %s  |  Bus: %s  |  %s  |  [1-4] Luz  [C] Cám  [B] Bus  [R] Res  [F11]" % [times[_time_mode], cams[_cam_preset], bus_txt, res_names[_res_mode]]

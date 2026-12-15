@@ -73,7 +73,7 @@ directional_shadow_split_1 = 0.08
 directional_shadow_split_2 = 0.22
 directional_shadow_split_3 = 0.5
 directional_shadow_blend_splits = true
-directional_shadow_max_distance = 80.0
+directional_shadow_max_distance = 135.0
 
 [node name="StreetLamps" type="Node3D" parent="."]
 
@@ -126,6 +126,48 @@ light_energy = 0.25
 omni_range = 11.0
 omni_attenuation = 1.5
 
+[node name="LampW1" type="OmniLight3D" parent="StreetLamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34.0, 3.15, -4.15)
+light_color = Color(1, 0.76, 0.44, 1)
+light_energy = 0.25
+omni_range = 12.0
+omni_attenuation = 1.5
+
+[node name="LampW2" type="OmniLight3D" parent="StreetLamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -56.0, 3.15, -4.15)
+light_color = Color(1, 0.76, 0.44, 1)
+light_energy = 0.25
+omni_range = 12.0
+omni_attenuation = 1.5
+
+[node name="LampE1" type="OmniLight3D" parent="StreetLamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32.5, 3.15, -4.2)
+light_color = Color(1, 0.76, 0.44, 1)
+light_energy = 0.25
+omni_range = 12.0
+omni_attenuation = 1.5
+
+[node name="LampE2" type="OmniLight3D" parent="StreetLamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46.2, 3.15, -5.2)
+light_color = Color(1, 0.76, 0.44, 1)
+light_energy = 0.25
+omni_range = 12.0
+omni_attenuation = 1.5
+
+[node name="LampE3" type="OmniLight3D" parent="StreetLamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 59.5, 3.15, -7.8)
+light_color = Color(1, 0.76, 0.44, 1)
+light_energy = 0.25
+omni_range = 12.0
+omni_attenuation = 1.5
+
+[node name="LampE4" type="OmniLight3D" parent="StreetLamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74.2, 3.15, -12.2)
+light_color = Color(1, 0.76, 0.44, 1)
+light_energy = 0.25
+omni_range = 12.0
+omni_attenuation = 1.5
+
 [node name="ShopSpills" type="Node3D" parent="."]
 
 [node name="SpillMachiya" type="OmniLight3D" parent="ShopSpills"]
@@ -156,6 +198,34 @@ light_energy = 0.45
 omni_range = 7.5
 omni_attenuation = 1.5
 
+[node name="SpillLaundry" type="OmniLight3D" parent="ShopSpills"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -50.2, 1.9, -6.5)
+light_color = Color(0.92, 0.96, 1, 1)
+light_energy = 0.45
+omni_range = 8.0
+omni_attenuation = 1.5
+
+[node name="SpillKoban" type="OmniLight3D" parent="ShopSpills"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -47.6, 2.6, 6.0)
+light_color = Color(1, 0.36, 0.28, 1)
+light_energy = 0.4
+omni_range = 6.5
+omni_attenuation = 1.5
+
+[node name="SpillEastBakery" type="OmniLight3D" parent="ShopSpills"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39.2, 1.9, -6.6)
+light_color = Color(1, 0.76, 0.42, 1)
+light_energy = 0.4
+omni_range = 7.5
+omni_attenuation = 1.5
+
+[node name="SpillEastTea" type="OmniLight3D" parent="ShopSpills"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52.0, 1.9, -8.2)
+light_color = Color(1, 0.72, 0.36, 1)
+light_energy = 0.4
+omni_range = 7.5
+omni_attenuation = 1.5
+
 [node name="MainStreetScene" parent="." instance=ExtResource("1_scene")]
 
 [node name="WaitingAdult" parent="." instance=ExtResource("3_adult")]
@@ -175,7 +245,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.5, 13.8, 18.5)
 current = true
 fov = 38.0
 near = 0.25
-far = 240.0
+far = 360.0
 
 [node name="HUD" type="CanvasLayer" parent="."]
 
