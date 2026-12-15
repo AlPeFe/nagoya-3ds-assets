@@ -170,18 +170,18 @@ try:
 except Exception:
     pass
 
-# --- RENDER 1: Serious Late Afternoon (Low raking sun, crisp long shadows, muted palette!) ---
-rmp.color_ramp.elements[0].position, rmp.color_ramp.elements[0].color = 0.0, (0.66, 0.60, 0.54, 1.0)
-rmp.color_ramp.elements[1].position, rmp.color_ramp.elements[1].color = 0.45, (0.18, 0.28, 0.44, 1.0)
-bg.inputs["Strength"].default_value = 0.58
-sd.energy = 3.8
-sd.color = (1.0, 0.85, 0.68)
-so.rotation_euler = (math.radians(66), math.radians(8), math.radians(-42))
-for l in lamps: l.energy = 25.0
-for s in spills: s.energy = 30.0
-for h in headlights: h.energy = 80.0
-set_mat_emissions(0.32, 0.40, 0.45, 0.65, 0.90, 0.82)
-sc.view_settings.exposure = -0.15
+# --- RENDER 1: Serious Late Afternoon (Neutral sunlit whites + cool sky-blue shadow fill!) ---
+rmp.color_ramp.elements[0].position, rmp.color_ramp.elements[0].color = 0.0, (0.68, 0.72, 0.76, 1.0)
+rmp.color_ramp.elements[1].position, rmp.color_ramp.elements[1].color = 0.45, (0.18, 0.36, 0.64, 1.0)
+bg.inputs["Strength"].default_value = 0.68
+sd.energy = 3.6
+sd.color = (1.0, 0.94, 0.86)
+so.rotation_euler = (math.radians(64), math.radians(8), math.radians(-40))
+for l in lamps: l.energy = 20.0
+for s in spills: s.energy = 28.0
+for h in headlights: h.energy = 70.0
+set_mat_emissions(0.28, 0.36, 0.40, 0.58, 0.85, 0.82)
+sc.view_settings.exposure = -0.10
 sc.render.filepath = os.path.join(RENDER_DIR, "render_main_street_serious_afternoon.png")
 bpy.ops.render.render(write_still=True)
 
@@ -190,6 +190,13 @@ co.location = Vector((-7.1, 0.3, 1.95))
 co.rotation_euler = (Vector((-4.3, 4.2, 1.18)) - co.location).to_track_quat("-Z", "Y").to_euler()
 cd.lens = 44.0
 sc.render.filepath = os.path.join(RENDER_DIR, "render_bus_driver_street.png")
+bpy.ops.render.render(write_still=True)
+
+# --- RENDER 1C: Shoulder-Height Walkable Street Shot ("Compose in Motion" -> Foregnd Eave + Bike + 3 NPCs + Bus + Cables + Tower!) ---
+co.location = Vector((-12.2, 2.05, 1.66))
+co.rotation_euler = (Vector((2.2, 4.35, 1.85)) - co.location).to_track_quat("-Z", "Y").to_euler()
+cd.lens = 35.0
+sc.render.filepath = os.path.join(RENDER_DIR, "render_sakae_street_level_walk.png")
 bpy.ops.render.render(write_still=True)
 
 # Restore dramatic 3/4 avenue camera for Night render

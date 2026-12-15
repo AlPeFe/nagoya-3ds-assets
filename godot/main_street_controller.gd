@@ -35,7 +35,10 @@ var _bus_speed := 0.0
 var _bus_wait := 3.0
 var _bus_stopped_this_pass := false
 var _bus_bob_t := 0.0
+var _ambient_t := 0.0
 var _emissive_mats: Array[StandardMaterial3D] = []
+var _noren_nodes: Array[Node3D] = []
+var _noren_base_x: Array[float] = []
 var _arch_mat: StandardMaterial3D = null
 var _lamps: Array[OmniLight3D] = []
 var _shop_spills: Array[OmniLight3D] = []
@@ -120,6 +123,9 @@ func _collect_scene_refs(node: Node) -> void:
 	if node is Node3D and node.name.begins_with("NagoyaBus") and not node.name.ends_with("AO"):
 		if _bus_node == null:
 			_bus_node = node as Node3D
+	if node is Node3D and node.name.contains("Noren"):
+		_noren_nodes.append(node as Node3D)
+		_noren_base_x.append((node as Node3D).rotation.x)
 	if node is MeshInstance3D:
 		var mi := node as MeshInstance3D
 		if mi.mesh:
@@ -152,11 +158,21 @@ func _set_scene_emission(win_e: float, shop_e: float, lantern_e: float, chochin_
 
 func _process(delta: float) -> void:
 	_update_bus(delta)
+	_update_ambient_motion(delta)
 	_handle_keyboard_pan(delta)
 	if _cam_preset == 2 and _bus_node != null:
 		var bp := _bus_node.global_position
 		target = target.lerp(Vector3(bp.x, 2.0, bp.z), clampf(delta * 5.0, 0.0, 1.0))
 		_update_camera()
+
+func _update_ambient_motion(delta: float) -> void:
+	# Subtle desynchronized breeze on hanging shop noren curtains (different timescales per curtain)
+	_ambient_t += delta
+	for i in range(_noren_nodes.size()):
+		var n := _noren_nodes[i]
+		var phase := float(i) * 1.87
+		var freq := 0.95 + float(i % 4) * 0.24
+		n.rotation.x = _noren_base_x[i] + sin(_ambient_t * freq + phase) * 0.032
 
 func _update_bus(delta: float) -> void:
 	if _bus_node == null or not _bus_drive:
@@ -252,11 +268,13 @@ func _apply_camera_preset(preset: int) -> void:
 		pitch = 0.43
 		cam.fov = 38.0
 	elif preset == 1:
-		target = Vector3(4.5, 2.35, -3.5)
-		distance = 17.5
-		yaw = -1.28
-		pitch = 0.06
-		cam.fov = 44.0
+		# Shoulder-height walkable street composition ("Compose in motion"):
+		# Frames dark foreground eave & parked mamachari -> 3 PSX/3DS NPCs -> Nagoya Bus -> Sakae Tower!
+		target = Vector3(2.2, 1.65, -4.35)
+		distance = 14.5
+		yaw = -1.41
+		pitch = 0.01
+		cam.fov = 36.0
 	else:
 		if _bus_node != null:
 			target = Vector3(_bus_node.global_position.x, 2.0, _bus_node.global_position.z)
@@ -313,24 +331,24 @@ func _apply_lighting(mode: int) -> void:
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	env.adjustment_enabled = true
 
-	if mode == 0:  # Serious Late Afternoon (Low raking sun, muted urban film palette, crisp long shadows)
-		env.tonemap_exposure = 0.80
-		env.adjustment_brightness = 0.96
+	if mode == 0:  # Serious Late Afternoon (Neutral sunlit whites + cool sky-blue shadow fill, no yellow wash)
+		env.tonemap_exposure = 0.82
+		env.adjustment_brightness = 0.97
 		env.adjustment_contrast = 1.10
 		env.adjustment_saturation = 0.86
-		env.ambient_light_color = Color(0.36, 0.45, 0.60)
-		env.ambient_light_energy = 0.26
-		sun.light_energy = 1.05
-		sun.light_color = Color(1.0, 0.87, 0.72)
+		env.ambient_light_color = Color(0.32, 0.46, 0.68)
+		env.ambient_light_energy = 0.30
+		sun.light_energy = 1.08
+		sun.light_color = Color(1.0, 0.94, 0.86)
 		sun.shadow_opacity = 0.72
 		sun.rotation_degrees = Vector3(-25.0, -40.0, 0.0)
-		sky_mat.sky_top_color = Color(0.18, 0.29, 0.46)
-		sky_mat.sky_horizon_color = Color(0.68, 0.62, 0.56)
-		sky_mat.ground_bottom_color = Color(0.14, 0.16, 0.20)
-		sky_mat.ground_horizon_color = Color(0.42, 0.42, 0.44)
-		sky_mat.sky_energy_multiplier = 0.68
-		env.fog_light_color = Color(0.56, 0.56, 0.58)
-		env.fog_density = 0.0068
+		sky_mat.sky_top_color = Color(0.18, 0.34, 0.56)
+		sky_mat.sky_horizon_color = Color(0.70, 0.72, 0.74)
+		sky_mat.ground_bottom_color = Color(0.14, 0.16, 0.22)
+		sky_mat.ground_horizon_color = Color(0.42, 0.44, 0.48)
+		sky_mat.sky_energy_multiplier = 0.70
+		env.fog_light_color = Color(0.58, 0.62, 0.68)
+		env.fog_density = 0.0062
 		env.glow_intensity = 0.20
 		_set_lights(0.25, 0.35, 0.30)
 		_set_scene_emission(0.22, 0.32, 0.35, 0.45, 0.75)

@@ -117,23 +117,56 @@ def make_mat(name, img_path=None, emis_path=None, color=None, roughness=0.86,
     return mat
 
 
+def make_tinted_mat(name, img_path, tint=(1.0, 1.0, 1.0), roughness=0.88, metallic=0.0):
+    """Multiply hand-painted atlas texture by a grounded tint (exports cleanly as baseColorTexture + baseColorFactor in glTF!)."""
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    bsdf = nt.nodes.get("Principled BSDF")
+    bsdf.inputs["Roughness"].default_value = roughness
+    bsdf.inputs["Metallic"].default_value = metallic
+    tx = nt.nodes.new("ShaderNodeTexImage")
+    tx.image = load_img(img_path)
+    mix = nt.nodes.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    mix.blend_type = "MULTIPLY"
+    mix.inputs["Factor"].default_value = 1.0
+    mix.inputs[7].default_value = (*tint, 1.0)
+    nt.links.new(tx.outputs["Color"], mix.inputs[6])
+    nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
+    return mat
+
+
 M_ARCH    = make_mat("Town_Arch_Atlas",    img_path=ARCH_IMG, roughness=0.86)
 M_ARCH_W  = make_mat("Town_Arch_Windows",  img_path=ARCH_IMG, emis_path=ARCH_EM, roughness=0.32, emit_strength=0.65)
 M_SHOP    = make_mat("Town_Shops_Atlas",   img_path=SHOP_IMG, roughness=0.84)
 M_SHOP_EM = make_mat("Town_Shops_Glow",    img_path=SHOP_IMG, emis_path=SHOP_EM, roughness=0.35, emit_strength=0.65)
+M_LEAF_SUN   = make_tinted_mat("Town_Leaf_Sun",   SHOP_IMG, tint=(0.72, 0.78, 0.65), roughness=0.88)
+M_LEAF_SHADE = make_tinted_mat("Town_Leaf_Shade", SHOP_IMG, tint=(0.40, 0.54, 0.52), roughness=0.92)
 M_WATER   = make_mat("Town_Fountain_Water", img_path=SHOP_IMG, roughness=0.14, metallic=0.08)
 M_AO      = make_mat("Town_Contact_AO",    alpha_img=AO_IMG,  roughness=1.0)
 
-M_STONE   = make_mat("Town_Granite",       color=(0.64, 0.66, 0.70), roughness=0.88)
-M_STONE_D = make_mat("Town_SlateTrim",     color=(0.30, 0.34, 0.40), roughness=0.84)
+M_STONE   = make_mat("Town_Granite",       color=(0.62, 0.64, 0.67), roughness=0.88)
+M_STONE_D = make_mat("Town_SlateTrim",     color=(0.28, 0.32, 0.38), roughness=0.84)
+M_CONC_P  = make_mat("Town_UtilityPole",   color=(0.54, 0.55, 0.56), roughness=0.92)
 M_TIMBER  = make_mat("Town_DarkTimber",    color=(0.24, 0.17, 0.12), roughness=0.84)
-M_IRON    = make_mat("Town_DarkIron",      color=(0.15, 0.19, 0.23), roughness=0.48, metallic=0.45)
+M_IRON    = make_mat("Town_DarkIron",      color=(0.15, 0.18, 0.22), roughness=0.48, metallic=0.45)
+M_WIRE    = make_mat("Town_CableBlack",    color=(0.07, 0.08, 0.10), roughness=0.72, metallic=0.15)
 M_WHITE   = make_mat("Town_CreamWhite",    color=(0.86, 0.86, 0.84), roughness=0.82)
-M_YELLOW  = make_mat("Town_TactileYellow", color=(0.84, 0.72, 0.22), roughness=0.78)
-M_REDPOST = make_mat("Town_PostboxRed",    color=(0.74, 0.16, 0.14), roughness=0.52)
+M_AC_BODY = make_mat("Town_AC_OffWhite",   color=(0.76, 0.77, 0.75), roughness=0.74, metallic=0.08)
+M_YELLOW  = make_mat("Town_TactileYellow", color=(0.78, 0.66, 0.20), roughness=0.80)
+M_REDPOST = make_mat("Town_PostboxRed",    color=(0.68, 0.16, 0.14), roughness=0.52)
+M_ORANGE  = make_mat("Town_MirrorOrange",  color=(0.82, 0.34, 0.10), roughness=0.46)
+M_MIRROR  = make_mat("Town_ConvexMirror",  color=(0.78, 0.82, 0.86), roughness=0.10, metallic=0.85)
+M_BIKE_A  = make_mat("Town_BikeTeal",      color=(0.16, 0.30, 0.34), roughness=0.38, metallic=0.42)
+M_BIKE_B  = make_mat("Town_BikeCream",     color=(0.74, 0.70, 0.60), roughness=0.42, metallic=0.25)
+M_TIRE    = make_mat("Town_RubberTire",    color=(0.08, 0.08, 0.09), roughness=0.86)
+M_CHALK   = make_mat("Town_Chalkboard",    color=(0.12, 0.14, 0.13), roughness=0.90)
+M_UMBRELLA= make_mat("Town_UmbrellaNavy",  color=(0.14, 0.20, 0.34), roughness=0.68)
+M_PARCEL  = make_mat("Town_KraftPaper",    color=(0.66, 0.54, 0.38), roughness=0.86)
 M_LANTERN = make_mat("Town_Lantern_Glow",  color=(1.00, 0.90, 0.62), roughness=0.25, emit_strength=1.6)
 M_CHOCHIN = make_mat("Town_Chochin_Glow",  color=(0.98, 0.32, 0.20), roughness=0.35, emit_strength=1.5)
-M_TRUNK   = make_mat("Town_TreeBark",      color=(0.30, 0.22, 0.16), roughness=0.92)
+M_TRUNK   = make_mat("Town_TreeBark",      color=(0.28, 0.21, 0.16), roughness=0.92)
 M_SIG_GRN = make_mat("Town_Signal_Green",  color=(0.18, 0.88, 0.52), roughness=0.25, emit_strength=1.8)
 M_SIG_RED = make_mat("Town_Signal_Red",    color=(0.92, 0.20, 0.18), roughness=0.25, emit_strength=1.4)
 M_SIG_OFF = make_mat("Town_Signal_Off",    color=(0.14, 0.16, 0.18), roughness=0.45)
@@ -360,22 +393,187 @@ def add_ao(name, x, y, z, sx, sy, col=col_road):
 
 
 def build_tree(name, x, y, oz, col, scale=1.0):
-    add_ao(f"{name}_AO", x, y, oz, 2.7 * scale, 2.7 * scale, col)
-    make_cyl(f"{name}_Trunk", (x, y, oz + 1.15 * scale), 0.21 * scale, 2.30 * scale, M_TRUNK, col, segs=7, r2=0.14 * scale)
-    puffs = [
-        ((0.0,   0.0,  2.80), (1.32, 1.26, 1.12)),
-        ((-0.76, -0.32, 2.32), (0.94, 0.88, 0.80)),
-        (( 0.76, -0.24, 2.36), (0.98, 0.90, 0.82)),
-        (( 0.05,  0.62, 2.44), (0.94, 0.88, 0.80)),
-        (( 0.0,   0.0,  3.56), (0.82, 0.80, 0.70)),
+    """Natural Japanese urban street tree (zelkova/camphor): forked trunk, asymmetric layered
+    canopy masses with daylight sky-gaps, and cool blue-olive undersides (no sphere clones!)."""
+    add_ao(f"{name}_AO", x, y, oz, 3.0 * scale, 3.0 * scale, col)
+    # Deterministic per-tree yaw & slight natural lean from coordinates
+    yaw = ((abs(x) * 1.37 + abs(y) * 2.19) % 6.283)
+    ca, sa = math.cos(yaw), math.sin(yaw)
+
+    def rxy(dx, dy):
+        return (x + (dx * ca - dy * sa) * scale, y + (dx * sa + dy * ca) * scale)
+
+    # Slightly organic tapering main trunk + 3 diverging primary limbs
+    make_cyl(f"{name}_Trunk", (x, y, oz + 1.05 * scale), 0.20 * scale, 2.15 * scale, M_TRUNK, col, segs=7, r2=0.13 * scale)
+    for bi, (dx, dy, dz, tilt_x, tilt_y, blen) in enumerate([
+        (-0.36, -0.14, 2.15, -0.18, -0.44, 1.15),
+        ( 0.42,  0.10, 2.22,  0.14,  0.46, 1.20),
+        (-0.08,  0.34, 2.30, -0.42, -0.08, 1.05),
+    ]):
+        bx, by = rxy(dx, dy)
+        make_cyl(f"{name}_Limb_{bi}", (bx, by, oz + dz * scale), 0.085 * scale, blen * scale,
+                 M_TRUNK, col, segs=6, rot=(tilt_x, tilt_y, yaw), r2=0.048 * scale)
+
+    # Asymmetric layered canopy clusters with deliberate sky gaps + cool shaded undersides!
+    # Format: (offset_xyz, radii_xyz, is_shaded_underside)
+    clusters = [
+        # Cool-olive lower underside masses
+        ((-0.88, -0.32, 2.48), (1.02, 0.86, 0.56), True),
+        (( 0.92,  0.18, 2.58), (1.08, 0.90, 0.58), True),
+        ((-0.14,  0.84, 2.62), (0.94, 0.84, 0.54), True),
+        # Sunlit upper asymmetric outer crowns leaving visible sky gaps between lobes
+        ((-0.78, -0.22, 3.02), (0.96, 0.82, 0.64), False),
+        (( 0.86,  0.22, 3.18), (1.04, 0.88, 0.68), False),
+        (( 0.04,  0.56, 3.42), (0.92, 0.84, 0.62), False),
+        ((-0.24, -0.18, 3.74), (0.78, 0.72, 0.52), False),
     ]
-    for idx, (off, rad) in enumerate(puffs):
+    for idx, (off, rad, shaded) in enumerate(clusters):
+        cx, cy = rxy(off[0], off[1])
         make_foliage_puff(
             f"{name}_Leaf_{idx}",
-            (x + off[0] * scale, y + off[1] * scale, oz + off[2] * scale),
+            (cx, cy, oz + off[2] * scale),
             (rad[0] * scale, rad[1] * scale, rad[2] * scale),
-            M_SHOP, UV_FOLIAGE, col, subdiv=1
+            M_LEAF_SHADE if shaded else M_LEAF_SUN, UV_FOLIAGE, col, subdiv=1
         )
+
+
+def make_tube_segment(name, p0, p1, radius, mat, col, segs=6):
+    """Create a slim cylinder segment connecting 3D points p0 -> p1 (cables, bike frames, pipes)."""
+    v0, v1 = Vector(p0), Vector(p1)
+    d = v1 - v0
+    length = d.length
+    if length < 1e-4:
+        return None
+    mid = (v0 + v1) * 0.5
+    rot = d.normalized().to_track_quat("Z", "Y").to_euler()
+    return make_cyl(name, mid, radius, length, mat, col, segs=segs, rot=rot)
+
+
+def build_catenary_wire(name, p0, p1, sag, mat, col, segs=8, radius=0.014):
+    """Slack parabolic overhead Japanese utility cable (kept high above eye-level!)."""
+    v0, v1 = Vector(p0), Vector(p1)
+    mesh = bpy.data.meshes.new(name + "_Mesh")
+    obj = bpy.data.objects.new(name, mesh)
+    link_c(obj, col)
+    bm = bmesh.new()
+    pts = []
+    for i in range(segs + 1):
+        t = i / float(segs)
+        p = v0.lerp(v1, t)
+        p.z -= sag * 4.0 * t * (1.0 - t)
+        pts.append(p)
+    n_ring = 5
+    rings = []
+    for i, p in enumerate(pts):
+        tang = (pts[min(segs, i + 1)] - pts[max(0, i - 1)]).normalized()
+        ref = Vector((0.0, 0.0, 1.0)) if abs(tang.z) < 0.9 else Vector((1.0, 0.0, 0.0))
+        u_v = tang.cross(ref).normalized()
+        v_v = tang.cross(u_v).normalized()
+        rings.append([bm.verts.new(p + (u_v * math.cos(a) + v_v * math.sin(a)) * radius)
+                      for a in [(k / float(n_ring)) * 2.0 * math.pi for k in range(n_ring)]])
+    for i in range(segs):
+        for k in range(n_ring):
+            kn = (k + 1) % n_ring
+            bm.faces.new((rings[i][k], rings[i][kn], rings[i + 1][kn], rings[i + 1][k]))
+    bm.to_mesh(mesh)
+    bm.free()
+    obj.data.materials.append(mat)
+    return obj
+
+
+def build_utility_pole(name, x, y, oz, col, has_transformer=False, yaw=0.0):
+    """Authentic Japanese concrete utility pole (denchu) with crossarms, insulators & warning band."""
+    add_ao(f"{name}_AO", x, y, oz, 0.72, 0.72, col)
+    make_cyl(f"{name}_Shaft", (x, y, oz + 3.70), 0.145, 7.40, M_CONC_P, col, segs=8, r2=0.095)
+    # Waist-height yellow/dark safety stripe band (iconic Japanese street scale marker)
+    make_cyl(f"{name}_WarnY", (x, y, oz + 1.38), 0.142, 0.42, M_YELLOW, col, segs=8, r2=0.138)
+    make_cyl(f"{name}_WarnB", (x, y, oz + 1.38), 0.144, 0.12, M_IRON, col, segs=8, r2=0.142)
+    # Top steel crossarms + ceramic insulators
+    ca, sa = math.cos(yaw), math.sin(yaw)
+    for zi, z_arm in enumerate([6.45, 7.05]):
+        make_box(f"{name}_Arm_{zi}", (x, y, oz + z_arm), (0.10, 1.35, 0.09), M_IRON, None, col, rot=(0, 0, yaw))
+        for dy in (-0.55, -0.22, 0.22, 0.55):
+            ix, iy = x - dy * sa, y + dy * ca
+            make_cyl(f"{name}_Ins_{zi}_{dy:.2f}", (ix, iy, oz + z_arm + 0.09), 0.042, 0.12, M_WHITE, col, segs=6)
+    if has_transformer:
+        tx, ty = x + 0.34 * ca, y + 0.34 * sa
+        make_cyl(f"{name}_Trans", (tx, ty, oz + 5.65), 0.22, 0.72, M_CONC_P, col, segs=10)
+        make_box(f"{name}_TransBrk", (x + 0.17 * ca, y + 0.17 * sa, oz + 5.65), (0.34, 0.14, 0.44), M_IRON, None, col, rot=(0, 0, yaw))
+
+
+def build_mamachari_bike(name, x, y, oz, yaw, frame_mat, col):
+    """Human-scale parked Japanese mamachari city bicycle (instantly kills 'model railway' scale!)."""
+    add_ao(f"{name}_AO", x, y, oz, 1.95, 0.75, col)
+    ca, sa = math.cos(yaw), math.sin(yaw)
+    lean = math.radians(7.0)  # gentle parked kickstand lean
+
+    def pt(lx, ly, lz):
+        # Apply gentle lean around ground contact + yaw rotation
+        ly_l = ly * math.cos(lean) - lz * math.sin(lean)
+        lz_l = ly * math.sin(lean) + lz * math.cos(lean)
+        return (x + lx * ca - ly_l * sa, y + lx * sa + ly_l * ca, oz + lz_l)
+
+    wr = 0.32
+    # Front & Rear wheels (tires + slim hubs)
+    for tag, wx in [("F", 0.54), ("R", -0.54)]:
+        wc = pt(wx, 0.0, wr)
+        make_cyl(f"{name}_Tire_{tag}", wc, wr, 0.055, M_TIRE, col, segs=14, rot=(math.pi * 0.5 + lean, 0.0, yaw))
+        make_cyl(f"{name}_Rim_{tag}",  wc, wr * 0.78, 0.062, M_STONE, col, segs=12, rot=(math.pi * 0.5 + lean, 0.0, yaw))
+        make_cyl(f"{name}_Hub_{tag}",  wc, 0.05, 0.08, M_IRON, col, segs=8, rot=(math.pi * 0.5 + lean, 0.0, yaw))
+    # Step-through mamachari tubular frame
+    p_rear = pt(-0.54, 0.0, wr)
+    p_bb   = pt(-0.06, 0.0, 0.28)
+    p_seat = pt(-0.22, 0.0, 0.78)
+    p_head_b = pt(0.42, 0.0, 0.62)
+    p_head_t = pt(0.36, 0.0, 0.96)
+    p_front  = pt(0.54, 0.0, wr)
+    for seg_i, (a, b, r) in enumerate([
+        (p_rear, p_bb, 0.018), (p_rear, p_seat, 0.018), (p_bb, p_seat, 0.022),
+        (p_bb, p_head_b, 0.022), (p_head_b, p_head_t, 0.022), (p_front, p_head_b, 0.018),
+    ]):
+        make_tube_segment(f"{name}_Frm_{seg_i}", a, b, r, frame_mat, col, segs=6)
+    # Curved handlebars, leather saddle, front wire shopping basket & rear rack
+    make_tube_segment(f"{name}_HBar", pt(0.34, -0.26, 0.98), pt(0.34, 0.26, 0.98), 0.014, M_IRON, col, segs=6)
+    make_box(f"{name}_Saddle", pt(-0.24, 0.0, 0.84), (0.24, 0.15, 0.07), M_TIMBER, None, col, rot=(lean, 0.0, yaw))
+    make_box(f"{name}_Basket", pt(0.52, 0.0, 0.80), (0.28, 0.34, 0.22), M_IRON, None, col, rot=(lean, 0.0, yaw))
+    make_box(f"{name}_Rack",   pt(-0.54, 0.0, 0.68), (0.38, 0.16, 0.04), M_IRON, None, col, rot=(lean, 0.0, yaw))
+    make_tube_segment(f"{name}_Kick", pt(-0.50, 0.02, 0.26), pt(-0.52, -0.18, 0.0), 0.012, M_IRON, col, segs=5)
+
+
+def build_convex_mirror(name, x, y, oz, yaw, col):
+    """Classic Japanese corner convex traffic mirror (kabu mira) w/ orange hood."""
+    add_ao(f"{name}_AO", x, y, oz, 0.55, 0.55, col)
+    make_cyl(f"{name}_Pole", (x, y, oz + 1.48), 0.042, 2.96, M_YELLOW, col, segs=8)
+    make_cyl(f"{name}_Back", (x, y, oz + 2.72), 0.34, 0.07, M_ORANGE, col, segs=14, rot=(math.pi * 0.5, 0.0, yaw))
+    make_cyl(f"{name}_Glass", (x - math.sin(yaw) * 0.04, y + math.cos(yaw) * 0.04, oz + 2.72),
+             0.30, 0.03, M_MIRROR, col, segs=14, rot=(math.pi * 0.5, 0.0, yaw))
+
+
+def build_ac_condenser(name, x, y, oz, yaw, col):
+    """Japanese outdoor AC condenser unit (shitsugaiki) tucked beside alley walls."""
+    add_ao(f"{name}_AO", x, y, oz, 0.96, 0.56, col)
+    ca, sa = math.cos(yaw), math.sin(yaw)
+    make_box(f"{name}_Body", (x, y, oz + 0.34), (0.78, 0.32, 0.56), M_AC_BODY, None, col, rot=(0, 0, yaw))
+    # Dark circular fan grille on front face (-Y local)
+    fx, fy = x - 0.14 * ca + 0.165 * sa, y - 0.14 * sa - 0.165 * ca
+    make_cyl(f"{name}_Fan", (fx, fy, oz + 0.34), 0.20, 0.03, M_IRON, col, segs=12, rot=(math.pi * 0.5, 0.0, yaw))
+    # Rubber base blocks + vertical insulated refrigerant pipe
+    for dx in (-0.28, 0.28):
+        make_box(f"{name}_Foot_{dx:.2f}", (x + dx * ca, y + dx * sa, oz + 0.035), (0.09, 0.34, 0.07), M_STONE_D, None, col, rot=(0, 0, yaw))
+    px, py = x + 0.42 * ca, y + 0.42 * sa
+    make_cyl(f"{name}_Pipe", (px, py, oz + 1.25), 0.035, 2.20, M_WHITE, col, segs=6)
+
+
+def build_cafe_aframe(name, x, y, oz, yaw, col):
+    """Wooden sidewalk A-frame chalkboard menu sign outside Kissa Cafe."""
+    add_ao(f"{name}_AO", x, y, oz, 0.72, 0.65, col)
+    ca, sa = math.cos(yaw), math.sin(yaw)
+    for side, sgn in [("F", -1.0), ("B", 1.0)]:
+        tilt = sgn * math.radians(14)
+        bx, by = x - sgn * 0.12 * sa, y + sgn * 0.12 * ca
+        make_box(f"{name}_Frm_{side}", (bx, by, oz + 0.46), (0.54, 0.04, 0.92), M_TIMBER, None, col, rot=(tilt, 0.0, yaw))
+        cx, cy = x - sgn * 0.14 * sa, y + sgn * 0.14 * ca
+        make_box(f"{name}_Brd_{side}", (cx, cy, oz + 0.50), (0.44, 0.02, 0.68), M_CHALK, None, col, rot=(tilt, 0.0, yaw))
 
 
 def build_lantern_lamp(name, x, y, oz, col):
@@ -695,8 +893,10 @@ def build_south_park_and_kiosks():
         make_box(f"ParkLawn_{side}_Curb",  (lx, -8.8, oz + 0.15), (4.8, 4.6, 0.30), M_STONE, None, c)
         make_box(f"ParkLawn_{side}_Grass", (lx, -8.8, oz + 0.22), (4.4, 4.2, 0.20), M_SHOP, UV_GRASS, c)
         for bx, by in [(-1.3, 1.1), (1.3, 1.1), (-1.2, -1.2), (1.2, -1.2)]:
-            make_foliage_puff(f"ParkBush_{side}_{bx:.1f}_{by:.1f}", (lx + bx, -8.8 + by, oz + 0.62),
-                              (0.68, 0.62, 0.50), M_SHOP, UV_FLOWERS, c, subdiv=1)
+            make_foliage_puff(f"ParkBush_{side}_{bx:.1f}_{by:.1f}_Lo", (lx + bx, -8.8 + by, oz + 0.52),
+                              (0.70, 0.64, 0.38), M_LEAF_SHADE, UV_FLOWERS, c, subdiv=1)
+            make_foliage_puff(f"ParkBush_{side}_{bx:.1f}_{by:.1f}_Hi", (lx + bx + 0.08, -8.8 + by - 0.06, oz + 0.72),
+                              (0.54, 0.50, 0.34), M_LEAF_SUN, UV_FLOWERS, c, subdiv=1)
         # Park benches facing the central fountain!
         bx_b = lx + (2.75 if side == "L" else -2.75)
         make_box(f"ParkBench_{side}_S", (bx_b, -9.4, oz + 0.44), (0.52, 1.85, 0.10), M_SHOP, UV_CEDAR, c)
@@ -796,7 +996,59 @@ def build_avenue_props():
 
     for idx, (sx, sy) in enumerate([(-9.9, 6.4), (-3.8, 6.4), (6.4, 6.4), (13.6, 6.4), (15.4, 6.4)]):
         make_cyl(f"Pot_{idx}", (sx, sy, oz + 0.24), 0.26, 0.46, M_TIMBER, c, segs=8, r2=0.32)
-        make_foliage_puff(f"PotBush_{idx}", (sx, sy, oz + 0.68), (0.38, 0.38, 0.40), M_SHOP, UV_FOLIAGE, c, subdiv=1)
+        make_foliage_puff(f"PotBush_{idx}_Lo", (sx, sy, oz + 0.60), (0.38, 0.36, 0.28), M_LEAF_SHADE, UV_FOLIAGE, c, subdiv=1)
+        make_foliage_puff(f"PotBush_{idx}_Hi", (sx + 0.04, sy - 0.03, oz + 0.78), (0.30, 0.28, 0.24), M_LEAF_SUN, UV_FOLIAGE, c, subdiv=1)
+
+    # --- WORLD-CRAFT UPGRADE (Nagoya Serious PSX/3DS Scale, Depth & Lived-in Routine) ---
+    # 1. Grounded contact shadow AO pads under the 3 PSX/3DS NPCs at the Bus Stop!
+    for n_tag, nx, ny in [("Adult", -5.65, 4.55), ("Woman", -4.65, 4.35), ("Driver", -3.55, 4.35)]:
+        add_ao(f"NPC_GroundAO_{n_tag}", nx, ny, oz, 0.78, 0.78, c)
+
+    # 2. Yellow Japanese tactile paving blocks (tenji) along Bus Stop boarding edge
+    make_box("Tenji_BusStop", (-4.35, 3.88, oz + 0.008), (3.40, 0.32, 0.016), M_YELLOW, None, c)
+
+    # 3. Evidence of an interrupted local routine on the bus stop bench:
+    #    a neatly folded navy umbrella + kraft-paper bakery parcel resting on the cedar seat!
+    make_tube_segment("Bench_UmbrellaBody", (-3.92, 5.06, oz + 0.51), (-3.50, 5.20, oz + 0.51), 0.024, M_UMBRELLA, c, segs=8)
+    make_tube_segment("Bench_UmbrellaTip",  (-3.50, 5.20, oz + 0.51), (-3.42, 5.23, oz + 0.51), 0.008, M_IRON, c, segs=6)
+    make_tube_segment("Bench_UmbrellaHdl",  (-3.92, 5.06, oz + 0.51), (-4.02, 5.03, oz + 0.51), 0.014, M_TIMBER, c, segs=6)
+    make_box("Bench_Parcel",      (-4.92, 5.14, oz + 0.58), (0.28, 0.22, 0.16), M_PARCEL, None, c, rot=(0, 0, 0.14))
+    make_box("Bench_ParcelTwine", (-4.92, 5.14, oz + 0.58), (0.29, 0.03, 0.17), M_WHITE, None, c, rot=(0, 0, 0.14))
+
+    # 4. 2 Parked Japanese Mamachari Bicycles (real human-scale anchors along the sidewalk!)
+    build_mamachari_bike("Bike_Machiya", -8.05, 5.65, oz, math.radians(-12), M_BIKE_A, c)
+    build_mamachari_bike("Bike_Kissa",    7.55, 5.55, oz, math.radians(164), M_BIKE_B, c)
+
+    # 5. Wooden Cafe A-Frame Chalkboard Menu Sign outside Kissa Cafe
+    build_cafe_aframe("Cafe_MenuBoard", 2.95, 5.10, oz, math.radians(-18), c)
+
+    # 6. Japanese Outdoor AC Condenser Units (shitsugaiki) tucked into narrow shop alleys
+    build_ac_condenser("AC_MachiyaAlley", -1.45, 6.85, oz, 0.0, c)
+    build_ac_condenser("AC_RamenAlley",   13.30, 6.85, oz, 0.0, c)
+
+    # 7. Corner Convex Traffic Mirror (kabu mira) at the West Intersection
+    build_convex_mirror("TrafficMirror_W", -11.05, 4.48, oz, math.radians(-38), c)
+
+    # 8. Metal Gutter Drain Grates (mizo) spaced along the North curb edge
+    for gi, gx in enumerate([-7.6, -1.2, 5.6, 17.8]):
+        make_box(f"DrainGrate_{gi}", (gx, 3.60, 0.010), (0.92, 0.30, 0.020), M_IRON, None, c)
+
+    # 9. Japanese Concrete Utility Poles (denchu) + High Overhead Catenary Cables (Z = 6.4..7.1m!)
+    poles_n = [(-10.5, 4.02, True), (-0.2, 4.02, False), (11.8, 4.02, True), (23.5, 4.02, False)]
+    for pi, (px_p, py_p, has_tr) in enumerate(poles_n):
+        build_utility_pole(f"Denchu_N_{pi}", px_p, py_p, oz, c, has_transformer=has_tr, yaw=0.0)
+    # Place South utility pole West of the intersection so 3/4 Overworld view stays 100% unobstructed!
+    build_utility_pole("Denchu_S_0", -19.6, -4.02, oz, c, has_transformer=False, yaw=math.pi)
+
+    # Longitudinal overhead power cables along the North sidewalk (high above all character faces!)
+    for pi in range(len(poles_n) - 1):
+        x0, y0, _ = poles_n[pi]
+        x1, y1, _ = poles_n[pi + 1]
+        for wi, (dy, z_h, sag) in enumerate([(-0.52, 7.18, 0.34), (0.0, 7.18, 0.30), (0.52, 7.18, 0.36), (-0.36, 6.58, 0.28)]):
+            build_catenary_wire(f"Wire_N_{pi}_{wi}", (x0, y0 + dy, oz + z_h), (x1, y1 + dy, oz + z_h), sag, M_WIRE, c)
+    # 2 Diagonal cross-intersection cables spanning high in the sky gap!
+    for wi, (dx, z_h, sag) in enumerate([(-0.18, 7.10, 0.30), (0.18, 6.55, 0.26)]):
+        build_catenary_wire(f"Wire_Cross_{wi}", (-10.5 + dx, 4.02, oz + z_h), (-19.6 + dx, -4.02, oz + z_h), sag, M_WIRE, c)
 
 
 def build_distant_city_horizon():

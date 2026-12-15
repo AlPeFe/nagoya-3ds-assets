@@ -2,6 +2,7 @@
 
 Assets 3D, texturas optimizadas y pipeline en **Blender 5.3** diseñados para un proyecto de estilo **Nintendo 3DS (GPU PICA200)** con dirección artística **seria y realista-estilizada** (inspirada en *Shin Megami Tensei IV*, *Tetsudou Nippon! Rosen Tabi*, *A-Train 3D* y *Shenmue*), pensados para ejecutarse en hardware real sin sobrecarga de geometría ni shaders pesados.
 
+![Sakae-machi Main Street — Paseo a Altura de Hombro (PSX/3DS)](renders/render_sakae_street_level_walk.png)
 ![Sakae-machi Main Street — Iluminación Urbana Seria (Tarde)](renders/render_main_street_serious_afternoon.png)
 ![Sakae-machi Main Street — Iluminación Urbana Seria (Noche con faros y comercios)](renders/render_main_street_serious_night.png)
 ![Sakae-machi Main Street — Vista 3/4 Avenida Día](renders/render_main_street_overworld_day.png)
