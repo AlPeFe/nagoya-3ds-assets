@@ -1,0 +1,96 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/scene_dreamcast_test/scene_dreamcast_test.glb" id="1_diorama"]
+[ext_resource type="Script" path="res://godot/dreamcast_bus_stop_controller.gd" id="2_ctrl"]
+[ext_resource type="Texture2D" path="res://assets/scene_sakae_pilot/textures/sky_nagoya_day_sunflowers_2k.hdr" id="3_sky"]
+
+[sub_resource type="PanoramaSkyMaterial" id="PanoramaSkyMaterial_DC"]
+panorama = ExtResource("3_sky")
+energy_multiplier = 1.38
+
+[sub_resource type="Sky" id="Sky_DC"]
+sky_material = SubResource("PanoramaSkyMaterial_DC")
+
+[sub_resource type="Environment" id="Environment_DC"]
+background_mode = 2
+sky = SubResource("Sky_DC")
+sky_rotation = Vector3(0, 0.55, 0)
+ambient_light_source = 3
+ambient_light_sky_contribution = 0.85
+ambient_light_color = Color(0.68, 0.78, 0.90, 1)
+ambient_light_energy = 0.92
+reflected_light_source = 1
+tonemap_mode = 4
+tonemap_exposure = 1.06
+fog_enabled = true
+fog_light_color = Color(0.80, 0.87, 0.94, 1)
+fog_light_energy = 1.0
+fog_density = 0.0014
+fog_aerial_perspective = 0.45
+fog_sky_affect = 0.25
+adjustment_enabled = true
+adjustment_brightness = 1.03
+adjustment_contrast = 1.04
+adjustment_saturation = 0.96
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_DCHUD"]
+content_margin_left = 14.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
+bg_color = Color(0.08, 0.11, 0.16, 0.78)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[node name="DreamcastBusStopTest" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_DC")
+
+[node name="SunDaylight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.809017, -0.408489, 0.422618, 0, 0.71934, 0.694658, -0.587785, -0.562291, 0.581958, 0, 20, 0)
+light_color = Color(1, 0.96, 0.89, 1)
+light_energy = 1.55
+shadow_enabled = true
+shadow_opacity = 0.62
+shadow_bias = 0.025
+shadow_normal_bias = 0.95
+shadow_blur = 1.15
+directional_shadow_max_distance = 65.0
+
+[node name="DreamcastDiorama" parent="." instance=ExtResource("1_diorama")]
+
+[node name="CameraRig" type="Node3D" parent="."]
+script = ExtResource("2_ctrl")
+
+[node name="Camera3D" type="Camera3D" parent="CameraRig"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.2, 1.72, 5.0)
+current = true
+fov = 38.0
+near = 0.15
+far = 220.0
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="Margin" type="MarginContainer" parent="HUD"]
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -54.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 12
+
+[node name="Panel" type="PanelContainer" parent="HUD/Margin"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_DCHUD")
+
+[node name="StatusLabel" type="Label" parent="HUD/Margin/Panel"]
+layout_mode = 2
+text = "TEST ESTILO DREAMCAST (桜ヶ丘 バス停)"
+horizontal_alignment = 1
