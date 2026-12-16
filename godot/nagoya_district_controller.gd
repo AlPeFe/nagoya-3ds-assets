@@ -13,6 +13,7 @@ extends Node3D
 ##         Callejón Sin Acera, Konbini y Templo, Fumikiri Sur, Seguir Bus)
 ##   [1-3] : 3 REAL CC0 Photographed 2K HDR Skies (Día Natural / Ocaso Japonés / Noche Urbana)
 ##   [B] : Pause / Resume live traffic & buses
+##   [V] : Mute / Unmute Nagoya Bus diesel engine & pneumatic audio
 ##   [H] : Show / Hide HUD overlay
 ##   [R] : Cycle 1080p / 720p HD / 400x240 Nintendo 3DS native resolution
 ##   [F11] : Toggle Fullscreen
@@ -85,10 +86,18 @@ var _bus_steer := 0.0
 var _bus_running := true
 var _bus_s := 52.3
 var _bus_wait := 3.6
+var _bus_speed := 0.0
+var _bus_depart_sfx_fired := false
 var _next_stop_idx := 1
 var _bus_pos := Vector3(1.2, 0.02, -5.25)
 var _bus_yaw := 0.0
 const BUS_CRUISE_SPEED := 8.2
+
+const BusEngineAudioScript := preload("res://godot/bus_engine_audio.gd")
+var _bus_audio: Node3D = null
+var _bus2_audio: Node3D = null
+var _audio_muted := false
+var _hud_telemetry_t := 0.0
 
 # Circulating traffic arrays: [{node, s, base_speed, outer}]
 var _outer_cars: Array[Dictionary] = []
@@ -114,9 +123,32 @@ func _ready() -> void:
 	_configure_district_materials(district_scene)
 	_setup_live_traffic()
 	_setup_citizens()
+	_setup_bus_audio()
 	_apply_bus_pose(_bus_s)
 	_apply_camera_preset(0)
 	_apply_lighting(0)
+
+func _setup_bus_audio() -> void:
+	# Explicit AudioListener3D on Camera3D for reliable 3D spatialization & Doppler across all presets + Godmode
+	var listener := AudioListener3D.new()
+	listener.name = "CameraAudioListener"
+	cam.add_child(listener)
+	listener.make_current()
+
+	if _bus_node != null:
+		_bus_audio = BusEngineAudioScript.new()
+		_bus_audio.name = "BusEngineAudio"
+		_bus_node.add_child(_bus_audio)
+		_bus_audio.setup(0.0, 1.0)
+
+	for car in _inner_cars:
+		var nd: Node3D = car["node"]
+		if nd != null and nd.name.begins_with("Bus2"):
+			_bus2_audio = BusEngineAudioScript.new()
+			_bus2_audio.name = "Bus2EngineAudio"
+			nd.add_child(_bus2_audio)
+			_bus2_audio.setup(-3.5, 0.955)
+			break
 
 func _configure_district_materials(node: Node) -> void:
 	if node is Node3D:
@@ -374,6 +406,8 @@ func _toggle_godmode(enable: bool) -> void:
 		_god_pitch = clampf(eul.x, -1.48, 1.48)
 		cam.fov = 52.0
 		_apply_god_camera()
+		if _bus_audio != null:
+			_bus_audio.set_cabin_mode(false)
 	else:
 		_set_mouse_capture(false)
 		_apply_camera_preset(_cam_preset)
@@ -397,38 +431,55 @@ func _process(delta: float) -> void:
 		_noren_nodes[i].rotation.x = _noren_base_x[i] + sin(_ambient_t * freq + phase) * 0.035
 
 	# 1. LIVE TRAFFIC: Bus #1 + 3 Outer Sculpted Cars + 2nd Bus + 3 Oncoming Inner Sculpted Cars!
+	var bus1_inst_spd := 0.0
+	var bus1_turning := false
+	var bus2_inst_spd := 0.0
+	var bus2_turning := false
+
 	if _bus_running:
 		if _bus_node != null:
 			var bus_step := 0.0
-			var bus_turning := false
 			if _bus_wait > 0.0:
 				_bus_wait -= delta
+				_bus_speed = lerpf(_bus_speed, 0.0, minf(1.0, delta * 9.0))
+				if not _bus_depart_sfx_fired and _bus_wait <= 1.25 and _bus_wait > 0.0:
+					_bus_depart_sfx_fired = true
+					if _bus_audio != null:
+						_bus_audio.trigger_departure_sequence()
 			else:
+				_bus_depart_sfx_fired = false
 				var target_s: float = STOP_S[_next_stop_idx]
 				var dist_ahead := fposmod(target_s - _bus_s, LOOP_TOTAL)
 				var cur_st := _loop_sample(_bus_s)
-				bus_turning = cur_st["turning"]
-				var max_spd := 4.8 if bus_turning else BUS_CRUISE_SPEED
-				var spd := max_spd
-				if dist_ahead < 14.0:
-					spd = clampf(dist_ahead * 0.60, 1.0, max_spd)
+				bus1_turning = cur_st["turning"]
+				var max_spd := 4.8 if bus1_turning else BUS_CRUISE_SPEED
+				var tgt_spd := max_spd
+				if dist_ahead < 16.0:
+					tgt_spd = clampf(dist_ahead * 0.54, 0.75, max_spd)
 				var prev_s: float = STOP_S[(_next_stop_idx + STOP_S.size() - 1) % STOP_S.size()]
 				var dist_since := fposmod(_bus_s - prev_s, LOOP_TOTAL)
-				if dist_since < 9.0:
-					spd = minf(spd, clampf(1.3 + dist_since * 0.72, 1.3, max_spd))
-				var step := spd * delta
+				if dist_since < 12.0:
+					tgt_spd = minf(tgt_spd, clampf(0.8 + dist_since * 0.68, 0.8, max_spd))
+				var accel_rate := 2.2 if tgt_spd > _bus_speed else 3.2
+				_bus_speed = lerpf(_bus_speed, tgt_spd, minf(1.0, delta * accel_rate))
+				var step := _bus_speed * delta
 				if step >= dist_ahead:
 					bus_step = dist_ahead
 					_bus_s = target_s
+					_bus_speed = 0.0
 					_bus_wait = 3.8
+					_bus_depart_sfx_fired = false
 					_next_stop_idx = (_next_stop_idx + 1) % STOP_S.size()
+					if _bus_audio != null:
+						_bus_audio.trigger_stop_arrival()
 					_refresh_hud()
 				else:
 					bus_step = step
 					_bus_s = fposmod(_bus_s + step, LOOP_TOTAL)
+			bus1_inst_spd = bus_step / maxf(0.0001, delta)
 			_apply_bus_pose(_bus_s)
 			_bus_wheel_spin = fposmod(_bus_wheel_spin + bus_step / 0.492, TAU)
-			_bus_steer = lerpf(_bus_steer, 0.28 if bus_turning else 0.0, minf(1.0, delta * 6.0))
+			_bus_steer = lerpf(_bus_steer, 0.28 if bus1_turning else 0.0, minf(1.0, delta * 6.0))
 			_spin_wheels(_bus_wheels, _bus_wheel_spin, _bus_steer)
 
 		# Outer loop cars yield cleanly behind Bus #1 and behind each other (zero clipping!)
@@ -481,6 +532,21 @@ func _process(delta: float) -> void:
 			car["spin"] = fposmod(float(car["spin"]) + ds / float(car["radius"]), TAU)
 			car["steer"] = lerpf(float(car["steer"]), -0.26 if nst["turning"] else 0.0, minf(1.0, delta * 6.0))
 			_spin_wheels(car["wheels"], float(car["spin"]), float(car["steer"]))
+			if nd.name.begins_with("Bus2"):
+				bus2_inst_spd = spd
+				bus2_turning = nst["turning"]
+
+	# 1b. UPDATE REAL-TIME DIESEL ENGINE & PNEUMATIC AUDIO FOR BOTH NAGOYA BUSES
+	if _bus_audio != null:
+		_bus_audio.update_powertrain(delta, bus1_inst_spd if _bus_running else 0.0, bus1_turning, (not _bus_running) or (_bus_wait > 0.0))
+	if _bus2_audio != null:
+		_bus2_audio.update_powertrain(delta, bus2_inst_spd if _bus_running else 0.0, bus2_turning, not _bus_running)
+
+	if (_cam_preset == 1 or _cam_preset == 7) and not _godmode:
+		_hud_telemetry_t += delta
+		if _hud_telemetry_t >= 0.15:
+			_hud_telemetry_t = 0.0
+			_refresh_hud()
 
 	# 2. LIVING WALKING CITIZENS patrolling sidewalks, side lane & Fumikiri!
 	for w in _walkers:
@@ -615,6 +681,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_B:
 				_bus_running = not _bus_running
 				_refresh_hud()
+			KEY_V:
+				_audio_muted = not _audio_muted
+				if _bus_audio != null: _bus_audio.set_muted(_audio_muted)
+				if _bus2_audio != null: _bus2_audio.set_muted(_audio_muted)
+				_refresh_hud()
 			KEY_R: _apply_res((_res_mode + 1) % 3)
 			KEY_F11:
 				var win := get_window()
@@ -641,6 +712,8 @@ func _apply_camera_preset(p: int) -> void:
 			target = _bus_pos + Vector3(0.0, 2.0, 0.0); distance = 14.5; yaw = -0.82; pitch = 0.16; cam.fov = 40.0
 	if p != 1:
 		_update_camera()
+	if _bus_audio != null:
+		_bus_audio.set_cabin_mode(p == 1 and not _godmode)
 	_refresh_hud()
 
 func _update_camera() -> void:
@@ -696,5 +769,9 @@ func _refresh_hud() -> void:
 		return
 	var cnames := ["Avenida 4 Carriles", "Cabina Bus (Loop)", "Circuito Aéreo", "Puente Peatonal", "Callejón Sin Acera", "Konbini y Templo", "Fumikiri Sur", "Seguir Bus"]
 	var bstate := "ON" if _bus_running else "PAUSA"
+	var astate := "MUTE" if _audio_muted else "ON"
 	var next_stop: String = STOP_NAMES[_next_stop_idx]
-	status_label.text = "名古屋バス案内  |  Próx: %s  |  %s  |  Cám: %s  |  Tráfico: %s  |  %s  |  [G] Godmode  [C] Cám  [1-3] Cielo" % [next_stop, tnames[_time_mode], cnames[_cam_preset], bstate, rnames[_res_mode]]
+	var tele := ""
+	if (_cam_preset == 1 or _cam_preset == 7) and _bus_audio != null:
+		tele = "  |  %s" % _bus_audio.get_telemetry_string()
+	status_label.text = "名古屋バス案内  |  Próx: %s%s  |  %s  |  Cám: %s  |  Tráfico: %s  |  Audio[V]: %s  |  [G] Godmode  [C] Cám  [1-3] Cielo" % [next_stop, tele, tnames[_time_mode], cnames[_cam_preset], bstate, astate]
