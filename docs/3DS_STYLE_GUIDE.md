@@ -7,9 +7,19 @@ Este documento define las normas artísticas y técnicas para los assets 3D de e
 ## 1. Dirección Artística (Seria y Realista-Estilizada)
 
 ### Referencias clave
+- ***Tokyo Bus Annai 2* (PS2, 2005) — referencia principal del reboot.** Tokio de 2005, rutas
+  reales de Toei Bus (反96, 早81, 上23), Hino Blue Ribbon con librea crema/verde *knuckle*,
+  paradas con nombre, tráfico y peatones densos, circulación por la izquierda. Ver
+  [`.agents/skills/3d-environment/references/tokyo-bus-annai-2.md`](../.agents/skills/3d-environment/references/tokyo-bus-annai-2.md).
+- *Tokyo Bus Guide* (Dreamcast, 1999) y su decomp pública
+  [`lhsazevedo/tbg-decomp`](https://github.com/lhsazevedo/tbg-decomp) — estructura de rutas,
+  paradas, objetos, penalizaciones y cámaras.
 - *Shin Megami Tensei IV* (3DS) — arquitectura urbana japonesa sobria, paletas desaturadas y atmósfera realista con bajo poligonaje.
 - *Tetsudou Nippon! Rosen Tabi* / *A-Train 3D* (3DS) — transporte público japonés reconocible, limpio y bien proporcionado.
 - *Shenmue* / *Yakuza* (era clásica) — barrios residenciales con detalle cotidiano (cables, bajantes, suciedad de lluvia, máquinas expendedoras, espejos de esquina).
+- **Personajes:** canon único punto 5 (`3d-character`): semi-chibi 4.6–4.9 cabezas, rostro
+  esculpido, cuerpo continuo, `DIFFUSE_BURLEY`. **Cel-shading y contornos de tinta
+  retirados** (antiguo bloque 6); no usar.
 
 ### Qué SÍ hacemos
 - **Paletas realistas y desaturadas:** grises cálidos, areniscas, madera envejecida, asfalto con rodadas, teja carbón, follaje verde oliva oscuro. El color saturado se reserva **solo** a elementos reales que destacan en una calle japonesa (buzón rojo `〒`, franja azul del bus de Nagoya, pavimento táctil amarillo gastado, espejo naranja).
@@ -19,7 +29,12 @@ Este documento define las normas artísticas y técnicas para los assets 3D de e
 
 ### Qué EVITAMOS
 - **Sin contornos *cartoon* (`Solidify` / *inverted-hull*):** duplican el número de triángulos en hardware real y dan aspecto infantil/cómic.
+- **Sin cel-shading (`DIFFUSE_TOON`) ni personajes cartoon/chibi:** el único canon es el
+  punto 5 semi-chibi realista; el estilo Pokémon cel-shading quedó retirado.
 - **Sin colores "pop" ni proporciones *chibi*:** nada de árboles fucsia/neón ni bloques planos sin textura.
+- **Sin repetición de puertas/ventanas/fachadas:** aplicar las reglas pass/fail de
+  [`.agents/skills/3d-environment/references/city-density-and-variety.md`](../.agents/skills/3d-environment/references/city-density-and-variety.md).
+- **Sin anacronismos:** el reboot es Tokio 2005 (sin smartphones, QR, logos o pantallas de la era Reiwa).
 - **Sin mapas PBR costosos en tiempo real:** en PICA200 no usamos mapas *metallic/roughness/normal* 4K; toda la riqueza visual vive en **albedo bien pintado + *lightmap/Vertex AO* horneado + emisivo puntual**.
 
 ---
