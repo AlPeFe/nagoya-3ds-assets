@@ -24,7 +24,7 @@ var _s_door_open: AudioStream
 var _s_door_close: AudioStream
 
 # Powertrain state
-var rpm: float = 592.0
+var rpm: float = 520.0
 var throttle: float = 0.0
 var gear: int = 1
 var speed_mps: float = 0.0
@@ -170,14 +170,14 @@ func update_powertrain(delta: float, inst_speed_mps: float, is_turning: bool = f
 		elif gear == 2 and speed_mps < 2.0:
 			gear = 1
 
-	var ratio := 405.0 if gear == 1 else (228.0 if gear == 2 else 150.0)
-	var base_rpm := 592.0 + speed_mps * ratio
+	var ratio := 215.0 if gear == 1 else (128.0 if gear == 2 else 84.0)
+	var base_rpm := 520.0 + speed_mps * ratio
 	# Torque converter slip when pulling away from a stop
-	var tc_slip := 240.0 * maxf(0.0, _smooth_accel) * (1.0 - minf(1.0, speed_mps / 4.2))
-	var turn_drag := 65.0 if (is_turning and speed_mps > 1.0) else 0.0
-	var tgt_rpm := clampf(base_rpm + tc_slip + turn_drag, 585.0, 2100.0)
+	var tc_slip := 155.0 * maxf(0.0, _smooth_accel) * (1.0 - minf(1.0, speed_mps / 4.2))
+	var turn_drag := 45.0 if (is_turning and speed_mps > 1.0) else 0.0
+	var tgt_rpm := clampf(base_rpm + tc_slip + turn_drag, 515.0, 1380.0)
 	if is_waiting:
-		tgt_rpm = 592.0
+		tgt_rpm = 520.0
 
 	var tgt_thr := 0.0
 	if not is_waiting and speed_mps > 0.05:
@@ -198,18 +198,18 @@ func update_powertrain(delta: float, inst_speed_mps: float, is_turning: bool = f
 	var cabin_trim := -3.5 if _in_cabin else 0.0
 	var base_db := master_gain_db + cabin_trim
 
-	# Pitch scaling directly linked to simulated diesel RPM & axle velocity
-	_p_idle.pitch_scale  = clampf((rpm / 592.0) * pitch_variant, 0.86, 2.25)
-	_p_load.pitch_scale  = clampf((rpm / 1380.0) * pitch_variant, 0.52, 1.68)
-	_p_trans.pitch_scale = clampf((0.46 + speed_mps * 0.135) * pitch_variant, 0.44, 1.85)
-	_p_tire.pitch_scale  = clampf(0.65 + speed_mps * 0.058, 0.65, 1.32)
+	# Deep restrained heavy-diesel pitch scaling (never shrill or high-pitched!)
+	_p_idle.pitch_scale  = clampf((rpm / 520.0) * pitch_variant, 0.88, 1.55)
+	_p_load.pitch_scale  = clampf((rpm / 960.0) * pitch_variant, 0.68, 1.38)
+	_p_trans.pitch_scale = clampf((0.55 + speed_mps * 0.085) * pitch_variant, 0.52, 1.32)
+	_p_tire.pitch_scale  = clampf(0.65 + speed_mps * 0.055, 0.65, 1.22)
 
-	# Smooth crossfade from crisp 592 RPM diesel clatter -> throaty diesel load bark
-	var load_blend := clampf((rpm - 660.0) / 720.0, 0.0, 1.0) * (0.42 + 0.58 * throttle)
-	var idle_lin := (1.0 - 0.65 * load_blend) * 0.68
-	var load_lin := load_blend * (0.76 + 0.34 * throttle)
-	var trans_lin := clampf(speed_mps / 7.8, 0.0, 1.0) * (0.14 + 0.15 * throttle)
-	var tire_lin := pow(clampf(speed_mps / 8.2, 0.0, 1.0), 1.35) * 0.36
+	# Smooth crossfade from deep 520 RPM heavy idle -> throaty low-revving diesel load bark
+	var load_blend := clampf((rpm - 575.0) / 420.0, 0.0, 1.0) * (0.45 + 0.55 * throttle)
+	var idle_lin := (1.0 - 0.68 * load_blend) * 0.72
+	var load_lin := load_blend * (0.76 + 0.30 * throttle)
+	var trans_lin := clampf(speed_mps / 7.8, 0.0, 1.0) * (0.09 + 0.08 * throttle)
+	var tire_lin := pow(clampf(speed_mps / 8.2, 0.0, 1.0), 1.35) * 0.34
 
 	_p_idle.volume_db  = linear_to_db(maxf(0.001, idle_lin)) + base_db
 	_p_load.volume_db  = linear_to_db(maxf(0.0005, load_lin)) + base_db

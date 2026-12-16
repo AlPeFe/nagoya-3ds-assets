@@ -82,170 +82,149 @@ def make_pinkish_noise(n: int, rng: np.random.Generator, beta: float = 1.0) -> n
 
 def synth_inline6_diesel(duration_target: float, rpm: float, load_amt: float, seed: int) -> np.ndarray:
     """
-    Physically modeled 4-stroke inline-6 heavy diesel engine matched directly to real
-    diesel idle acoustics (592 RPM / 29.6 Hz firing, crest ~4.0, cast-iron block
-    formants at 440 Hz / 820 Hz / 1080 Hz, steep rolloff above 1250 Hz, strong 59 Hz chest).
-    Exact integer number of 6-cylinder 4-stroke cycles -> 100% click-free seamless loop!
+    Deep, heavy, low-revving 7.8L Japanese city bus inline-6 diesel (Isuzu Erga / Fuso Aero Star).
+    - Warm, overlapping heavy cast-iron throb (NO sharp card-in-fan plastic flutter!).
+    - Deep dark diesel tone: strong 45-180 Hz chest & muffler body, warm 180-520 Hz engine block,
+      steep natural acoustic-hood rolloff above 650-800 Hz (never high-pitched or piercing!).
+    - Exact integer number of 6-cylinder cycles -> 100% click-free seamless loop!
     """
     rng = np.random.default_rng(seed)
-    f_fire_nom = (rpm / 60.0) * 3.0       # 3 firings/rev (592 RPM -> 29.6 Hz)
-    f_cycle_nom = f_fire_nom / 6.0        # full 6-cylinder 4-stroke cycle (~4.93 Hz)
+    f_fire_nom = (rpm / 60.0) * 3.0       # 3 firings/rev (520 RPM -> 26.0 Hz; 960 RPM -> 48.0 Hz)
+    f_cycle_nom = f_fire_nom / 6.0        # full 6-cylinder 4-stroke cycle
     n_cycles = max(5, int(round(duration_target * f_cycle_nom)))
     dur = n_cycles / f_cycle_nom
     n = int(round(dur * SR))
     t = np.arange(n, dtype=np.float64) / SR
 
-    # Subtle periodic governor micro-fluctuation (gives natural living engine cadence)
+    # Subtle periodic governor micro-breathing
     phase_mod = (
-        0.0035 * np.sin(2.0 * np.pi * 2.0 * t / dur)
-        + 0.0022 * np.cos(2.0 * np.pi * 5.0 * t / dur + 0.7)
+        0.0028 * np.sin(2.0 * np.pi * 2.0 * t / dur)
+        + 0.0018 * np.cos(2.0 * np.pi * 5.0 * t / dur + 0.7)
     )
     n_firings = n_cycles * 6
     period_samp = n / float(n_firings)
 
-    # Distinct per-cylinder compression & injector knock amplitudes (creates real diesel "galope")
-    cyl_amp = np.array([1.12, 0.88, 1.04, 0.92, 1.16, 0.84], dtype=np.float64)
-    cyl_knock = np.array([1.28, 0.78, 1.06, 0.86, 1.32, 0.74], dtype=np.float64)
+    # Gentle natural cylinder variance (subtle organic lope, NO harsh slapping spikes)
+    cyl_amp = np.array([1.05, 0.96, 1.02, 0.97, 1.06, 0.94], dtype=np.float64)
 
-    # 1. Discrete per-cylinder combustion impulses & crisp cast-iron diesel knock!
+    # 1. Overlapping heavy rounded cylinder pressure waves (soft 4ms rise, 16ms decay -> ZERO plastic flap!)
     pulse_exhaust = np.zeros(n, dtype=np.float64)
-    pulse_knock = np.zeros(n, dtype=np.float64)
-
-    exh_len = int(min(period_samp * 1.15, SR * 0.042))
+    exh_len = int(min(period_samp * 1.65, SR * 0.065))
     exh_t = np.arange(exh_len, dtype=np.float64) / SR
-    tau_rise = 0.0014 if load_amt > 0.5 else 0.0018
-    tau_fall = 0.0075 if load_amt > 0.5 else 0.0092
+    tau_rise = 0.0032 if load_amt > 0.5 else 0.0042
+    tau_fall = 0.0135 if load_amt > 0.5 else 0.0185
     exh_shape = (1.0 - np.exp(-exh_t / tau_rise)) * np.exp(-exh_t / tau_fall)
     exh_shape -= np.mean(exh_shape)
 
-    # Crisp diesel piston-slap / injection knock: sharp 14ms decaying metallic-woody impulse
-    knk_len = int(SR * 0.016)
-    knk_t = np.arange(knk_len, dtype=np.float64) / SR
-    knk_env = (1.0 - np.exp(-knk_t / 0.00028)) * np.exp(-knk_t / 0.0028)
+    # Soft, muffled cast-iron combustion thump inside insulated bus rear bay (NOT a crisp click!)
+    pulse_block = np.zeros(n, dtype=np.float64)
+    blk_len = int(SR * 0.024)
+    blk_t = np.arange(blk_len, dtype=np.float64) / SR
+    blk_env = (1.0 - np.exp(-blk_t / 0.0024)) * np.exp(-blk_t / 0.0075)
 
     for k in range(n_firings):
         ci = k % 6
-        # Slight organic timing jitter (real mechanical fuel pump / injector variance)
-        jitter = rng.uniform(-0.0007, 0.0007) * SR
+        jitter = rng.uniform(-0.0006, 0.0006) * SR
         idx0 = int(round(k * period_samp + jitter + phase_mod[int(k * period_samp) % n] * period_samp)) % n
 
-        # Exhaust pressure puff
-        amp = cyl_amp[ci] * rng.uniform(0.90, 1.10)
+        amp = cyl_amp[ci] * rng.uniform(0.94, 1.06)
         idxs = (idx0 + np.arange(exh_len)) % n
         pulse_exhaust[idxs] += amp * exh_shape
 
-        # Broadband mechanical diesel combustion knock (pure noise impulse -> ZERO synthetic sine ring!)
-        k_amp = cyl_knock[ci] * rng.uniform(0.76, 1.28)
-        k_burst = rng.standard_normal(knk_len)
-        k_idxs = (idx0 + np.arange(knk_len)) % n
-        pulse_knock[k_idxs] += k_amp * knk_env * k_burst
+        b_amp = cyl_amp[ci] * rng.uniform(0.88, 1.12)
+        b_idxs = (idx0 + np.arange(blk_len)) % n
+        pulse_block[b_idxs] += b_amp * blk_env * rng.standard_normal(blk_len)
 
-    # 2. Low-frequency crankshaft & 2x chest harmonics (59 Hz dominant, 29.6 Hz secondary — matching ref!)
-    base_phase = 2.0 * np.pi * (n_firings * t / dur + 0.14 * phase_mod)
+    # 2. Deep heavy inline-6 crankshaft & muffler body harmonics (focused in 26-180 Hz!)
+    base_phase = 2.0 * np.pi * (n_firings * t / dur + 0.12 * phase_mod)
     sub_phase = 2.0 * np.pi * (n_cycles * t / dur)
     low_body = (
-        0.42 * np.sin(base_phase)                                    # 1x firing (29.6 Hz @ idle)
-        + 0.96 * np.sin(2.0 * base_phase + 0.35)                     # 2x firing (59.2 Hz — dominant chest!)
-        + (0.42 + 0.24 * load_amt) * np.sin(3.0 * base_phase + 1.0)  # 3x firing (88.8 Hz)
-        + (0.26 + 0.20 * load_amt) * np.sin(4.0 * base_phase + 0.5)  # 4x firing (118.4 Hz warm body)
-        + (0.16 + 0.16 * load_amt) * np.sin(5.0 * base_phase + 1.7)  # 5x firing (148 Hz)
-        + 0.30 * np.sin(4.0 * sub_phase + 0.4)                       # ~19.7 Hz lope modulation
-        + 0.28 * np.sin(8.0 * sub_phase + 1.2)                       # ~39.5 Hz crank harmonic
-        + 0.46 * np.sin(16.0 * sub_phase + 0.8)                      # ~78.9 Hz mechanical body mode
+        0.58 * np.sin(base_phase)                                    # 1x firing (26 Hz idle / 48 Hz load)
+        + 0.92 * np.sin(2.0 * base_phase + 0.30)                     # 2x firing (52 Hz idle / 96 Hz load — heavy chest!)
+        + (0.44 + 0.24 * load_amt) * np.sin(3.0 * base_phase + 1.0)  # 3x firing (78 Hz / 144 Hz diesel throat)
+        + (0.20 + 0.16 * load_amt) * np.sin(4.0 * base_phase + 0.5)  # 4x firing (104 Hz / 192 Hz)
+        + (0.08 + 0.10 * load_amt) * np.sin(5.0 * base_phase + 1.4)  # 5x firing
+        + 0.34 * np.sin(3.0 * sub_phase + 0.5)                       # 1/2 firing crankshaft rumble
+        + 0.26 * np.sin(2.0 * sub_phase + 1.2)                       # 1/3 firing bus chassis vibration
+        + 0.20 * np.sin(8.0 * sub_phase + 0.8)                       # deep mechanical resonance
     )
 
-    # 3. Exhaust air-turbulence & cast-iron manifold body (FULL 90-360 Hz band matching YouTube ref!)
+    # 3. Warm continuous muffler exhaust gas turbulence (gently modulated ±22%, never choppy!)
     pulse_env = np.clip(pulse_exhaust / (np.max(np.abs(pulse_exhaust)) + 1e-9), -1.0, 1.0)
-    gas_noise = make_pinkish_noise(n, rng, beta=1.05)
-    gas_mod = gas_noise * (0.42 + 0.58 * np.maximum(0.0, pulse_env))
+    gas_noise = make_pinkish_noise(n, rng, beta=1.45)
+    gas_mod = gas_noise * (0.78 + 0.22 * np.maximum(0.0, pulse_env))
 
     p_norm = pulse_exhaust / (np.std(pulse_exhaust) + 1e-9)
     l_norm = low_body / (np.std(low_body) + 1e-9)
     g_norm = gas_mod / (np.std(gas_mod) + 1e-9)
-    low_raw = p_norm * (0.58 + 0.16 * load_amt) + l_norm * 0.56 + g_norm * (0.62 + 0.26 * load_amt)
+    low_raw = p_norm * (0.46 + 0.16 * load_amt) + l_norm * 0.62 + g_norm * (0.64 + 0.24 * load_amt)
 
     def exhaust_eq(f):
-        lp_cut = 460.0 if load_amt < 0.5 else 920.0
-        g = bandpass_gain(f, 30.0, lp_cut, order=2.0)
-        g *= resonant_peak(f, 62.0 if load_amt < 0.5 else 118.0, 1.3, 6.2)   # 45-90 Hz chest (~44% energy)
-        g *= resonant_peak(f, 145.0 if load_amt < 0.5 else 235.0, 1.2, 4.5)  # 90-180 Hz warm engine block!
-        g *= resonant_peak(f, 275.0 if load_amt < 0.5 else 380.0, 1.3, 4.2)  # 180-360 Hz manifold body!
+        # Dark, heavy bus exhaust — steep rolloff above 340 Hz (idle) / 620 Hz (load)
+        lp_cut = 340.0 if load_amt < 0.5 else 620.0
+        g = bandpass_gain(f, 24.0, lp_cut, order=2.4)
+        g *= resonant_peak(f, 56.0 if load_amt < 0.5 else 98.0, 1.2, 6.2)    # deep heavy bus sub-chest
+        g *= resonant_peak(f, 130.0 if load_amt < 0.5 else 205.0, 1.3, 4.2)  # warm cast-iron muffler growl
+        g *= resonant_peak(f, 240.0 if load_amt < 0.5 else 340.0, 1.4, 2.6)  # low-mid diesel body
         return g
 
     exhaust_shaped = fft_eq(low_raw, exhaust_eq)
     exhaust_shaped /= (np.std(exhaust_shaped) + 1e-9)
 
-    # 4. Shape broadband cast-iron diesel clatter to EXACT reference band energy:
-    #    Warm 400-1200 Hz knock (~10% in 720-1440 Hz, ~5.5% in 360-720 Hz), smooth rolloff above 1250 Hz!
-    def clatter_eq(f):
-        g = bandpass_gain(f, 220.0, 1320.0 if load_amt < 0.5 else 1750.0, order=2.2)
-        g *= resonant_peak(f, 440.0, 1.8, 3.4)   # hollow cast-iron block
-        g *= resonant_peak(f, 840.0, 1.9, 4.4)   # diesel combustion knock
-        g *= resonant_peak(f, 1085.0, 2.2, 3.8)  # crisp injector clack
-        g += 0.28 * bandpass_gain(f, 1300.0, 4600.0, order=2.0)
+    # 4. Warm muffled cast-iron diesel combustion texture (160-780 Hz, dark & heavy — NO plastic slap!)
+    def block_eq(f):
+        lp_cut = 720.0 if load_amt < 0.5 else 960.0
+        g = bandpass_gain(f, 150.0, lp_cut, order=2.8)
+        g *= resonant_peak(f, 280.0, 1.5, 3.2)   # heavy iron block warmth
+        g *= resonant_peak(f, 520.0, 1.8, 2.6)   # muted diesel knock (well below harsh 1-2 kHz!)
+        # Tiny trace of distant mechanical valvetrain air (-18 dB, zero buzz)
+        g += 0.08 * bandpass_gain(f, 750.0, 1800.0, order=2.4)
         return g
 
-    knock_shaped = fft_eq(pulse_knock, clatter_eq)
-    knock_shaped /= (np.std(knock_shaped) + 1e-9)
+    block_shaped = fft_eq(pulse_block, block_eq)
+    block_shaped /= (np.std(block_shaped) + 1e-9)
 
-    # 5. Cooling fan / belt / valvetrain mechanical air layer (natural engine-bay room ambience)
-    mech_noise = make_pinkish_noise(n, rng, beta=0.95)
-    mech_shaped = fft_eq(
-        mech_noise,
-        lambda f: bandpass_gain(f, 160.0, 3800.0, order=1.6)
-        * resonant_peak(f, 260.0, 1.4, 3.0)
-        * resonant_peak(f, 920.0, 1.6, 2.2),
-    )
-    mech_shaped *= (0.72 + 0.28 * np.maximum(0.0, pulse_env))
-    mech_shaped /= (np.std(mech_shaped) + 1e-9)
+    # 5. Deep engine-bay cooling fan & intake airflow (warm brown-pink rush, NO high hiss!)
+    fan_noise = make_pinkish_noise(n, rng, beta=1.55)
+    fan_shaped = fft_eq(fan_noise, lambda f: bandpass_gain(f, 95.0, 950.0, order=2.2))
+    fan_shaped *= (0.90 + 0.10 * np.maximum(0.0, pulse_env))
+    fan_shaped /= (np.std(fan_shaped) + 1e-9)
 
-    # 6. Subtle turbocharger airflow under load only
-    turbo = np.zeros(n, dtype=np.float64)
-    if load_amt > 0.5:
-        n_t = int(round(2050.0 * dur))
-        t_whistle = np.sin(2.0 * np.pi * n_t * t / dur)
-        t_air = fft_eq(make_pinkish_noise(n, rng, beta=0.75), lambda f: bandpass_gain(f, 1450.0, 3400.0, order=2.6))
-        t_air /= (np.std(t_air) + 1e-9)
-        turbo = (0.16 * t_whistle + 0.84 * t_air) * 0.065
-
-    # Match exact YouTube reference balance: ~24% (20-45), ~44% (45-90), ~13% (90-360), ~15% (360-1440), crest ~4.0!
-    knock_gain = 0.40 if load_amt < 0.5 else 0.34
-    mech_gain  = 0.28 if load_amt < 0.5 else 0.28
-    mix = exhaust_shaped * 0.84 + knock_shaped * knock_gain + mech_shaped * mech_gain + turbo
+    # Blend: overwhelmingly warm, heavy, deep diesel rumble + subtle muted iron throb
+    block_gain = 0.22 if load_amt < 0.5 else 0.20
+    fan_gain   = 0.24 if load_amt < 0.5 else 0.28
+    mix = exhaust_shaped * 0.88 + block_shaped * block_gain + fan_shaped * fan_gain
     mix /= (np.std(mix) + 1e-9)
-    return np.tanh(mix * 0.27)
+    return np.tanh(mix * 0.42)
 
 
 def synth_turbo_trans_loop(duration: float = 4.0, seed: int = 303) -> np.ndarray:
-    """Signature Japanese city bus gearbox planetary hum + soft turbo airflow."""
+    """Deep, understated Japanese city bus rear-axle differential & gearbox hum (NO shrill whine!)."""
     rng = np.random.default_rng(seed)
     n = int(round(duration * SR))
     t = np.arange(n, dtype=np.float64) / SR
 
-    # Soft mechanical gear mesh (dominated by resonant filtered air/mesh noise, subtle tonal core)
-    k1 = int(round(390.0 * duration))
-    k2 = int(round(780.0 * duration))
-    kt = int(round(2180.0 * duration))
+    # Lower, warmer planetary differential tones (230 Hz / 460 Hz) + soft filtered drivetrain air
+    k1 = int(round(230.0 * duration))
+    k2 = int(round(460.0 * duration))
 
-    am = 1.0 + 0.08 * np.sin(2.0 * np.pi * int(round(11.0 * duration)) * t / duration)
+    am = 1.0 + 0.06 * np.sin(2.0 * np.pi * int(round(9.0 * duration)) * t / duration)
     gear_tone = (
-        0.52 * np.sin(2.0 * np.pi * k1 * t / duration)
-        + 0.20 * np.sin(2.0 * np.pi * k2 * t / duration + 0.4)
+        0.55 * np.sin(2.0 * np.pi * k1 * t / duration)
+        + 0.18 * np.sin(2.0 * np.pi * k2 * t / duration + 0.4)
     ) * am
-    turbo_tone = 0.14 * np.sin(2.0 * np.pi * kt * t / duration)
 
-    air = make_pinkish_noise(n, rng, beta=1.0)
+    air = make_pinkish_noise(n, rng, beta=1.35)
     air_bp = fft_eq(
         air,
-        lambda f: bandpass_gain(f, 320.0, 2900.0, order=2.2)
-        * resonant_peak(f, 390.0, 3.2, 6.0)
-        * resonant_peak(f, 780.0, 3.5, 4.5)
-        * resonant_peak(f, 2180.0, 4.0, 3.0),
+        lambda f: bandpass_gain(f, 180.0, 1250.0, order=2.4)
+        * resonant_peak(f, 230.0, 2.4, 4.5)
+        * resonant_peak(f, 460.0, 2.6, 3.0),
     )
     air_bp /= (np.std(air_bp) + 1e-9)
 
-    mix = gear_tone * 0.24 + turbo_tone * 0.12 + air_bp * 0.72
-    return fft_eq(mix, lambda f: bandpass_gain(f, 220.0, 3400.0, order=2.0))
+    mix = gear_tone * 0.22 + air_bp * 0.78
+    return fft_eq(mix, lambda f: bandpass_gain(f, 140.0, 1400.0, order=2.4))
 
 
 def synth_tire_road_loop(duration: float = 4.0, seed: int = 404) -> np.ndarray:
@@ -413,12 +392,12 @@ def render_drive_preview(idle, load, trans, tire, brake, d_open, d_close) -> np.
         else:
             spd[i] = 0.0
 
-    # Simulate exact 3-gear RPM & throttle curves (same math as godot/bus_engine_audio.gd!)
-    rpm = np.full(n, 592.0, dtype=np.float64)
+    # Simulate authentic low-revving heavy diesel 3-gear RPM curve (520 -> 1320 RPM, never high-pitched!)
+    rpm = np.full(n, 520.0, dtype=np.float64)
     throttle = np.zeros(n, dtype=np.float64)
     gear = 1
     shift_timer = 0.0
-    cur_rpm = 592.0
+    cur_rpm = 520.0
     cur_thr = 0.0
     dt = 1.0 / SR
     accel = np.gradient(spd, dt)
@@ -428,43 +407,42 @@ def render_drive_preview(idle, load, trans, tire, brake, d_open, d_close) -> np.
         a = accel[i]
         if shift_timer > 0.0:
             shift_timer -= dt
-        # Gear shift logic with hysteresis
+        # Heavy diesel shifts early with torque (never revving shrill!)
         if gear == 1 and v > 3.1:
-            gear = 2; shift_timer = 0.26
+            gear = 2; shift_timer = 0.28
         elif gear == 2 and v > 5.8:
-            gear = 3; shift_timer = 0.26
+            gear = 3; shift_timer = 0.28
         elif gear == 3 and v < 4.5:
             gear = 2
         elif gear == 2 and v < 2.0:
             gear = 1
 
-        ratios = (0.0, 405.0, 228.0, 150.0)
-        base_rpm = 592.0 + v * ratios[gear]
-        # Torque converter slip on takeoff
-        slip = 240.0 * max(0.0, a) * (1.0 - min(1.0, v / 4.0))
-        tgt_rpm = np.clip(base_rpm + slip, 585.0, 2100.0)
-        tgt_thr = np.clip(0.18 + 0.55 * max(0.0, a) + 0.03 * v, 0.0, 1.0) if v > 0.05 else 0.0
+        ratios = (0.0, 215.0, 128.0, 84.0)
+        base_rpm = 520.0 + v * ratios[gear]
+        slip = 155.0 * max(0.0, a) * (1.0 - min(1.0, v / 4.2))
+        tgt_rpm = np.clip(base_rpm + slip, 515.0, 1380.0)
+        tgt_thr = np.clip(0.20 + 0.55 * max(0.0, a) + 0.03 * v, 0.0, 1.0) if v > 0.05 else 0.0
         if a < -0.5:
-            tgt_thr = 0.08  # engine braking
+            tgt_thr = 0.08
         if shift_timer > 0.0:
-            tgt_thr *= 0.25  # realistic torque dip during gear change!
+            tgt_thr *= 0.24
 
-        rate = 4.5 if tgt_rpm > cur_rpm else 6.0
+        rate = 4.0 if tgt_rpm > cur_rpm else 5.2
         cur_rpm += (tgt_rpm - cur_rpm) * min(1.0, dt * rate)
-        cur_thr += (tgt_thr - cur_thr) * min(1.0, dt * 6.5)
+        cur_thr += (tgt_thr - cur_thr) * min(1.0, dt * 6.0)
         rpm[i] = cur_rpm
         throttle[i] = cur_thr
 
-    # Resample engine, transmission & tire loops
-    s_idle = resample_pitch_stream(idle, np.clip(rpm / 592.0, 0.85, 2.2))
-    s_load = resample_pitch_stream(load, np.clip(rpm / 1380.0, 0.52, 1.65))
-    s_trans = resample_pitch_stream(trans, np.clip(0.45 + spd * 0.14, 0.45, 1.85))
-    s_tire = resample_pitch_stream(tire, np.clip(0.65 + spd * 0.06, 0.65, 1.30))
+    # Deep restrained pitch ranges so engine NEVER sounds sharp or high-pitched!
+    s_idle = resample_pitch_stream(idle, np.clip(rpm / 520.0, 0.88, 1.55))
+    s_load = resample_pitch_stream(load, np.clip(rpm / 960.0, 0.68, 1.38))
+    s_trans = resample_pitch_stream(trans, np.clip(0.55 + spd * 0.085, 0.55, 1.32))
+    s_tire = resample_pitch_stream(tire, np.clip(0.65 + spd * 0.055, 0.65, 1.22))
 
-    load_blend = np.clip((rpm - 660.0) / 720.0, 0.0, 1.0) * (0.45 + 0.55 * throttle)
-    idle_gain = (1.0 - 0.65 * load_blend) * 0.72
-    load_gain = load_blend * (0.74 + 0.34 * throttle)
-    trans_gain = np.clip(spd / 7.5, 0.0, 1.0) * (0.14 + 0.12 * throttle)
+    load_blend = np.clip((rpm - 575.0) / 420.0, 0.0, 1.0) * (0.45 + 0.55 * throttle)
+    idle_gain = (1.0 - 0.68 * load_blend) * 0.72
+    load_gain = load_blend * (0.76 + 0.30 * throttle)
+    trans_gain = np.clip(spd / 7.8, 0.0, 1.0) * (0.09 + 0.08 * throttle)
     tire_gain = np.clip(spd / 8.2, 0.0, 1.0) ** 1.3 * 0.34
 
     mix = s_idle * idle_gain + s_load * load_gain + s_trans * trans_gain + s_tire * tire_gain
@@ -486,9 +464,9 @@ def render_drive_preview(idle, load, trans, tire, brake, d_open, d_close) -> np.
 
 
 if __name__ == "__main__":
-    print("Synthesizing Nagoya City Bus NS-355 Diesel Audio Assets (matched to real diesel idle ref)...")
-    idle = synth_inline6_diesel(6.0, rpm=592.0, load_amt=0.08, seed=101)
-    load = synth_inline6_diesel(4.0, rpm=1380.0, load_amt=0.92, seed=202)
+    print("Synthesizing Deep Heavy Nagoya City Bus NS-355 Diesel Audio Assets (520 RPM idle / 960 RPM load)...")
+    idle = synth_inline6_diesel(6.0, rpm=520.0, load_amt=0.06, seed=101)
+    load = synth_inline6_diesel(4.0, rpm=960.0, load_amt=0.90, seed=202)
     trans = synth_turbo_trans_loop(4.0, seed=303)
     tire = synth_tire_road_loop(4.0, seed=404)
     brake = synth_air_brake_stop(seed=505)
