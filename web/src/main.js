@@ -1,53 +1,61 @@
-// SHIBUYA STREET GOLFER — Fast-Paced Dynamic Three.js Browser Game
-// Inspired by PS2 Street Golfer (Polygon Magic, 2002) with crisp real-time dynamic flow!
+// SHIBUYA STREET GOLFER — Arcade POV Urban Golf Engine (Three.js r169)
+// - Real Blender 3d-environment 40-building Shibuya 2005 city w/ 3 winding 90° holes!
+// - PSX 3d-character Golfer Hero "Ren" (Crimson Blazer + Pompadour) + swappable Emerald Golfer [P]!
+// - Realistic compact golf ball (R=3.2cm), tight controlled bounce (no superball!), 1:1 block scale
+// - Real-time 3D dotted trajectory arc WITH building wall-carom bounce prediction!
+// - Immersive Over-The-Shoulder / Ball-Chase POV Camera [C], Hit-Stop, FOV Rush & Arcade Skill Rings!
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/GLTFLoader.js';
 import { StreetGolfAudio } from './audio.js';
-import { StreetCourseBuilder, createSkyDome } from './course.js';
+import { ShibuyaWorldManager, HOLE_DEFS, createSkyDome } from './course.js';
 import { StreetGolfHUD } from './hud.js';
 
+// Calibrated 1:1 to real 115-158 Yard winding Shibuya city blocks!
 const CLUBS = [
-  { code: '1W', name: 'DRIVER',    yards: 235, speed: 46.5, loft: 14.5 },
-  { code: '4W', name: 'FAIRWAY',   yards: 200, speed: 41.8, loft: 16.5 },
-  { code: '5I', name: 'LOW PUNCH', yards: 155, speed: 36.8, loft: 10.5 }, // Pierces cleanly under JR Yamanote!
-  { code: '7I', name: 'MID IRON',  yards: 125, speed: 32.0, loft: 26.0 },
-  { code: 'AW', name: 'APPROACH',  yards:  88, speed: 26.2, loft: 38.0 },
-  { code: 'PT', name: 'PUTTER',    yards:  32, speed: 15.5, loft:  0.0 },
+  { code: '1W', name: 'DRIVER',    yards: 135, speed: 36.2, loft: 14.5 },
+  { code: '3W', name: 'LOW LASER', yards: 110, speed: 32.5, loft: 11.0 }, // Pierces cleanly under JR Yamanote!
+  { code: '5I', name: 'PUNCH',     yards:  88, speed: 28.5, loft: 17.0 },
+  { code: '7I', name: 'MID IRON',  yards:  68, speed: 24.5, loft: 27.5 },
+  { code: 'PW', name: 'WEDGE',     yards:  44, speed: 19.5, loft: 42.0 },
+  { code: 'PT', name: 'PUTTER',    yards:  22, speed: 12.2, loft:  0.0 },
 ];
 
-const GRAVITY = 12.2; // Crisp, responsive arcade golf gravity (less floaty wait!)
-const BALL_R = 0.075;
+const GRAVITY = 19.6;       // Crisp, weighty arcade gravity (zero floaty moon bounces!)
+const BALL_R = 0.032;       // Realistic compact golf ball (3.2 cm radius — NOT a giant bowling ball!)
+const CHAR_PATHS = [
+  { name: 'REN (CRIMSON)', path: '../assets/golfer_ren_psx3ds/golfer_ren_psx3ds.glb' },
+  { name: 'KEN (EMERALD)', path: '../assets/street_golf/golfer_shibuya_psx3ds.glb' },
+];
 
-class StreetGolferGame {
+class StreetGolferArcade {
   constructor() {
     this.audio = new StreetGolfAudio();
     this.gltfLoader = new GLTFLoader();
-    this.builder = new StreetCourseBuilder(this.gltfLoader);
+    this.world = new ShibuyaWorldManager(this.gltfLoader);
 
     this.scene = new THREE.Scene();
-    this.scene.fog = new THREE.Fog(0x98c6ea, 145, 390);
+    this.scene.fog = new THREE.Fog(0x9ac6e8, 120, 340);
     this.scene.add(createSkyDome());
 
-    this.camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 600);
+    this.camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.08, 600);
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.06;
+    this.renderer.toneMappingExposure = 1.04;
     document.getElementById('viewport').appendChild(this.renderer.domElement);
 
-    // Bright Tokyo Afternoon Sun + Crisp Sky Hemisphere Light!
-    const hemi = new THREE.HemisphereLight(0xaad6ff, 0x484d52, 0.92);
+    const hemi = new THREE.HemisphereLight(0xaad6ff, 0x484d54, 0.90);
     this.scene.add(hemi);
-    this.sun = new THREE.DirectionalLight(0xfff6e8, 2.05);
-    this.sun.position.set(55, 95, 45);
+    this.sun = new THREE.DirectionalLight(0xfff5e6, 2.0);
+    this.sun.position.set(60, 110, 40);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(2048, 2048);
     this.sun.shadow.camera.near = 10;
-    this.sun.shadow.camera.far = 340;
-    const sc = 140;
+    this.sun.shadow.camera.far = 360;
+    const sc = 165;
     this.sun.shadow.camera.left = -sc;
     this.sun.shadow.camera.right = sc;
     this.sun.shadow.camera.top = sc;
@@ -55,28 +63,36 @@ class StreetGolferGame {
     this.sun.shadow.bias = -0.0005;
     this.scene.add(this.sun);
 
-    this.course = null;
+    this.holeData = null;
     this.holeIndex = 0;
-    this.holeScores = [0, 0];
-
-    // Golfer Hero + Skeleton Animations
+    this.charIdx = 0;
     this.golfer = null;
     this.golferShadow = null;
     this.mixer = null;
     this.actions = {};
     this.activeAction = null;
 
-    // Golf Ball + Trail + Floating PS2 Aim Chevrons + Landing Ring
+    // Camera POV Modes: 0 = Action Over-Shoulder POV, 1 = Pure Low Ball-POV, 2 = Classic Wide Street Golfer
+    this.camMode = 0;
+    this.scoutMode = false;
+    this.orbitOffset = new THREE.Vector2(0, 0);
+    this.camShake = 0;
+    this.hitStopT = 0;
+    this.fovTarget = 60;
+
+    // Visual helpers
     this.ballMesh = null;
+    this.ballShadow = null;
     this.trailPoints = [];
     this.trailLine = null;
-    this.aimChevrons = [];
+    this.arcDots = [];
+    this.bounceRing = null;
     this.landingRing = null;
     this.sparks = [];
 
-    // Game State (FAST-FLOW DYNAMIC LOOP!)
+    // Gameplay State
     this.phase = 'AIM'; // 'AIM' | 'CHARGE' | 'SWING' | 'FLIGHT' | 'HOLE_OUT'
-    this.clubIdx = 1;   // Start on iconic 4W 200Y!
+    this.clubIdx = 1;
     this.aimYaw = Math.PI;
     this.spin = new THREE.Vector2(0, 0);
     this.powerVal = 0;
@@ -101,105 +117,111 @@ class StreetGolferGame {
     this.bounceSfxCd = 0;
     this.time = 0;
 
-    // Input & Camera Orbit
     this.keys = new Set();
-    this.scoutMode = false;
-    this.orbitOffset = new THREE.Vector2(0, 0);
     this.draggingOrbit = false;
-    this.draggingAim = false;
     this.lastMouse = { x: 0, y: 0 };
 
     this.hud = new StreetGolfHUD(
       (sx, sy) => { this.spin.set(sx, sy); },
       (delta) => this._switchClub(delta),
-      (idx) => this.loadHole(idx)
+      (idx) => this.loadHole(idx),
+      () => this._cycleCamMode(),
+      () => this._swapCharacter()
     );
 
-    this._initVisualHelpers();
+    this._initVisuals();
     this._bindEvents();
     this._boot();
   }
 
-  _initVisualHelpers() {
-    // Dimpled glowing white arcade golf ball
+  _initVisuals() {
+    // Crisp realistic compact golf ball (R = 3.2 cm!) + subtle dark contact shadow dot!
     this.ballMesh = new THREE.Mesh(
       new THREE.SphereGeometry(BALL_R, 14, 10),
-      new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x222620, roughness: 0.22 })
+      new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x303628, roughness: 0.22 })
     );
     this.ballMesh.castShadow = true;
     this.scene.add(this.ballMesh);
 
-    // Soft dark PS2 contact shadow disc right under the golfer's feet (Screenshot 2!)
-    const shCanvas = document.createElement('canvas');
-    shCanvas.width = 128; shCanvas.height = 128;
-    const sctx = shCanvas.getContext('2d');
-    const sg = sctx.createRadialGradient(64, 64, 8, 64, 64, 60);
-    sg.addColorStop(0, 'rgba(8,10,12,0.62)');
-    sg.addColorStop(0.65, 'rgba(8,10,12,0.30)');
-    sg.addColorStop(1, 'rgba(8,10,12,0.0)');
-    sctx.fillStyle = sg;
-    sctx.fillRect(0, 0, 128, 128);
-    const shTex = new THREE.CanvasTexture(shCanvas);
-    this.golferShadow = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.45, 1.45),
-      new THREE.MeshBasicMaterial({ map: shTex, transparent: true, depthWrite: false })
-    );
-    this.golferShadow.rotation.x = -Math.PI * 0.5;
+    const makeShadowDisc = (radius, opacity) => {
+      const c = document.createElement('canvas');
+      c.width = 64; c.height = 64;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(32, 32, 3, 32, 32, 30);
+      g.addColorStop(0, `rgba(6,8,10,${opacity})`);
+      g.addColorStop(1, 'rgba(6,8,10,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 64, 64);
+      const m = new THREE.Mesh(
+        new THREE.PlaneGeometry(radius * 2, radius * 2),
+        new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false })
+      );
+      m.rotation.x = -Math.PI * 0.5;
+      return m;
+    };
+    this.ballShadow = makeShadowDisc(0.085, 0.65);
+    this.scene.add(this.ballShadow);
+    this.golferShadow = makeShadowDisc(0.72, 0.58);
     this.scene.add(this.golferShadow);
 
-    // 5 Sleek Translucent Floating Gradient Aim Chevrons (Exact Screenshot 2 color ramp!)
-    const chevColors = [0xff2e93, 0xe8243c, 0xff7888, 0xffae52, 0xffe438];
-    const triShape = new THREE.Shape();
-    triShape.moveTo(0, 0.28);
-    triShape.lineTo(-0.24, -0.18);
-    triShape.lineTo(0.24, -0.18);
-    triShape.closePath();
-    const triGeo = new THREE.ShapeGeometry(triShape);
-
-    chevColors.forEach((hex, idx) => {
+    // 26 Glowing Dotted 3D Trajectory Preview Beads (shows EXACT flight arc + WALL CAROM BOUNCE!)
+    const dotGeo = new THREE.SphereGeometry(0.095, 8, 6);
+    for (let i = 0; i < 26; i++) {
       const m = new THREE.Mesh(
-        triGeo,
-        new THREE.MeshBasicMaterial({
-          color: hex, transparent: true, opacity: idx === 1 ? 0.90 : 0.78, side: THREE.DoubleSide, depthWrite: false,
-        })
+        dotGeo,
+        new THREE.MeshBasicMaterial({ color: 0x4cff8c, transparent: true, opacity: 0.85, depthWrite: false })
       );
-      if (idx === 1) m.rotation.z = Math.PI; // Downward red indicator triangle right above pink base (exact Screenshot 2!)
-      const sc = idx === 0 ? 1.35 : (1.0 - idx * 0.08);
-      m.scale.setScalar(sc);
       this.scene.add(m);
-      this.aimChevrons.push(m);
-    });
+      this.arcDots.push(m);
+    }
 
-    // Crisp Landing Ring on the asphalt/green
+    // Wall-Carom Impact Ring (lights up cyan when aiming a bank shot off a building!)
+    this.bounceRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.28, 0.44, 18),
+      new THREE.MeshBasicMaterial({ color: 0x38ecff, transparent: true, opacity: 0.90, side: THREE.DoubleSide, depthWrite: false })
+    );
+    this.bounceRing.visible = false;
+    this.scene.add(this.bounceRing);
+
+    // Crisp Landing Target Ring
     this.landingRing = new THREE.Mesh(
-      new THREE.RingGeometry(0.45, 0.72, 24),
-      new THREE.MeshBasicMaterial({ color: 0x38ff82, transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false })
+      new THREE.RingGeometry(0.32, 0.54, 24),
+      new THREE.MeshBasicMaterial({ color: 0xffe440, transparent: true, opacity: 0.88, side: THREE.DoubleSide, depthWrite: false })
     );
     this.landingRing.rotation.x = -Math.PI * 0.5;
     this.scene.add(this.landingRing);
 
-    // Glowing Dynamic Flight Trail Ribbon
-    const trailGeo = new THREE.BufferGeometry();
+    // Luminous Flight Trail Line
     this.trailLine = new THREE.Line(
-      trailGeo,
-      new THREE.LineBasicMaterial({ color: 0x62ff94, transparent: true, opacity: 0.88 })
+      new THREE.BufferGeometry(),
+      new THREE.LineBasicMaterial({ color: 0x58ff92, transparent: true, opacity: 0.92 })
     );
     this.scene.add(this.trailLine);
   }
 
-  async _boot() {
-    // Load our polished rigged Shibuya Street Golfer Hero (.glb w/ 5 skeletal animations!)
+  async _loadCharacter(idx) {
+    this.charIdx = idx % CHAR_PATHS.length;
+    if (this.golfer) this.scene.remove(this.golfer);
+    const info = CHAR_PATHS[this.charIdx];
     await new Promise((resolve) => {
-      this.gltfLoader.load('../assets/street_golf/golfer_shibuya_psx3ds.glb', (gltf) => {
+      this.gltfLoader.load(info.path, (gltf) => {
         this.golfer = gltf.scene;
         this.golfer.traverse((o) => {
           if (o.isMesh) {
             o.castShadow = true;
             o.receiveShadow = true;
+            const mats = Array.isArray(o.material) ? o.material : [o.material];
+            mats.forEach((m) => {
+              if (m && !(m.name || '').includes('Club')) {
+                m.metalness = 0.0;
+                m.roughness = Math.max(0.68, m.roughness || 0.78);
+              }
+            });
           }
         });
         this.scene.add(this.golfer);
         this.mixer = new THREE.AnimationMixer(this.golfer);
+        this.actions = {};
         gltf.animations.forEach((clip) => {
           const k = clip.name;
           if (k.includes('Address')) this.actions.address = this.mixer.clipAction(clip);
@@ -208,38 +230,53 @@ class StreetGolferGame {
           else if (k.includes('Putt')) this.actions.putt = this.mixer.clipAction(clip);
           else if (k.includes('Celebrate')) this.actions.celebrate = this.mixer.clipAction(clip);
         });
-        if (this.actions.backswing) {
-          this.actions.backswing.setLoop(THREE.LoopOnce);
-          this.actions.backswing.clampWhenFinished = true;
-        }
-        if (this.actions.swing) {
-          this.actions.swing.setLoop(THREE.LoopOnce);
-          this.actions.swing.clampWhenFinished = true;
-        }
-        if (this.actions.putt) {
-          this.actions.putt.setLoop(THREE.LoopOnce);
-          this.actions.putt.clampWhenFinished = true;
-        }
+        ['backswing', 'swing', 'putt'].forEach((k) => {
+          if (this.actions[k]) {
+            this.actions[k].setLoop(THREE.LoopOnce);
+            this.actions[k].clampWhenFinished = true;
+          }
+        });
+        this.activeAction = null;
+        this._playAnim('address', 1.0);
+        this._syncGolferAndBall();
         resolve();
       }, undefined, () => resolve());
     });
+  }
 
-    await this.loadHole(0);
+  async _boot() {
+    await Promise.all([
+      this.world.initCity(this.scene),
+      this._loadCharacter(0),
+    ]);
+    this.loadHole(0);
     document.getElementById('loading').classList.add('hidden');
     this.lastTs = performance.now();
     requestAnimationFrame((ts) => this._loop(ts));
   }
 
+  _swapCharacter() {
+    this._loadCharacter(this.charIdx + 1).then(() => {
+      this.audio.playTick(1.25);
+      this.hud.showCallout(`GOLFER: ${CHAR_PATHS[this.charIdx].name}`, '#64ff9a', 1.4);
+    });
+  }
+
+  _cycleCamMode() {
+    this.camMode = (this.camMode + 1) % 3;
+    const names = ['ACTION OVER-SHOULDER POV', 'LOW BALL-CAM POV', 'CLASSIC WIDE STREET GOLFER'];
+    this.audio.playTick(1.15);
+    this.hud.showCallout(`CAM: ${names[this.camMode]}`, '#70ecff', 1.4);
+  }
+
   _playAnim(key, speed = 1.0) {
     const act = this.actions[key];
     if (!act) return;
-    if (this.activeAction && this.activeAction !== act) {
-      this.activeAction.fadeOut(0.10);
-    }
+    if (this.activeAction && this.activeAction !== act) this.activeAction.fadeOut(0.08);
     act.reset();
     act.setEffectiveTimeScale(speed);
     act.setEffectiveWeight(1.0);
-    act.fadeIn(0.10);
+    act.fadeIn(0.08);
     act.play();
     this.activeAction = act;
   }
@@ -259,13 +296,10 @@ class StreetGolferGame {
     this.mixer.update(0);
   }
 
-  async loadHole(idx) {
-    this.holeIndex = idx % 2;
-    if (this.course) {
-      this.scene.remove(this.course.root);
-    }
-    this.course = await this.builder.buildHole(this.holeIndex);
-    this.scene.add(this.course.root);
+  loadHole(idx) {
+    this.holeIndex = ((idx % HOLE_DEFS.length) + HOLE_DEFS.length) % HOLE_DEFS.length;
+    this.holeData = this.world.setupHole(this.holeIndex);
+    const def = this.holeData.def;
 
     this.shots = 0;
     this.combo = 1;
@@ -275,11 +309,11 @@ class StreetGolferGame {
     this.phase = 'AIM';
     this.scoutMode = false;
     this.orbitOffset.set(0, 0);
-    this.aimYaw = this.course.initYaw;
+    this.aimYaw = def.initYaw;
     this.spin.set(0, 0);
-    this.clubIdx = 1; // 4W 200Y!
+    this.clubIdx = 1; // 3W Low Laser (ideal for 115-158Y winding urban streets!)
 
-    this.ballPos.set(this.course.teePos.x, BALL_R, this.course.teePos.z);
+    this.ballPos.set(def.tee.x, this.world.sampleGroundY(def.tee.x, def.tee.z, def) + BALL_R, def.tee.z);
     this.ballVel.set(0, 0, 0);
     this.lastSafePos.copy(this.ballPos);
     this.trailPoints = [];
@@ -287,10 +321,12 @@ class StreetGolferGame {
     this._syncGolferAndBall();
     this._playAnim('address', 1.0);
     this.hud.hideModal();
-    this.hud.showCallout(`HOLE 0${this.course.holeInfo.num} · ${this.course.holeInfo.name}`, '#58ff84', 2.2);
+    this.hud.showCallout(`HOLE 0${def.num} · ${def.name}`, '#58ff84', 2.2);
 
-    document.getElementById('btn-hole-1').classList.toggle('active', this.holeIndex === 0);
-    document.getElementById('btn-hole-2').classList.toggle('active', this.holeIndex === 1);
+    [0, 1, 2].forEach((n) => {
+      const btn = document.getElementById(`btn-hole-${n + 1}`);
+      if (btn) btn.classList.toggle('active', this.holeIndex === n);
+    });
   }
 
   _switchClub(delta) {
@@ -301,8 +337,7 @@ class StreetGolferGame {
 
   _startCharge() {
     if (this.phase === 'FLIGHT') {
-      // DYNAMIC QUICK-SHOT! Snap-settle if ball is rolling slowly so there's ZERO boring waiting!
-      if (this.ballVel.length() < 5.5 && this.ballPos.y < this._groundY(this.ballPos.x, this.ballPos.z) + 0.35) {
+      if (this.ballVel.length() < 4.5 && this.ballPos.y < this.world.sampleGroundY(this.ballPos.x, this.ballPos.z, this.holeData.def) + 0.25) {
         this._settleBallNow();
       }
       return;
@@ -311,20 +346,19 @@ class StreetGolferGame {
     this.scoutMode = false;
     this.orbitOffset.set(0, 0);
     this.phase = 'CHARGE';
-    this.powerVal = 0.08;
+    this.powerVal = 0.10;
     this.powerDir = 1;
     this.audio.playTick(1.05);
   }
 
   _releaseCharge() {
     if (this.phase !== 'CHARGE') return;
-    this.pendingPower = Math.max(0.14, Math.min(1.12, this.powerVal));
-    // Releasing inside 0.88..1.04 sweet spot triggers PERFECT IMPACT + TURBO refill!
-    this.pendingPerfect = (this.powerVal >= 0.88 && this.powerVal <= 1.04);
+    this.pendingPower = Math.max(0.14, Math.min(1.10, this.powerVal));
+    this.pendingPerfect = (this.powerVal >= 0.86 && this.powerVal <= 1.02);
     this.phase = 'SWING';
     const isPutt = this.clubIdx === 5;
-    this._playAnim(isPutt ? 'putt' : 'swing', 1.65);
-    this.swingTimer = isPutt ? 0.14 : 0.13;
+    this._playAnim(isPutt ? 'putt' : 'swing', 1.75);
+    this.swingTimer = isPutt ? 0.13 : 0.12;
   }
 
   _fireShot() {
@@ -339,9 +373,9 @@ class StreetGolferGame {
       this.turboEnergy = Math.min(100, this.turboEnergy + 25);
     }
 
-    const mult = (isTurbo ? 1.15 : 1.0) * (this.pendingPerfect ? 1.04 : 1.0);
+    const mult = (isTurbo ? 1.14 : 1.0) * (this.pendingPerfect ? 1.03 : 1.0);
     const spd = club.speed * this.pendingPower * mult;
-    const loftRad = THREE.MathUtils.degToRad(club.loft + (club.loft > 5 ? -this.spin.y * 2.4 : 0));
+    const loftRad = THREE.MathUtils.degToRad(club.loft + (club.loft > 5 ? -this.spin.y * 2.2 : 0));
 
     const fx = Math.sin(this.aimYaw);
     const fz = Math.cos(this.aimYaw);
@@ -359,52 +393,96 @@ class StreetGolferGame {
     this.trailPoints = [this.ballPos.clone()];
     this.phase = 'FLIGHT';
 
+    // Juicy arcade impact feedback: brief hit-stop + camera shake + sparks + FOV rush!
+    if (this.clubIdx < 5 && (this.pendingPerfect || isTurbo)) {
+      this.hitStopT = 0.038;
+      this.camShake = isTurbo ? 0.22 : 0.13;
+      this.fovTarget = isTurbo ? 71 : 67;
+      this._spawnSparks(this.ballPos, isTurbo ? 0x38ffe4 : 0xffe444);
+    }
+
     this.audio.playSwing(club.code, this.pendingPerfect || isTurbo);
     if (isTurbo) {
       this.hud.showCallout('TURBO DRIVE!!', '#38ffe2', 1.3);
       this.crowdCheerT = 2.0;
       this.audio.playCrowdCheer(1.1);
     } else if (this.pendingPerfect) {
-      this.hud.showCallout('PERFECT SHOT!', '#58ff84', 1.2);
-      this.crowdCheerT = 1.6;
-      this.audio.playCrowdCheer(0.9);
+      this.hud.showCallout('PERFECT IMPACT!', '#58ff84', 1.15);
+      this.crowdCheerT = 1.5;
+      this.audio.playCrowdCheer(0.85);
     }
   }
 
-  _groundY(x, z) {
-    if (!this.course) return 0;
-    const dGreen = Math.hypot(x - this.course.pinPos.x, z - this.course.pinPos.z);
-    if (dGreen <= this.course.greenRadius) return 0.08;
-    if (this.holeIndex === 0 && (Math.abs(x) >= 8.2)) return 0.18; // Raised Shibuya sidewalks!
-    return 0.0;
-  }
-
-  _surfaceType(x, z) {
-    if (!this.course) return 'ASPHALT';
-    const dGreen = Math.hypot(x - this.course.pinPos.x, z - this.course.pinPos.z);
-    if (dGreen <= this.course.greenRadius) return 'GREEN';
-    if (this.holeIndex === 1) return 'BRICK';
-    return Math.abs(x) >= 8.2 ? 'SIDEWALK' : 'ASPHALT';
-  }
-
   _spawnSparks(pos, color = 0xffe044) {
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 12; i++) {
       const m = new THREE.Mesh(
-        new THREE.BoxGeometry(0.09, 0.09, 0.09),
+        new THREE.BoxGeometry(0.065, 0.065, 0.065),
         new THREE.MeshBasicMaterial({ color })
       );
       m.position.copy(pos);
       this.scene.add(m);
       this.sparks.push({
         mesh: m,
-        vel: new THREE.Vector3((Math.random() - 0.5) * 9, 2 + Math.random() * 6, (Math.random() - 0.5) * 9),
-        life: 0.45,
+        vel: new THREE.Vector3((Math.random() - 0.5) * 8, 2 + Math.random() * 5.5, (Math.random() - 0.5) * 8),
+        life: 0.42,
       });
     }
   }
 
+  // Shared collision test used by BOTH real ball physics AND real-time 3D trajectory bounce preview!
+  _collideWallsOnce(pos, vel, dryRun = false) {
+    // 1. 40 Shibuya Buildings (controlled 0.52 wall carom restitution — NEVER superball!)
+    for (const b of this.holeData.buildings) {
+      const x0 = b.x0 - BALL_R, z0 = b.z0 - BALL_R, x1 = b.x1 + BALL_R, z1 = b.z1 + BALL_R;
+      if (pos.y < b.h && pos.x > x0 && pos.x < x1 && pos.z > z0 && pos.z < z1) {
+        const dx0 = Math.abs(pos.x - x0), dx1 = Math.abs(x1 - pos.x);
+        const dz0 = Math.abs(pos.z - z0), dz1 = Math.abs(z1 - pos.z);
+        const m = Math.min(dx0, dx1, dz0, dz1);
+        let nx = 0, nz = 0;
+        if (m === dx0) { pos.x = x0 - 0.02; vel.x = -Math.abs(vel.x) * 0.54; nx = -1; }
+        else if (m === dx1) { pos.x = x1 + 0.02; vel.x = Math.abs(vel.x) * 0.54; nx = 1; }
+        else if (m === dz0) { pos.z = z0 - 0.02; vel.z = -Math.abs(vel.z) * 0.54; nz = -1; }
+        else { pos.z = z1 + 0.02; vel.z = Math.abs(vel.z) * 0.54; nz = 1; }
+        vel.y *= 0.72;
+        if (!dryRun) this._onCarom(b.label, 250, 0x48ecff);
+        return { hit: true, pos: pos.clone(), nx, nz };
+      }
+    }
+    // 2. Oriented 45° Street Carom Bank Boards
+    for (const w of this.holeData.caromWalls) {
+      if (pos.y > w.h + BALL_R) continue;
+      const c = Math.cos(w.rotY), sn = Math.sin(w.rotY);
+      const dx = pos.x - w.x, dz = pos.z - w.z;
+      let lx = dx * c - dz * sn;
+      let lz = dx * sn + dz * c;
+      const hw = w.hw + BALL_R, ht = w.ht + BALL_R;
+      if (Math.abs(lx) <= hw && Math.abs(lz) <= ht) {
+        let vx = vel.x * c - vel.z * sn;
+        let vz = vel.x * sn + vel.z * c;
+        let lnx = 0, lnz = 0;
+        if (Math.abs(lz) / ht >= Math.abs(lx) / hw) {
+          lnz = lz >= 0 ? 1 : -1;
+          lz = (ht + 0.02) * lnz;
+          vz = -vz * 0.68;
+        } else {
+          lnx = lx >= 0 ? 1 : -1;
+          lx = (hw + 0.02) * lnx;
+          vx = -vx * 0.68;
+        }
+        pos.x = w.x + lx * c + lz * sn;
+        pos.z = w.z - lx * sn + lz * c;
+        vel.x = vx * c + vz * sn;
+        vel.z = -vx * sn + vz * c;
+        const nx = lnx * c + lnz * sn;
+        const nz = -lnx * sn + lnz * c;
+        if (!dryRun) this._onCarom(w.label, 350, 0xffe444);
+        return { hit: true, pos: pos.clone(), nx, nz };
+      }
+    }
+    return { hit: false };
+  }
+
   _stepBallPhysics(dt) {
-    // Allow 2.5x fast-forward roll when holding Shift!
     const speedUp = (this.keys.has('ShiftLeft') || this.keys.has('ShiftRight')) ? 2.4 : 1.0;
     const effDt = dt * speedUp;
     this.flightSec += effDt;
@@ -412,8 +490,8 @@ class StreetGolferGame {
 
     const SUBS = 8;
     const sdt = effDt / SUBS;
+    const def = this.holeData.def;
 
-    // Active Dynamic Mid-Air Aftertouch Controls!
     const steerIn = (this.keys.has('KeyA') || this.keys.has('ArrowLeft') ? 1 : 0) -
                     (this.keys.has('KeyD') || this.keys.has('ArrowRight') ? 1 : 0);
     const slamIn = this.keys.has('KeyS') || this.keys.has('ArrowDown');
@@ -421,71 +499,54 @@ class StreetGolferGame {
 
     for (let s = 0; s < SUBS; s++) {
       const prev = this.ballPos.clone();
-      const gy = this._groundY(this.ballPos.x, this.ballPos.z);
-      const airborne = this.ballPos.y > gy + BALL_R + 0.08;
+      const gy = this.world.sampleGroundY(this.ballPos.x, this.ballPos.z, def);
+      const airborne = this.ballPos.y > gy + BALL_R + 0.05;
 
       this.ballVel.y -= GRAVITY * sdt;
       if (airborne) {
-        // Real Wind + Spin Curve + Active Mid-Air Aftertouch!
         const hSpd = Math.hypot(this.ballVel.x, this.ballVel.z);
-        if (hSpd > 1.0) {
-          const fx = this.ballVel.x / hSpd;
-          const fz = this.ballVel.z / hSpd;
-          const rx = -fz;
-          const rz = fx;
-          const altF = Math.min(1.3, Math.max(0.4, this.ballPos.y / 8.0));
-          const curveForce = (this.spin.x * 5.2) + (steerIn * -6.5);
-          this.ballVel.x += (this.course.windVec.x * 0.65 * altF + rx * curveForce) * sdt;
-          this.ballVel.z += (this.course.windVec.y * 0.65 * altF + rz * curveForce) * sdt;
+        if (hSpd > 0.8) {
+          const fx = this.ballVel.x / hSpd, fz = this.ballVel.z / hSpd;
+          const rx = -fz, rz = fx;
+          const altF = Math.min(1.2, Math.max(0.35, this.ballPos.y / 6.0));
+          const curveForce = (this.spin.x * 5.0) + (steerIn * -7.2);
+          this.ballVel.x += (def.wind.x * 0.55 * altF + rx * curveForce) * sdt;
+          this.ballVel.z += (def.wind.y * 0.55 * altF + rz * curveForce) * sdt;
         }
         if (slamIn) {
-          this.ballVel.y -= 14.0 * sdt; // Dynamic backspin dive onto the green!
-          this.spin.y = Math.max(-1, this.spin.y - 1.5 * sdt);
+          this.ballVel.y -= 18.0 * sdt;
+          this.spin.y = Math.max(-1, this.spin.y - 2.0 * sdt);
         }
         if (skimIn) {
-          this.spin.y = Math.min(1, this.spin.y + 1.5 * sdt);
+          this.spin.y = Math.min(1, this.spin.y + 2.0 * sdt);
         }
-        // Subtle air drag
-        const drag = 1.0 - 0.11 * sdt;
-        this.ballVel.multiplyScalar(drag);
+        this.ballVel.multiplyScalar(1.0 - 0.14 * sdt);
       }
 
       this.ballPos.addScaledVector(this.ballVel, sdt);
 
-      // Water hazard check (Dotonbori Canal!)
-      for (const wz of this.course.waterZones) {
-        if (this.ballPos.x > wz.x0 && this.ballPos.x < wz.x1 &&
-            this.ballPos.z > wz.z0 && this.ballPos.z < wz.z1 && this.ballPos.y < -0.4) {
-          this.audio.playWaterSplash();
-          this.hud.showCallout('WATER HAZARD! (+1 PENALTY)', '#44c8ff', 1.8);
-          this.shots += 1;
-          this.combo = 1;
-          this.ballPos.copy(this.lastSafePos);
-          this.ballVel.set(0, 0, 0);
-          this._settleBallNow(true);
-          return;
-        }
-      }
-
-      // Ground / Green Surface Bounce & Crisp Street Roll
-      const ngy = this._groundY(this.ballPos.x, this.ballPos.z);
+      // Tight, realistic ground bounce & roll (ZERO gigantic superball bouncing!)
+      const ngy = this.world.sampleGroundY(this.ballPos.x, this.ballPos.z, def);
       if (this.ballPos.y < ngy + BALL_R) {
-        const surf = this._surfaceType(this.ballPos.x, this.ballPos.z);
+        const surf = this.world.sampleSurface(this.ballPos.x, this.ballPos.z, def);
         this.ballPos.y = ngy + BALL_R;
-        if (this.ballVel.y < -1.2) {
-          const rest = surf === 'GREEN' ? 0.28 : (surf === 'SIDEWALK' ? 0.50 : 0.62);
+        if (this.ballVel.y < -1.1) {
+          // Grounded, realistic restitution: Green=0.15, Sidewalk=0.26, Asphalt=0.33!
+          const rest = surf === 'GREEN' ? 0.15 : (surf === 'SIDEWALK' ? 0.26 : 0.33);
           if (this.bounceSfxCd <= 0) {
             this.audio.playBounce(surf, Math.abs(this.ballVel.y));
             this.bounceSfxCd = 0.08;
           }
           this.ballVel.y = -this.ballVel.y * rest;
-          const spMult = Math.max(0.62, Math.min(1.24, 1.0 + this.spin.y * 0.24));
+          // Damp horizontal slightly on impact + apply backspin/topspin cleanly
+          const hDamp = surf === 'GREEN' ? 0.72 : 0.86;
+          const spMult = Math.max(0.55, Math.min(1.18, hDamp + this.spin.y * 0.20));
           this.ballVel.x *= spMult;
           this.ballVel.z *= spMult;
-          this.spin.y *= 0.45;
+          this.spin.y *= 0.35;
         } else {
           this.ballVel.y = 0;
-          const decel = surf === 'GREEN' ? 3.8 : 2.9;
+          const decel = surf === 'GREEN' ? 4.4 : 3.6;
           const hs = Math.hypot(this.ballVel.x, this.ballVel.z);
           if (hs > 0.001) {
             const ns = Math.max(0, hs - decel * sdt);
@@ -495,109 +556,90 @@ class StreetGolferGame {
         }
       }
 
-      // 1. Building Wall Caroms (Zero-Tunneling AABB!)
-      for (const b of this.course.buildings) {
-        const x0 = b.x0 - BALL_R, z0 = b.z0 - BALL_R, x1 = b.x1 + BALL_R, z1 = b.z1 + BALL_R;
-        if (this.ballPos.y < b.h && this.ballPos.x > x0 && this.ballPos.x < x1 && this.ballPos.z > z0 && this.ballPos.z < z1) {
-          const dx0 = Math.abs(this.ballPos.x - x0), dx1 = Math.abs(x1 - this.ballPos.x);
-          const dz0 = Math.abs(this.ballPos.z - z0), dz1 = Math.abs(z1 - this.ballPos.z);
-          const m = Math.min(dx0, dx1, dz0, dz1);
-          if (m === dx0) { this.ballPos.x = x0 - 0.02; this.ballVel.x = -Math.abs(this.ballVel.x) * 0.80; }
-          else if (m === dx1) { this.ballPos.x = x1 + 0.02; this.ballVel.x = Math.abs(this.ballVel.x) * 0.80; }
-          else if (m === dz0) { this.ballPos.z = z0 - 0.02; this.ballVel.z = -Math.abs(this.ballVel.z) * 0.80; }
-          else { this.ballPos.z = z1 + 0.02; this.ballVel.z = Math.abs(this.ballVel.z) * 0.80; }
-          this._onCarom(b.label, 250, 0x48e8ff);
-        }
-      }
+      // Buildings & 45° Carom Walls
+      this._collideWallsOnce(this.ballPos, this.ballVel, false);
 
-      // 2. Oriented Sponsor Barricades / Backstops / Canal Rail
-      for (const w of this.course.caromWalls) {
-        if (this.ballPos.y > w.h + BALL_R) continue;
-        const c = Math.cos(w.rotY), sn = Math.sin(w.rotY);
-        const dx = this.ballPos.x - w.x, dz = this.ballPos.z - w.z;
-        let lx = dx * c - dz * sn;
-        let lz = dx * sn + dz * c;
-        const hw = w.hw + BALL_R, ht = w.ht + BALL_R;
-        if (Math.abs(lx) <= hw && Math.abs(lz) <= ht) {
-          let vx = this.ballVel.x * c - this.ballVel.z * sn;
-          let vz = this.ballVel.x * sn + this.ballVel.z * c;
-          if (Math.abs(lz) / ht >= Math.abs(lx) / hw) {
-            lz = (ht + 0.02) * (lz >= 0 ? 1 : -1);
-            vz = -vz * 0.84;
-          } else {
-            lx = (hw + 0.02) * (lx >= 0 ? 1 : -1);
-            vx = -vx * 0.84;
-          }
-          this.ballPos.x = w.x + lx * c + lz * sn;
-          this.ballPos.z = w.z - lx * sn + lz * c;
-          this.ballVel.x = vx * c + vz * sn;
-          this.ballVel.z = -vx * sn + vz * c;
-          this._onCarom(w.label, 200, 0xffe444);
-        }
-      }
-
-      // 3. Elevated JR Yamanote Viaduct Clearance!
-      for (const ov of this.course.overheadBoxes) {
+      // Overhead JR Yamanote Viaduct & Shuto Expressway 3
+      for (const ov of this.holeData.overheadBoxes) {
         if (this.ballPos.x > ov.x0 - BALL_R && this.ballPos.x < ov.x1 + BALL_R &&
             this.ballPos.y > ov.y0 - BALL_R && this.ballPos.y < ov.y1 + BALL_R &&
             this.ballPos.z > ov.z0 - BALL_R && this.ballPos.z < ov.z1 + BALL_R) {
           if (prev.y <= ov.y0 + 0.25) {
             this.ballPos.y = ov.y0 - 0.04;
-            this.ballVel.y = -Math.abs(this.ballVel.y) * 0.72;
+            this.ballVel.y = -Math.abs(this.ballVel.y) * 0.48;
           } else {
-            this.ballPos.z = prev.z;
-            this.ballVel.z = -this.ballVel.z * 0.75;
+            this.ballPos.x = prev.x;
+            this.ballVel.x = -this.ballVel.x * 0.50;
           }
           this._onCarom(ov.label, 200, 0xffaa32);
         }
       }
 
-      // 4. Parked Toei Bus Bay Ricochet (HOOONK!)
-      for (const bb of this.course.busBoxes) {
+      // Parked Toei Buses & Taxis (HOOONK!)
+      for (const bb of this.holeData.busBoxes) {
         if (this.ballPos.y < bb.h + BALL_R &&
             this.ballPos.x > bb.x0 - BALL_R && this.ballPos.x < bb.x1 + BALL_R &&
             this.ballPos.z > bb.z0 - BALL_R && this.ballPos.z < bb.z1 + BALL_R) {
-          this.ballPos.x = bb.x1 + BALL_R + 0.06;
-          this.ballVel.x = Math.abs(this.ballVel.x) * 0.88 + 3.0;
-          this.ballVel.y = Math.max(this.ballVel.y, 2.8);
+          this.ballPos.x = prev.x;
+          this.ballPos.z = prev.z;
+          this.ballVel.x *= -0.55;
+          this.ballVel.z *= -0.55;
+          this.ballVel.y = Math.max(this.ballVel.y, 2.2);
           if (this.bounceSfxCd <= 0) {
             this.audio.playBusHorn();
-            this._onCarom('TOEI BUS CAROM! HOOONK!', 400, 0x62ff94);
+            this._onCarom(bb.label, 400, 0x62ff94);
           }
         }
       }
 
-      // 5. Cup Hole Capture (Forgiving Arcade Capture!)
-      const dCup = Math.hypot(this.ballPos.x - this.course.pinPos.x, this.ballPos.z - this.course.pinPos.z);
-      if (dCup <= 0.48 && this.ballPos.y <= 0.45 && this.ballVel.length() <= 11.5) {
+      // Arcade Floating Golden Skill Rings!
+      for (const r of this.holeData.bonusRings) {
+        if (!r.hit && this.ballPos.distanceTo(r.pos) <= r.radius) {
+          r.hit = true;
+          r.mesh.material.color.setHex(0x48ff8c);
+          r.mesh.material.emissive.setHex(0x28ff78);
+          this.combo = Math.min(5, this.combo + 1);
+          this.points += 500 * this.combo;
+          this.turboEnergy = 100;
+          this.audio.playTurbo();
+          this.audio.playCrowdCheer(1.1);
+          this._spawnSparks(r.pos, 0xffe838);
+          this.hud.showCallout(`${r.label} (x${this.combo})`, '#ffe844', 1.6);
+        }
+      }
+
+      // Cup Hole Capture (forgiving arcade lip-in!)
+      const dCup = Math.hypot(this.ballPos.x - def.pin.x, this.ballPos.z - def.pin.z);
+      if (dCup <= 0.44 && this.ballPos.y <= def.pin.y + 0.35 && this.ballVel.length() <= 9.5) {
         this._onHoleOut();
         return;
       }
 
       // Safety OB
-      if (Math.abs(this.ballPos.x) > 48 || this.ballPos.z > 130 || this.ballPos.z < -135) {
+      if (this.ballPos.x < -72 || this.ballPos.x > 160 || this.ballPos.z < -138 || this.ballPos.z > 32) {
         this.shots += 1;
         this.combo = 1;
         this.ballPos.copy(this.lastSafePos);
         this.ballVel.set(0, 0, 0);
-        this.hud.showCallout('OUT OF BOUNDS! (+1)', '#ff4e42', 1.8);
+        this.hud.showCallout('OUT OF BOUNDS! (+1)', '#ff4e42', 1.6);
         this._settleBallNow(true);
         return;
       }
     }
 
     this.ballMesh.position.copy(this.ballPos);
-    if (this.trailPoints.length === 0 || this.trailPoints[this.trailPoints.length - 1].distanceTo(this.ballPos) > 0.45) {
+    const gBall = this.world.sampleGroundY(this.ballPos.x, this.ballPos.z, def);
+    this.ballShadow.position.set(this.ballPos.x, gBall + 0.015, this.ballPos.z);
+
+    if (this.trailPoints.length === 0 || this.trailPoints[this.trailPoints.length - 1].distanceTo(this.ballPos) > 0.35) {
       this.trailPoints.push(this.ballPos.clone());
-      if (this.trailPoints.length > 85) this.trailPoints.shift();
+      if (this.trailPoints.length > 75) this.trailPoints.shift();
       this._updateTrail();
     }
 
-    // Fast Auto-Settle (Zero sluggish crawl!)
-    const gyNow = this._groundY(this.ballPos.x, this.ballPos.z);
-    if (this.ballVel.length() < 0.75 && this.ballPos.y <= gyNow + BALL_R + 0.08) {
+    if (this.ballVel.length() < 0.65 && this.ballPos.y <= gBall + BALL_R + 0.05) {
       this.stillSec += effDt;
-      if (this.stillSec >= 0.22 || this.flightSec > 10.5) {
+      if (this.stillSec >= 0.20 || this.flightSec > 9.5) {
         this._settleBallNow();
       }
     } else {
@@ -611,37 +653,40 @@ class StreetGolferGame {
     this.combo = Math.min(5, this.combo + 1);
     const gained = pts * this.combo;
     this.points += gained;
-    this.turboEnergy = Math.min(100, this.turboEnergy + 20);
+    this.turboEnergy = Math.min(100, this.turboEnergy + 25);
+    this.camShake = 0.12;
     this.crowdCheerT = 1.6;
     this.audio.playCarom(this.combo);
-    this.audio.playCrowdCheer(0.8);
+    this.audio.playCrowdCheer(0.85);
     this._spawnSparks(this.ballPos, sparkHex);
     this.hud.showCallout(`${label} +${gained} (x${this.combo})`, '#ffe844', 1.4);
   }
 
   _settleBallNow(wasPenalty = false) {
+    const def = this.holeData.def;
     this.ballVel.set(0, 0, 0);
-    this.ballPos.y = this._groundY(this.ballPos.x, this.ballPos.z) + BALL_R;
+    this.ballPos.y = this.world.sampleGroundY(this.ballPos.x, this.ballPos.z, def) + BALL_R;
     this.phase = 'AIM';
+    this.fovTarget = this.camMode === 2 ? 52 : 60;
 
-    // Auto-aim toward the pin & auto-pick best club for remaining yardage!
-    const dx = this.course.pinPos.x - this.ballPos.x;
-    const dz = this.course.pinPos.z - this.ballPos.z;
+    // Smart auto-aim toward the pin (or corner waypoint if blocked around the 90° turn!)
+    const dx = def.pin.x - this.ballPos.x;
+    const dz = def.pin.z - this.ballPos.z;
     this.aimYaw = Math.atan2(dx, dz);
     const distYd = Math.hypot(dx, dz) * 1.0936;
-    const onGreen = this._surfaceType(this.ballPos.x, this.ballPos.z) === 'GREEN';
+    const onGreen = this.world.sampleSurface(this.ballPos.x, this.ballPos.z, def) === 'GREEN';
 
     if (onGreen) {
-      this.clubIdx = 5; // Putter!
+      this.clubIdx = 5;
       if (!wasPenalty) {
         this.hud.showCallout('NICE ON! (PUTTER)', '#52ff84', 1.4);
         this.crowdCheerT = 1.8;
         this.audio.playCrowdCheer(1.0);
       }
-    } else if (distYd < 78) this.clubIdx = 4;
-    else if (distYd < 118) this.clubIdx = 3;
-    else if (distYd < 155) this.clubIdx = 2;
-    else if (distYd < 195) this.clubIdx = 1;
+    } else if (distYd < 42) this.clubIdx = 4;
+    else if (distYd < 66) this.clubIdx = 3;
+    else if (distYd < 88) this.clubIdx = 2;
+    else if (distYd < 112) this.clubIdx = 1;
     else this.clubIdx = 0;
 
     this._syncGolferAndBall();
@@ -649,18 +694,17 @@ class StreetGolferGame {
   }
 
   _onHoleOut() {
+    const def = this.holeData.def;
     this.phase = 'HOLE_OUT';
-    this.ballPos.set(this.course.pinPos.x, 0.02, this.course.pinPos.z);
+    this.ballPos.set(def.pin.x, def.pin.y - 0.02, def.pin.z);
     this.ballMesh.position.copy(this.ballPos);
     this.ballVel.set(0, 0, 0);
-    this.holeScores[this.holeIndex] = this.shots;
     this.crowdCheerT = 5.0;
-    this._playAnim('celebrate', 1.1);
+    this._playAnim('celebrate', 1.15);
     this.audio.playCupIn();
-    this._spawnSparks(this.course.pinPos.clone().add(new THREE.Vector3(0, 0.4, 0)), 0x58ff84);
+    this._spawnSparks(def.pin.clone().add(new THREE.Vector3(0, 0.35, 0)), 0x58ff84);
 
-    const par = this.course.holeInfo.par;
-    const diff = this.shots - par;
+    const diff = this.shots - def.par;
     let grade = 'PAR!';
     if (this.shots === 1) grade = 'HOLE IN ONE!!';
     else if (diff <= -2) grade = 'EAGLE!!';
@@ -668,83 +712,95 @@ class StreetGolferGame {
     else if (diff === 1) grade = 'BOGEY';
     else if (diff > 1) grade = `+${diff} OVER`;
 
-    const speedBonus = Math.max(0, Math.round((60 - this.elapsedSec) * 25));
+    const speedBonus = Math.max(0, Math.round((50 - this.elapsedSec) * 30));
     this.points += speedBonus;
-    const nextIdx = (this.holeIndex + 1) % 2;
-    const nextName = nextIdx === 1 ? 'HOLE 02 · DOTONBORI NEON CANAL' : 'HOLE 01 · SHIBUYA PARK ST.';
+    const nextH = HOLE_DEFS[(this.holeIndex + 1) % HOLE_DEFS.length];
     this.hud.showModal(
       grade,
-      `<div class="m-sub">${this.course.holeInfo.name} · ${this.shots} Golpes (Par ${par})</div>
+      `<div class="m-sub">${def.name} · ${this.shots} Golpes (Par ${def.par})</div>
        <div class="m-stats">Tiempo: <b>${this.elapsedSec.toFixed(1)}s</b> (+${speedBonus} Speed Bonus) · Total: <b>${this.points} PTS</b></div>
-       <div class="m-hint">Pulsa <b>[ENTER]</b> para ir a ${nextName} &nbsp;|&nbsp; <b>[R]</b> Repetir</div>`
+       <div class="m-hint">Pulsa <b>[ENTER]</b> para ir a HOLE 0${nextH.num} · ${nextH.name} &nbsp;|&nbsp; <b>[R]</b> Repetir</div>`
     );
   }
 
   _syncGolferAndBall() {
     this.ballMesh.position.copy(this.ballPos);
+    const def = this.holeData ? this.holeData.def : null;
+    const gb = this.world.sampleGroundY(this.ballPos.x, this.ballPos.z, def);
+    this.ballShadow.position.set(this.ballPos.x, gb + 0.015, this.ballPos.z);
+
     if (!this.golfer) return;
-    // Exact right-handed PS2 Street Golfer stance (golfer stands LEFT of target line facing RIGHT toward ball!)
     const fx = Math.sin(this.aimYaw);
     const fz = Math.cos(this.aimYaw);
-    const lx = fz;  // Left of shot direction in Three.js (+X right, -Z north -> left is -X when aiming -Z!)
-    const lz = -fx;
+    const lx = fz, lz = -fx;
     const gx = this.ballPos.x + lx * 0.56 - fx * 0.04;
     const gz = this.ballPos.z + lz * 0.56 - fz * 0.04;
-    const gy = this._groundY(gx, gz);
+    const gy = this.world.sampleGroundY(gx, gz, def);
     this.golfer.position.set(gx, gy, gz);
-    // In GLB: local +X = target swing direction, local +Z = golfer front -> rotY = aimYaw - PI/2!
     this.golfer.rotation.y = this.aimYaw - Math.PI * 0.5;
-    this.golfer.visible = (this.phase !== 'FLIGHT') || (this.ballPos.distanceTo(this.golfer.position) < 42);
-
-    this.golferShadow.position.set(gx, gy + 0.025, gz);
+    this.golfer.visible = (this.camMode !== 1) && ((this.phase !== 'FLIGHT') || (this.ballPos.distanceTo(this.golfer.position) < 40));
+    this.golferShadow.position.set(gx, gy + 0.02, gz);
     this.golferShadow.visible = this.golfer.visible;
   }
 
-  _updateAimChevrons() {
-    const show = (this.phase === 'AIM' || this.phase === 'CHARGE');
-    this.aimChevrons.forEach((m) => { m.visible = show; });
+  _updateTrajectoryPreview() {
+    const show = (this.phase === 'AIM' || this.phase === 'CHARGE') && this.holeData;
+    this.arcDots.forEach((m) => { m.visible = show; });
     this.landingRing.visible = show;
-    if (!show || !this.course) return;
+    this.bounceRing.visible = false;
+    if (!show) return;
 
-    // 1. Place the 5 sleek translucent gradient chevrons rising neatly above the launch line (Screenshot 2!)
-    const fx = Math.sin(this.aimYaw);
-    const fz = Math.cos(this.aimYaw);
-    const rx = -fz;
-    const rz = fx;
-    const windShift = (this.course.windVec.x * rx + this.course.windVec.y * rz) * 0.16 + this.spin.x * 0.35;
-
-    this.aimChevrons.forEach((m, i) => {
-      const dist = 2.6 + i * 1.15;
-      const h = 0.85 + i * 0.62 + Math.sin(this.time * 4.5 - i * 0.6) * 0.05;
-      const lat = windShift * i * 0.42;
-      m.position.set(
-        this.ballPos.x + fx * dist + rx * lat,
-        this.ballPos.y + h,
-        this.ballPos.z + fz * dist + rz * lat
-      );
-      m.lookAt(this.camera.position);
-    });
-
-    // 2. Simulate exact predicted first landing point for crisp green target ring!
+    const def = this.holeData.def;
     const club = CLUBS[this.clubIdx];
-    const pwr = this.phase === 'CHARGE' ? Math.max(0.2, this.powerVal) : 0.90;
-    const spd = club.speed * pwr * (this.turboArmed ? 1.15 : 1.0);
-    const loftRad = THREE.MathUtils.degToRad(club.loft);
+    const pwr = this.phase === 'CHARGE' ? Math.max(0.18, this.powerVal) : 0.88;
+    const spd = club.speed * pwr * (this.turboArmed ? 1.14 : 1.0);
+    const loftRad = THREE.MathUtils.degToRad(club.loft + (club.loft > 5 ? -this.spin.y * 2.2 : 0));
+    const fx = Math.sin(this.aimYaw), fz = Math.cos(this.aimYaw);
+    const rx = -fz, rz = fx;
+
     const p = this.ballPos.clone();
     const v = new THREE.Vector3(fx * spd * Math.cos(loftRad), spd * Math.sin(loftRad), fz * spd * Math.cos(loftRad));
-    for (let step = 0; step < 65; step++) {
-      const dt = 0.08;
-      v.y -= GRAVITY * dt;
-      v.x += (this.course.windVec.x * 0.55 + rx * this.spin.x * 4.5) * dt;
-      v.z += (this.course.windVec.y * 0.55 + rz * this.spin.x * 4.5) * dt;
-      p.addScaledVector(v, dt);
-      const gy = this._groundY(p.x, p.z) + 0.06;
-      if (p.y <= gy) {
-        p.y = gy;
-        break;
+    const dt = club.loft > 5 ? 0.055 : 0.04;
+    let bouncedWall = false;
+
+    for (let i = 0; i < this.arcDots.length; i++) {
+      for (let sub = 0; sub < 2; sub++) {
+        const sdt = dt * 0.5;
+        v.y -= GRAVITY * sdt;
+        const hSpd = Math.hypot(v.x, v.z);
+        if (hSpd > 0.8 && p.y > this.world.sampleGroundY(p.x, p.z, def) + 0.1) {
+          v.x += (def.wind.x * 0.55 + rx * this.spin.x * 5.0) * sdt;
+          v.z += (def.wind.y * 0.55 + rz * this.spin.x * 5.0) * sdt;
+          v.multiplyScalar(1.0 - 0.14 * sdt);
+        }
+        p.addScaledVector(v, sdt);
+
+        const wallHit = this._collideWallsOnce(p, v, true);
+        if (wallHit.hit && !bouncedWall) {
+          bouncedWall = true;
+          this.bounceRing.visible = true;
+          this.bounceRing.position.copy(wallHit.pos);
+          this.bounceRing.lookAt(wallHit.pos.x + wallHit.nx, wallHit.pos.y, wallHit.pos.z + wallHit.nz);
+        }
+        const gy = this.world.sampleGroundY(p.x, p.z, def) + BALL_R;
+        if (p.y < gy) {
+          p.y = gy;
+          v.y = -v.y * 0.30;
+          v.x *= 0.82; v.z *= 0.82;
+        }
       }
+      const dot = this.arcDots[i];
+      dot.position.copy(p);
+      // Color shifts from emerald -> cyan after a predicted wall carom!
+      dot.material.color.setHex(bouncedWall ? 0x38ecff : (this.turboArmed ? 0xffd232 : 0x52ff8c));
+      const sc = 1.0 - (i / this.arcDots.length) * 0.45;
+      dot.scale.setScalar(sc);
     }
-    this.landingRing.position.copy(p);
+
+    const lg = this.world.sampleGroundY(p.x, p.z, def) + 0.04;
+    this.landingRing.position.set(p.x, lg, p.z);
+    const pulse = 1.0 + Math.sin(this.time * 7.0) * 0.14;
+    this.landingRing.scale.setScalar(pulse);
   }
 
   _updateTrail() {
@@ -757,92 +813,96 @@ class StreetGolferGame {
   }
 
   _updateCamera(dt) {
-    if (!this.course) return;
+    if (!this.holeData) return;
+    const def = this.holeData.def;
     const fx = Math.sin(this.aimYaw);
     const fz = Math.cos(this.aimYaw);
 
+    // Smooth dynamic FOV rush!
+    this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, this.fovTarget, Math.min(1, dt * 6.5));
+    this.camera.updateProjectionMatrix();
+
     if (this.scoutMode) {
-      const mid = this.ballPos.clone().lerp(this.course.pinPos, 0.52);
-      const tgt = new THREE.Vector3(mid.x - fx * 30, 32, mid.z - fz * 30);
+      const mid = this.ballPos.clone().lerp(def.pin, 0.50);
+      const tgt = new THREE.Vector3(mid.x - fx * 26, 36, mid.z - fz * 26);
       this.camera.position.lerp(tgt, Math.min(1, dt * 4.5));
-      this.camera.lookAt(this.course.pinPos.x, 2.0, this.course.pinPos.z);
+      this.camera.lookAt(def.pin.x, 1.5, def.pin.z);
       return;
     }
 
     if (this.phase === 'FLIGHT') {
       const hSpd = Math.hypot(this.ballVel.x, this.ballVel.z);
-      const dx = hSpd > 2.0 ? this.ballVel.x / hSpd : fx;
-      const dz = hSpd > 2.0 ? this.ballVel.z / hSpd : fz;
+      const dx = hSpd > 1.8 ? this.ballVel.x / hSpd : fx;
+      const dz = hSpd > 1.8 ? this.ballVel.z / hSpd : fz;
+      // Tight, exhilarating arcade Ball-Chase POV!
+      const followDist = this.camMode === 1 ? 2.4 : 4.2;
+      const followH    = this.camMode === 1 ? 0.95 : 1.75;
       const desired = new THREE.Vector3(
-        this.ballPos.x - dx * 7.8,
-        Math.max(2.2, this.ballPos.y + 3.2),
-        this.ballPos.z - dz * 7.8
+        this.ballPos.x - dx * followDist,
+        Math.max(1.1, this.ballPos.y + followH),
+        this.ballPos.z - dz * followDist
       );
-      this.camera.position.lerp(desired, Math.min(1, dt * 6.5));
-      this.camera.lookAt(this.ballPos.x + dx * 6.0, this.ballPos.y + 0.6, this.ballPos.z + dz * 6.0);
+      this.camera.position.lerp(desired, Math.min(1, dt * 8.5));
+      this.camera.lookAt(this.ballPos.x + dx * 7.0, this.ballPos.y + 0.35, this.ballPos.z + dz * 7.0);
     } else if (this.phase === 'HOLE_OUT') {
-      const a = this.time * 0.65;
-      const desired = new THREE.Vector3(
-        this.course.pinPos.x + Math.cos(a) * 6.8,
-        3.2,
-        this.course.pinPos.z + Math.sin(a) * 6.8
-      );
-      this.camera.position.lerp(desired, Math.min(1, dt * 3.5));
-      this.camera.lookAt(this.course.pinPos.x, 1.0, this.course.pinPos.z);
+      const a = this.time * 0.75;
+      const desired = new THREE.Vector3(def.pin.x + Math.cos(a) * 5.8, def.pin.y + 2.8, def.pin.z + Math.sin(a) * 5.8);
+      this.camera.position.lerp(desired, Math.min(1, dt * 4.0));
+      this.camera.lookAt(def.pin.x, def.pin.y + 0.8, def.pin.z);
     } else {
-      // EXACT PS2 STREET GOLFER LOW-ANGLE HERO PERSPECTIVE (Screenshot 2!)
-      // Golfer stands left-center in full body, ball sits bottom-center, long Tokyo avenue ahead!
       const yaw = this.aimYaw + this.orbitOffset.x;
-      const vx = Math.sin(yaw);
-      const vz = Math.cos(yaw);
-      const rx = -vz;
-      const rz = vx;
+      const vx = Math.sin(yaw), vz = Math.cos(yaw);
+      const rx = -vz, rz = vx;
+      let dist = 2.65, height = 1.26, rightOff = 0.24;
+      if (this.camMode === 1) {
+        // Pure Low Ball-POV right behind the ball!
+        dist = 1.55; height = 0.72; rightOff = 0.0;
+      } else if (this.camMode === 2) {
+        // Classic PS2 Street Golfer Wide View
+        dist = 3.85; height = 1.42; rightOff = 0.22;
+      }
       const desired = new THREE.Vector3(
-        this.ballPos.x - vx * 3.85 + rx * 0.22,
-        this.ballPos.y + 1.38 + this.orbitOffset.y * 2.2,
-        this.ballPos.z - vz * 3.85 + rz * 0.22
+        this.ballPos.x - vx * dist + rx * rightOff,
+        this.ballPos.y + height + this.orbitOffset.y * 2.0,
+        this.ballPos.z - vz * dist + rz * rightOff
       );
-      this.camera.position.lerp(desired, Math.min(1, dt * 9.0));
+      this.camera.position.lerp(desired, Math.min(1, dt * 10.0));
       this.camera.lookAt(
-        this.ballPos.x + vx * 18.0 - rx * 0.15,
-        this.ballPos.y + 1.48,
-        this.ballPos.z + vz * 18.0 - rz * 0.15
+        this.ballPos.x + vx * 16.0 - rx * 0.12,
+        this.ballPos.y + (this.camMode === 1 ? 0.95 : 1.38),
+        this.ballPos.z + vz * 16.0 - rz * 0.12
       );
+    }
+
+    // Subtle arcade impact camera shake
+    if (this.camShake > 0.005) {
+      this.camera.position.x += (Math.random() - 0.5) * this.camShake;
+      this.camera.position.y += (Math.random() - 0.5) * this.camShake;
+      this.camShake = Math.max(0, this.camShake - dt * 1.4);
     }
   }
 
   _updateLivingWorld(dt) {
-    if (!this.course) return;
     if (this.crowdCheerT > 0) this.crowdCheerT = Math.max(0, this.crowdCheerT - dt);
-
-    // Animate Sky Blimp & Yamanote E231 Train cleanly!
-    for (const ap of this.course.animatedProps) {
-      if (ap.kind === 'blimp') {
-        ap.mesh.position.x = Math.sin(this.time * 0.08) * 34;
-        ap.mesh.position.y = 52 + Math.sin(this.time * 0.6) * 1.4;
-        ap.mesh.rotation.y = Math.cos(this.time * 0.08) > 0 ? 0 : Math.PI;
-      } else if (ap.kind === 'train') {
-        ap.mesh.position.x += 16.5 * dt;
-        if (ap.mesh.position.x > ap.maxX) ap.mesh.position.x = ap.minX;
+    if (this.world.blimp) {
+      this.world.blimp.position.x = 18 + Math.sin(this.time * 0.08) * 32;
+      this.world.blimp.position.y = 48 + Math.sin(this.time * 0.55) * 1.4;
+    }
+    if (this.world.flagstick && this.holeData) {
+      const wAng = Math.atan2(this.holeData.def.wind.x, this.holeData.def.wind.y);
+      this.world.flagstick.rotation.y = wAng + Math.sin(this.time * 7.5) * 0.16;
+    }
+    // Spin golden arcade bonus rings!
+    if (this.holeData) {
+      for (const r of this.holeData.bonusRings) {
+        r.mesh.position.y = r.pos.y + Math.sin(this.time * 3.2) * 0.18;
       }
     }
-
-    // Waving flagstick
-    if (this.course.flagstick) {
-      const wAng = Math.atan2(this.course.windVec.x, this.course.windVec.y);
-      this.course.flagstick.rotation.y = wAng + Math.sin(this.time * 7.0) * 0.16;
-    }
-
-    // Cheering Japanese spectators on sidewalks & building rooftops!
+    // Cheering spectators
     const cheer = this.crowdCheerT > 0;
-    for (const cr of this.course.crowdRows) {
-      if (cheer) {
-        cr.mesh.position.y = cr.baseY + Math.abs(Math.sin(this.time * 11 + cr.phase)) * (cr.is3D ? 0.22 : 0.18);
-      } else {
-        cr.mesh.position.y = cr.baseY + Math.sin(this.time * 2.5 + cr.phase) * 0.025;
-      }
+    for (const c of this.world.crowdNodes) {
+      c.mesh.position.y = c.baseY + (cheer ? Math.abs(Math.sin(this.time * 11 + c.phase)) * 0.22 : Math.sin(this.time * 2.6 + c.phase) * 0.02);
     }
-
     // Impact sparks
     for (let i = this.sparks.length - 1; i >= 0; i--) {
       const sp = this.sparks[i];
@@ -858,21 +918,25 @@ class StreetGolferGame {
   }
 
   _loop(ts) {
-    const dt = Math.min(0.05, (ts - this.lastTs) / 1000);
+    const rawDt = Math.min(0.05, (ts - this.lastTs) / 1000);
     this.lastTs = ts;
+    if (this.hitStopT > 0) {
+      this.hitStopT -= rawDt;
+      this.renderer.render(this.scene, this.camera);
+      requestAnimationFrame((t) => this._loop(t));
+      return;
+    }
+    const dt = rawDt;
     this.time += dt;
     if (this.phase !== 'HOLE_OUT') this.elapsedSec += dt;
-
-    if (this.mixer && this.phase !== 'CHARGE') {
-      this.mixer.update(dt);
-    }
+    if (this.mixer && this.phase !== 'CHARGE') this.mixer.update(dt);
 
     if (this.phase === 'AIM') {
       const turn = (this.keys.has('KeyA') || this.keys.has('ArrowLeft') ? 1 : 0) -
                    (this.keys.has('KeyD') || this.keys.has('ArrowRight') ? 1 : 0);
       const fine = (this.keys.has('ShiftLeft') || this.keys.has('ShiftRight')) ? 0.35 : 1.0;
       if (turn !== 0) {
-        this.aimYaw += turn * 1.35 * fine * dt;
+        this.aimYaw += turn * 1.45 * fine * dt;
         this._syncGolferAndBall();
       }
       const spX = (this.keys.has('KeyL') ? 1 : 0) - (this.keys.has('KeyJ') ? 1 : 0);
@@ -883,11 +947,11 @@ class StreetGolferGame {
         if (this.spin.length() > 1) this.spin.normalize();
       }
     } else if (this.phase === 'CHARGE') {
-      const spd = this.turboArmed ? 1.55 : 1.32;
+      const spd = this.turboArmed ? 1.55 : 1.30;
       this.powerVal += this.powerDir * spd * dt;
-      if (this.powerVal >= 1.12) { this.powerVal = 1.12; this.powerDir = -1; }
-      else if (this.powerVal <= 0.08) { this.powerVal = 0.08; this.powerDir = 1; }
-      this._scrubBackswing(Math.min(1.0, this.powerVal / 1.04));
+      if (this.powerVal >= 1.10) { this.powerVal = 1.10; this.powerDir = -1; }
+      else if (this.powerVal <= 0.10) { this.powerVal = 0.10; this.powerDir = 1; }
+      this._scrubBackswing(Math.min(1.0, this.powerVal / 1.02));
     } else if (this.phase === 'SWING') {
       this.swingTimer -= dt;
       if (this.swingTimer <= 0) this._fireShot();
@@ -896,26 +960,27 @@ class StreetGolferGame {
     }
 
     this._updateLivingWorld(dt);
-    this._updateAimChevrons();
+    this._updateTrajectoryPreview();
     this._updateCamera(dt);
 
-    if (this.course) {
-      const restM = Math.hypot(this.ballPos.x - this.course.pinPos.x, this.ballPos.z - this.course.pinPos.z);
+    if (this.holeData) {
+      const def = this.holeData.def;
+      const restM = Math.hypot(this.ballPos.x - def.pin.x, this.ballPos.z - def.pin.z);
       const flightM = Math.hypot(this.ballPos.x - this.shotStartPos.x, this.ballPos.z - this.shotStartPos.z);
-      const windAng = Math.atan2(this.course.windVec.x, this.course.windVec.y) - this.aimYaw;
+      const windAng = Math.atan2(def.wind.x, def.wind.y) - this.aimYaw;
       this.hud.update(dt, {
-        holeInfo: this.course.holeInfo,
-        totalRelPar: this.shots - this.course.holeInfo.par,
+        holeInfo: def,
+        totalRelPar: this.shots - def.par,
         shots: this.shots,
         elapsedSec: this.elapsedSec,
         points: this.points,
         combo: this.combo,
-        elevYd: Math.max(0, (this.course.pinPos.y - this.ballPos.y) * 1.0936),
-        lie: this._surfaceType(this.ballPos.x, this.ballPos.z),
+        elevYd: Math.max(0, (def.pin.y - this.ballPos.y) * 1.0936),
+        lie: this.world.sampleSurface(this.ballPos.x, this.ballPos.z, def),
         restYd: restM * 1.0936,
         flightYd: flightM * 1.0936,
         inFlight: this.phase === 'FLIGHT',
-        windSpeed: this.course.windVec.length(),
+        windSpeed: def.wind.length(),
         windRelRad: windAng,
         club: CLUBS[this.clubIdx],
         turboEnergy: Math.round(this.turboEnergy),
@@ -923,10 +988,10 @@ class StreetGolferGame {
         powerVal: this.phase === 'CHARGE' ? this.powerVal : 0,
         phase: this.phase,
         spin: this.spin,
-        buildings: this.course.buildings,
-        waterZones: this.course.waterZones,
+        buildings: this.holeData.buildings,
+        routePts: def.routePts,
         ballPos: this.ballPos,
-        pinPos: this.course.pinPos,
+        pinPos: def.pin,
         aimYaw: this.aimYaw,
       });
     }
@@ -943,33 +1008,27 @@ class StreetGolferGame {
     });
 
     window.addEventListener('keydown', (e) => {
-      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) {
-        e.preventDefault();
-      }
+      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault();
       if (e.repeat) return;
       this.keys.add(e.code);
 
       if (e.code === 'Space') this._startCharge();
       else if (e.code === 'KeyQ') this._switchClub(-1);
       else if (e.code === 'KeyE') this._switchClub(+1);
+      else if (e.code === 'KeyC') this._cycleCamMode();
+      else if (e.code === 'KeyP') this._swapCharacter();
       else if (e.code === 'KeyT' && this.phase === 'AIM') {
         if (this.turboEnergy >= 50) {
           this.turboArmed = !this.turboArmed;
           this.audio.playTick(this.turboArmed ? 1.45 : 0.9);
         }
-      } else if (e.code === 'Tab') {
-        this.scoutMode = !this.scoutMode;
-      } else if (e.code === 'KeyR') {
-        this.loadHole(this.holeIndex);
-      } else if (e.code === 'Digit1') {
-        this.loadHole(0);
-      } else if (e.code === 'Digit2') {
-        this.loadHole(1);
-      } else if (e.code === 'KeyV') {
-        this.audio.muted = !this.audio.muted;
-      } else if (e.code === 'Enter' && this.phase === 'HOLE_OUT') {
-        this.loadHole((this.holeIndex + 1) % 2);
-      }
+      } else if (e.code === 'Tab') this.scoutMode = !this.scoutMode;
+      else if (e.code === 'KeyR') this.loadHole(this.holeIndex);
+      else if (e.code === 'Digit1') this.loadHole(0);
+      else if (e.code === 'Digit2') this.loadHole(1);
+      else if (e.code === 'Digit3') this.loadHole(2);
+      else if (e.code === 'KeyV') this.audio.muted = !this.audio.muted;
+      else if (e.code === 'Enter' && this.phase === 'HOLE_OUT') this.loadHole(this.holeIndex + 1);
     });
 
     window.addEventListener('keyup', (e) => {
@@ -981,11 +1040,8 @@ class StreetGolferGame {
     el.addEventListener('contextmenu', (e) => e.preventDefault());
     el.addEventListener('pointerdown', (e) => {
       this.lastMouse = { x: e.clientX, y: e.clientY };
-      if (e.button === 2) {
-        this.draggingOrbit = true;
-      } else if (e.button === 0) {
-        this._startCharge();
-      }
+      if (e.button === 2) this.draggingOrbit = true;
+      else if (e.button === 0) this._startCharge();
     });
     window.addEventListener('pointermove', (e) => {
       const dx = e.clientX - this.lastMouse.x;
@@ -994,8 +1050,6 @@ class StreetGolferGame {
       if (this.draggingOrbit) {
         this.orbitOffset.x -= dx * 0.006;
         this.orbitOffset.y = Math.max(-0.2, Math.min(2.5, this.orbitOffset.y + dy * 0.008));
-      } else if (this.phase === 'AIM' && e.buttons === 0 && false) {
-        // reserved
       }
     });
     window.addEventListener('pointerup', (e) => {
@@ -1003,13 +1057,11 @@ class StreetGolferGame {
       if (e.button === 0) this._releaseCharge();
     });
     el.addEventListener('wheel', (e) => {
-      if (this.phase === 'AIM') {
-        this._switchClub(e.deltaY > 0 ? 1 : -1);
-      }
+      if (this.phase === 'AIM') this._switchClub(e.deltaY > 0 ? 1 : -1);
     }, { passive: true });
   }
 }
 
 window.addEventListener('DOMContentLoaded', () => {
-  window.__streetGolfer = new StreetGolferGame();
+  window.__streetGolfer = new StreetGolferArcade();
 });

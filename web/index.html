@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SHIBUYA STREET GOLFER — Urban Tokyo Arcade Golf (Three.js)</title>
+  <title>SHIBUYA STREET GOLFER — Arcade POV Urban Golf (Three.js)</title>
   <script type="importmap">
     {
       "imports": {
@@ -18,7 +18,6 @@
     #viewport { position: fixed; inset: 0; }
     #viewport canvas { display: block; width: 100%; height: 100%; }
 
-    /* PS2 Street Golfer Metallic Emerald Glass HUD */
     .ps2-panel {
       background: linear-gradient(180deg, rgba(16, 68, 32, 0.86), rgba(6, 30, 15, 0.90));
       border: 2px solid #48e878;
@@ -27,22 +26,23 @@
       backdrop-filter: blur(4px);
     }
 
-    #hud-tl { position: fixed; top: 14px; left: 14px; display: flex; flex-direction: column; gap: 8px; z-index: 10; }
-    #hole-header { display: flex; align-items: center; gap: 12px; padding: 6px 14px; }
-    #hud-hole-num { font-size: 34px; font-weight: 900; font-style: italic; letter-spacing: 1px; color: #ffffff; text-shadow: 0 2px 4px #000; }
+    #hud-tl { position: fixed; top: 14px; left: 14px; display: flex; flex-direction: column; gap: 7px; z-index: 10; }
+    #hole-header { display: flex; align-items: center; gap: 12px; padding: 5px 14px; }
+    #hud-hole-num { font-size: 32px; font-weight: 900; font-style: italic; color: #ffffff; text-shadow: 0 2px 4px #000; }
     #hud-hole-meta { font-size: 13px; font-weight: 800; line-height: 1.2; color: #d6ffe0; text-shadow: 0 1px 2px #000; }
-    #map-box { padding: 6px; position: relative; }
-    #map-label { font-size: 11px; font-weight: 900; letter-spacing: 2px; color: #6eff94; margin-bottom: 3px; text-shadow: 0 1px 2px #000; }
+    #map-box { padding: 6px; }
+    #map-label { font-size: 10px; font-weight: 900; letter-spacing: 2px; color: #6eff94; margin-bottom: 3px; }
     #minimap-canvas { display: block; border-radius: 5px; border: 1px solid rgba(72, 232, 120, 0.5); }
 
-    .hole-tabs { display: flex; gap: 6px; }
-    .hole-btn {
-      flex: 1; padding: 5px 8px; border-radius: 6px; border: 1px solid #3ec868;
-      background: rgba(8, 32, 18, 0.85); color: #b8ffd0; font-size: 11px; font-weight: 800; cursor: pointer;
+    .btn-row { display: flex; gap: 5px; }
+    .mini-btn {
+      flex: 1; padding: 5px 6px; border-radius: 6px; border: 1px solid #3ec868;
+      background: rgba(8, 32, 18, 0.88); color: #b8ffd0; font-size: 11px; font-weight: 800; cursor: pointer;
     }
-    .hole-btn.active { background: #26b852; color: #051c0c; border-color: #b4ffca; }
+    .mini-btn.active { background: #26b852; color: #051c0c; border-color: #b4ffca; }
+    .mini-btn:hover { filter: brightness(1.15); }
 
-    #hud-tr { position: fixed; top: 14px; right: 14px; z-index: 10; padding: 8px 16px; min-width: 220px; text-align: right; }
+    #hud-tr { position: fixed; top: 14px; right: 14px; z-index: 10; padding: 8px 16px; min-width: 224px; text-align: right; }
     .tr-top { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
     .badge-1p { font-size: 20px; font-weight: 900; font-style: italic; color: #b8ff64; text-shadow: 0 2px 3px #000; }
     #hud-score-rel { font-size: 22px; font-weight: 900; color: #ffffff; }
@@ -53,7 +53,7 @@
     #hud-lie { font-size: 14px; font-weight: 800; color: #e2ffe8; letter-spacing: 1px; }
     #hud-rest { font-size: 22px; font-weight: 900; font-style: italic; color: #fff460; text-shadow: 0 2px 4px #000; }
 
-    #hud-bc { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 10; width: min(500px, 56vw); text-align: center; }
+    #hud-bc { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 10; width: min(510px, 56vw); text-align: center; }
     #hud-dist {
       font-size: 24px; font-weight: 900; font-style: italic; letter-spacing: 2px; color: #ffffff;
       text-shadow: 0 2px 6px #000, 0 0 12px rgba(60, 255, 130, 0.6); margin-bottom: 6px; transition: opacity 0.2s;
@@ -65,32 +65,22 @@
     }
     #power-wrap.turbo { border-color: #ffcf33; box-shadow: 0 0 18px rgba(255, 200, 40, 0.7); }
     #power-sweet {
-      position: absolute; left: 78.5%; width: 14.2%; top: 0; bottom: 0;
+      position: absolute; left: 78.2%; width: 14.5%; top: 0; bottom: 0;
       background: rgba(255, 224, 56, 0.38); border-left: 2px solid #ffe444; border-right: 2px solid #ffe444;
     }
-    #power-over {
-      position: absolute; left: 92.7%; right: 0; top: 0; bottom: 0;
-      background: rgba(255, 58, 40, 0.38);
-    }
+    #power-over { position: absolute; left: 92.7%; right: 0; top: 0; bottom: 0; background: rgba(255, 58, 40, 0.38); }
     #power-fill {
       position: absolute; left: 0; top: 2px; bottom: 2px; width: 0%;
-      background: linear-gradient(90deg, #1fd462, #8aff48 75%, #ffe038 90%, #ff4628);
-      border-radius: 10px;
+      background: linear-gradient(90deg, #1fd462, #8aff48 75%, #ffe038 90%, #ff4628); border-radius: 10px;
     }
     #power-needle {
       position: absolute; top: 0; bottom: 0; left: 0%; width: 5px; transform: translateX(-2px);
       background: #ffffff; box-shadow: 0 0 8px #fff;
     }
-    #hud-prompt {
-      margin-top: 5px; font-size: 11px; font-weight: 800; letter-spacing: 0.4px;
-      color: #e4ffee; text-shadow: 0 1px 3px #000;
-    }
+    #hud-prompt { margin-top: 5px; font-size: 11px; font-weight: 800; color: #e4ffee; text-shadow: 0 1px 3px #000; }
 
     #hud-br { position: fixed; right: 14px; bottom: 26px; z-index: 10; display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
-    #hud-turbo {
-      padding: 4px 12px; font-size: 13px; font-weight: 900; font-style: italic;
-      color: #ffe848; letter-spacing: 1px;
-    }
+    #hud-turbo { padding: 4px 12px; font-size: 13px; font-weight: 900; font-style: italic; color: #ffe848; letter-spacing: 1px; }
     #hud-turbo.armed { background: linear-gradient(90deg, #ff7a18, #e8243c); color: #ffffff; border-color: #fff278; }
     #br-card { display: flex; align-items: center; gap: 10px; padding: 8px 12px; }
     #spin-canvas { cursor: crosshair; }
@@ -106,10 +96,9 @@
 
     #hud-callout {
       position: fixed; top: 82px; left: 50%; transform: translateX(-50%); z-index: 20;
-      font-size: 38px; font-weight: 900; font-style: italic; letter-spacing: 2px;
+      font-size: 36px; font-weight: 900; font-style: italic; letter-spacing: 2px;
       text-shadow: 0 4px 12px #000, -2px -2px 0 #071e0f, 2px 2px 0 #071e0f;
-      pointer-events: none; opacity: 0; transition: opacity 0.25s, transform 0.15s;
-      white-space: nowrap;
+      pointer-events: none; opacity: 0; transition: opacity 0.25s, transform 0.15s; white-space: nowrap;
     }
 
     #modal {
@@ -137,26 +126,29 @@
 
   <div id="loading">
     <h1>SHIBUYA STREET GOLFER</h1>
-    <p>Cargando calle Shibuya Park St., golfista 3D y público...</p>
+    <p>Cargando Shibuya 2005 3D (40 edificios + 4 cruces) y golfista PSX...</p>
   </div>
 
-  <!-- TOP-LEFT: HOLE HEADER + 2D RADAR MAP + STAGE SWITCH -->
   <div id="hud-tl">
     <div id="hole-header" class="ps2-panel">
       <div id="hud-hole-num">01</div>
-      <div id="hud-hole-meta">215 Y<br>PAR 4</div>
+      <div id="hud-hole-meta">115 Y<br>PAR 4</div>
     </div>
     <div id="map-box" class="ps2-panel">
-      <div id="map-label">MAP</div>
-      <canvas id="minimap-canvas" width="136" height="196"></canvas>
+      <div id="map-label">SHIBUYA MAP (4 CRUCES)</div>
+      <canvas id="minimap-canvas" width="210" height="152"></canvas>
     </div>
-    <div class="hole-tabs">
-      <button id="btn-hole-1" class="hole-btn active">01 SHIBUYA</button>
-      <button id="btn-hole-2" class="hole-btn">02 DOTONBORI</button>
+    <div class="btn-row">
+      <button id="btn-hole-1" class="mini-btn active">01 90°</button>
+      <button id="btn-hole-2" class="mini-btn">02 S-TURN</button>
+      <button id="btn-hole-3" class="mini-btn">03 246</button>
+    </div>
+    <div class="btn-row">
+      <button id="btn-cam" class="mini-btn">[C] CAM POV</button>
+      <button id="btn-char" class="mini-btn">[P] REN / KEN</button>
     </div>
   </div>
 
-  <!-- TOP-RIGHT: 1P SCOREBOARD + SPEED TIMER + COMBO -->
   <div id="hud-tr" class="ps2-panel">
     <div class="tr-top">
       <span class="badge-1p">1P</span>
@@ -169,13 +161,11 @@
     </div>
   </div>
 
-  <!-- BOTTOM-LEFT: ELEVATION / LIE + REST YARDAGE -->
   <div id="hud-bl" class="ps2-panel">
     <div id="hud-lie">0.0Y ASPHALT</div>
-    <div id="hud-rest">REST 215.0Y</div>
+    <div id="hud-rest">REST 115.0Y</div>
   </div>
 
-  <!-- BOTTOM-CENTER: FAST HOLD-TO-SWING POWER BAR + LIVE FLIGHT DISTANCE -->
   <div id="hud-bc">
     <div id="hud-dist">DISTANCE 0.0 YARD</div>
     <div id="power-wrap">
@@ -184,22 +174,21 @@
       <div id="power-fill"></div>
       <div id="power-needle"></div>
     </div>
-    <div id="hud-prompt">MANTÉN [SPACE] o [CLIC] PARA CARGAR Y SUELTA</div>
+    <div id="hud-prompt">MANTÉN [SPACE] o [CLIC] Y SUELTA</div>
   </div>
 
-  <!-- BOTTOM-RIGHT: TURBO + INTERACTIVE SPIN BALL + WIND + CLUB -->
   <div id="hud-br">
     <div id="hud-turbo" class="ps2-panel">TURBO 100% [T]</div>
     <div id="br-card" class="ps2-panel">
       <canvas id="spin-canvas" width="76" height="76" title="Arrastra para elegir Spin (o IJKL)"></canvas>
       <div class="br-info">
         <div class="wind-row">
-          <span id="hud-wind">1.2 m/s</span>
+          <span id="hud-wind">1.4 m/s</span>
           <span id="hud-wind-arrow">▲</span>
         </div>
         <div class="club-row">
           <button id="btn-club-prev" class="club-btn">◀</button>
-          <span id="hud-club">4W 200Y</span>
+          <span id="hud-club">3W 110Y</span>
           <button id="btn-club-next" class="club-btn">▶</button>
         </div>
       </div>

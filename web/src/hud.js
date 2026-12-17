@@ -1,9 +1,11 @@
-// Authentic PS2 Street Golfer Emerald Glass HUD + 2D Radar Minimap + Interactive Spin Ball
+// Authentic PS2 Street Golfer HUD + 4-Intersection Winding Shibuya 2D Radar Minimap!
 export class StreetGolfHUD {
-  constructor(onSpinChange, onClubSelect, onHoleSelect) {
+  constructor(onSpinChange, onClubSelect, onHoleSelect, onCamCycle, onCharSwap) {
     this.onSpinChange = onSpinChange;
     this.onClubSelect = onClubSelect;
     this.onHoleSelect = onHoleSelect;
+    this.onCamCycle = onCamCycle;
+    this.onCharSwap = onCharSwap;
 
     this.elHoleNum = document.getElementById('hud-hole-num');
     this.elHoleMeta = document.getElementById('hud-hole-meta');
@@ -37,32 +39,31 @@ export class StreetGolfHUD {
   }
 
   _bindInteractions() {
-    // Click or drag directly on the dimpled golf ball to set spin impact point!
     let draggingSpin = false;
     const setSpinFromEvent = (e) => {
       const r = this.spinCanvas.getBoundingClientRect();
       const nx = ((e.clientX - r.left) / r.width) * 2 - 1;
       const ny = -(((e.clientY - r.top) / r.height) * 2 - 1);
       const len = Math.hypot(nx, ny);
-      const sx = len > 1 ? nx / len : nx;
-      const sy = len > 1 ? ny / len : ny;
-      this.onSpinChange(sx, sy);
+      this.onSpinChange(len > 1 ? nx / len : nx, len > 1 ? ny / len : ny);
     };
-    this.spinCanvas.addEventListener('pointerdown', (e) => {
-      e.stopPropagation();
-      draggingSpin = true;
-      setSpinFromEvent(e);
-    });
+    this.spinCanvas.addEventListener('pointerdown', (e) => { e.stopPropagation(); draggingSpin = true; setSpinFromEvent(e); });
     window.addEventListener('pointermove', (e) => { if (draggingSpin) setSpinFromEvent(e); });
     window.addEventListener('pointerup', () => { draggingSpin = false; });
 
     document.getElementById('btn-club-prev').addEventListener('click', (e) => { e.stopPropagation(); this.onClubSelect(-1); });
     document.getElementById('btn-club-next').addEventListener('click', (e) => { e.stopPropagation(); this.onClubSelect(+1); });
-    document.getElementById('btn-hole-1').addEventListener('click', (e) => { e.stopPropagation(); this.onHoleSelect(0); });
-    document.getElementById('btn-hole-2').addEventListener('click', (e) => { e.stopPropagation(); this.onHoleSelect(1); });
+    [0, 1, 2].forEach((i) => {
+      const btn = document.getElementById(`btn-hole-${i + 1}`);
+      if (btn) btn.addEventListener('click', (e) => { e.stopPropagation(); this.onHoleSelect(i); });
+    });
+    const bc = document.getElementById('btn-cam');
+    if (bc) bc.addEventListener('click', (e) => { e.stopPropagation(); this.onCamCycle(); });
+    const bp = document.getElementById('btn-char');
+    if (bp) bp.addEventListener('click', (e) => { e.stopPropagation(); this.onCharSwap(); });
   }
 
-  showCallout(text, color = '#ffe844', duration = 1.6) {
+  showCallout(text, color = '#ffe844', duration = 1.5) {
     this.elCallout.textContent = text;
     this.elCallout.style.color = color;
     this.elCallout.style.opacity = '1';
@@ -76,16 +77,12 @@ export class StreetGolfHUD {
     this.elModal.classList.remove('hidden');
   }
 
-  hideModal() {
-    this.elModal.classList.add('hidden');
-  }
+  hideModal() { this.elModal.classList.add('hidden'); }
 
   update(dt, state) {
     if (this._calloutTimer > 0) {
       this._calloutTimer -= dt;
-      if (this._calloutTimer <= 0.35) {
-        this.elCallout.style.opacity = String(Math.max(0, this._calloutTimer / 0.35));
-      }
+      if (this._calloutTimer <= 0.35) this.elCallout.style.opacity = String(Math.max(0, this._calloutTimer / 0.35));
       this.elCallout.style.transform = 'translateX(-50%) scale(1.0)';
     }
 
@@ -101,7 +98,7 @@ export class StreetGolfHUD {
     const mm = String(Math.floor(sec / 60)).padStart(2, '0');
     const ss = (sec % 60).toFixed(1).padStart(4, '0');
     this.elTimer.textContent = `TIME ${mm}:${ss}`;
-    this.elCombo.textContent = `PTS ${state.points}  ·  x${state.combo}`;
+    this.elCombo.textContent = `PTS ${state.points} · x${state.combo}`;
 
     this.elLie.textContent = `${state.elevYd.toFixed(1)}Y ${state.lie}`;
     this.elRest.textContent = `REST ${state.restYd.toFixed(1)}Y`;
@@ -114,25 +111,23 @@ export class StreetGolfHUD {
     }
 
     this.elWind.textContent = `${state.windSpeed.toFixed(1)} m/s`;
-    const windRelDeg = ((state.windRelRad * 180) / Math.PI);
-    this.elWindArrow.style.transform = `rotate(${windRelDeg.toFixed(1)}deg)`;
+    this.elWindArrow.style.transform = `rotate(${((state.windRelRad * 180) / Math.PI).toFixed(1)}deg)`;
 
-    this.elClub.textContent = `${state.club.code}  ${state.club.yards}Y`;
+    this.elClub.textContent = `${state.club.code} ${state.club.yards}Y`;
     this.elTurbo.textContent = state.turboArmed ? '★ TURBO READY! ★' : `TURBO ${state.turboEnergy}% [T]`;
     this.elTurbo.classList.toggle('armed', state.turboArmed);
 
-    // Power Bar
-    const pct = Math.max(0, Math.min(100, (state.powerVal / 1.12) * 100));
+    const pct = Math.max(0, Math.min(100, (state.powerVal / 1.10) * 100));
     this.elPowerFill.style.width = `${pct}%`;
     this.elPowerNeedle.style.left = `${pct}%`;
-    this.elPowerWrap.classList.toggle('turbo', state.turboArmed || state.powerVal > 0.96);
+    this.elPowerWrap.classList.toggle('turbo', state.turboArmed || state.powerVal > 0.94);
 
     if (state.phase === 'AIM') {
-      this.elPrompt.textContent = 'MANTÉN [SPACE] o [CLIC] PARA CARGAR Y SUELTA  ·  [A/D] o ARRASTRAR: APUNTAR  ·  [RUEDA / Q-E]: PALO';
+      this.elPrompt.textContent = 'MANTÉN [SPACE] o [CLIC] Y SUELTA  ·  [A/D] APUNTAR (VER REBOTE EN PARED!)  ·  [C] POV  ·  [P] PERSONAJE';
     } else if (state.phase === 'CHARGE') {
-      this.elPrompt.textContent = '¡SUELTA EN LA ZONA DORADA PARA PERFECT + TURBO!';
+      this.elPrompt.textContent = '¡SUELTA CUANDO EL ARO DE CAÍDA TOQUE TU OBJETIVO (ZONA DORADA = PERFECT)!';
     } else if (state.phase === 'FLIGHT') {
-      this.elPrompt.textContent = 'EN VUELO: [A/D] CURVA  ·  [S] FRENO BACKSPIN  ·  [W] SKIM  ·  [SHIFT] 2.5x  ·  [SPACE] TIRO RÁPIDO';
+      this.elPrompt.textContent = 'EN VUELO: [A/D] CURVA  ·  [S] FRENO SLAM  ·  [W] SKIM  ·  [SHIFT] 2.5x  ·  [SPACE] TIRO RÁPIDO';
     }
 
     this._drawMinimap(state);
@@ -141,93 +136,56 @@ export class StreetGolfHUD {
 
   _drawSpinBall(spin) {
     const ctx = this.spinCtx;
-    const w = this.spinCanvas.width;
-    const h = this.spinCanvas.height;
+    const w = this.spinCanvas.width, h = this.spinCanvas.height;
     ctx.clearRect(0, 0, w, h);
-
-    const cx = w * 0.5;
-    const cy = h * 0.5;
-    const r = Math.min(w, h) * 0.43;
-
-    // 3D shaded dimpled PS2 golf ball!
+    const cx = w * 0.5, cy = h * 0.5, r = Math.min(w, h) * 0.43;
     const g = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.3, r * 0.1, cx, cy, r);
-    g.addColorStop(0.0, '#ffffff');
-    g.addColorStop(0.65, '#dce2e0');
-    g.addColorStop(1.0, '#86928e');
+    g.addColorStop(0.0, '#ffffff'); g.addColorStop(0.65, '#dce2e0'); g.addColorStop(1.0, '#86928e');
     ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Subtle dimple pattern
-    ctx.fillStyle = 'rgba(110,124,120,0.22)';
-    for (let dy = -2; dy <= 2; dy++) {
-      for (let dx = -2; dx <= 2; dx++) {
-        if (dx * dx + dy * dy <= 5) {
-          ctx.beginPath();
-          ctx.arc(cx + dx * 10, cy + dy * 10, 2.2, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-    }
-
-    // Crosshairs
-    ctx.strokeStyle = 'rgba(40,68,54,0.45)';
-    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(40,68,54,0.45)'; ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(cx - r + 4, cy); ctx.lineTo(cx + r - 4, cy);
     ctx.moveTo(cx, cy - r + 4); ctx.lineTo(cx, cy + r - 4);
     ctx.stroke();
-
-    // Movable orange impact dot (exact Screenshot 2 style!)
-    const dx = cx + spin.x * (r * 0.65);
-    const dy = cy - spin.y * (r * 0.65);
-    ctx.fillStyle = '#ff5412';
-    ctx.beginPath();
-    ctx.arc(dx, dy, 6.2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#ffdf48';
-    ctx.beginPath();
-    ctx.arc(dx - 1, dy - 1, 2.4, 0, Math.PI * 2);
-    ctx.fill();
+    const dx = cx + spin.x * (r * 0.65), dy = cy - spin.y * (r * 0.65);
+    ctx.fillStyle = '#ff5412'; ctx.beginPath(); ctx.arc(dx, dy, 6.0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffdf48'; ctx.beginPath(); ctx.arc(dx - 1, dy - 1, 2.3, 0, Math.PI * 2); ctx.fill();
   }
 
   _drawMinimap(state) {
     const ctx = this.mapCtx;
-    const w = this.mapCanvas.width;
-    const h = this.mapCanvas.height;
+    const w = this.mapCanvas.width, h = this.mapCanvas.height;
     ctx.clearRect(0, 0, w, h);
-
-    // Dark emerald PS2 Street Golfer radar background
-    ctx.fillStyle = 'rgba(4, 18, 10, 0.86)';
+    ctx.fillStyle = 'rgba(4, 18, 10, 0.88)';
     ctx.fillRect(0, 0, w, h);
 
-    // Map world X in [-38..+38], Z in [-124..+114] -> canvas
-    const toM = (wx, wz) => [
-      ((wx + 38) / 76) * w,
-      ((wz + 124) / 238) * h,
-    ];
+    // Full 4-intersection Shibuya city bounds: X in [-62..+148], Z in [-126..+26]
+    const toM = (wx, wz) => [((wx + 62) / 210) * w, ((wz + 126) / 152) * h];
 
-    // Fairway street corridor
-    const [fx0, fz0] = toM(state.holeInfo.num === 2 ? -14 : -9, -112);
-    const [fx1, fz1] = toM(state.holeInfo.num === 2 ? 6.5 : 9, 108);
-    ctx.fillStyle = 'rgba(48, 138, 72, 0.44)';
-    ctx.fillRect(fx0, fz0, fx1 - fx0, fz1 - fz0);
+    // 4 main Tokyo avenues + Hachiko Plaza + Yokocho alley
+    ctx.fillStyle = 'rgba(42, 128, 70, 0.44)';
+    const rectW = (x0, z0, x1, z1) => {
+      const [a, b] = toM(x0, z0); const [c, d] = toM(x1, z1);
+      ctx.fillRect(a, b, c - a, d - b);
+    };
+    rectW(-60, -93, 146, -79); // North Scramble / Miyamasuzaka
+    rectW(-60,  -7, 146,   7); // South Route 246
+    rectW( -7,-124,   7,  24); // West Koen-dori
+    rectW( 99,-124, 113,  24); // East Meiji-dori
+    rectW( 47, -79,  55,  -7); // Shitamachi Yokocho Alley!
+    rectW( 11, -75,  36, -54); // Hachiko Plaza
 
-    // Water canal on Hole 2
-    if (state.waterZones) {
-      ctx.fillStyle = 'rgba(26, 128, 196, 0.55)';
-      for (const wz of state.waterZones) {
-        const [a, b] = toM(wz.x0, wz.z0);
-        const [c, d] = toM(wz.x1, wz.z1);
-        ctx.fillRect(a, b, c - a, d - b);
-      }
-    }
+    // JR Yamanote Viaduct green stripe
+    ctx.strokeStyle = 'rgba(130, 224, 72, 0.60)';
+    ctx.lineWidth = 2.5;
+    const [j0, j1] = [toM(42.5, -124), toM(42.5, 24)];
+    ctx.beginPath(); ctx.moveTo(j0[0], j0[1]); ctx.lineTo(j1[0], j1[1]); ctx.stroke();
 
-    // City buildings
-    ctx.fillStyle = 'rgba(18, 46, 28, 0.92)';
+    // 40 City Buildings
+    ctx.fillStyle = 'rgba(14, 38, 24, 0.94)';
     ctx.strokeStyle = 'rgba(72, 210, 112, 0.35)';
-    ctx.lineWidth = 1;
+    ctx.lineWidth = 0.9;
     for (const b of state.buildings) {
       const [x0, z0] = toM(b.x0, b.z0);
       const [x1, z1] = toM(b.x1, b.z1);
@@ -235,45 +193,34 @@ export class StreetGolfHUD {
       ctx.strokeRect(x0, z0, x1 - x0, z1 - z0);
     }
 
-    // Green & pulsing flag pin
+    // Winding Hole Dogleg Route Guide (dashed gold!)
+    if (state.routePts && state.routePts.length > 1) {
+      ctx.strokeStyle = 'rgba(255, 228, 72, 0.72)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      state.routePts.forEach(([rx, rz], i) => {
+        const [mx, my] = toM(rx, rz);
+        if (i === 0) ctx.moveTo(mx, my); else ctx.lineTo(mx, my);
+      });
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // Green Pin
     const [px, pz] = toM(state.pinPos.x, state.pinPos.z);
-    ctx.fillStyle = 'rgba(54, 245, 116, 0.85)';
-    ctx.beginPath();
-    ctx.arc(px, pz, 5.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.arc(px, pz, 2.0, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.fillStyle = '#38ff7a'; ctx.beginPath(); ctx.arc(px, pz, 5.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(px, pz, 2.0, 0, Math.PI * 2); ctx.fill();
 
-    // Aim vector cone & ball 1P marker
+    // Aim Vector & Ball 1P Marker
     const [bx, bz] = toM(state.ballPos.x, state.ballPos.z);
-    const rangeM = Math.min(180, state.club.yards * 0.9144);
-    const [ax, az] = toM(
-      state.ballPos.x + Math.sin(state.aimYaw) * rangeM,
-      state.ballPos.z + Math.cos(state.aimYaw) * rangeM
-    );
-    ctx.strokeStyle = 'rgba(84, 232, 255, 0.85)';
+    const rM = Math.min(120, state.club.yards * 0.9144);
+    const [ax, az] = toM(state.ballPos.x + Math.sin(state.aimYaw) * rM, state.ballPos.z + Math.cos(state.aimYaw) * rM);
+    ctx.strokeStyle = 'rgba(72, 236, 255, 0.92)';
     ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(bx, bz);
-    ctx.lineTo(ax, az);
-    ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(bx, bz); ctx.lineTo(ax, az); ctx.stroke();
 
-    // Horizontal yellow 1P scanline (exact Screenshot 2 detail!)
-    ctx.strokeStyle = 'rgba(255, 224, 68, 0.45)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(0, bz); ctx.lineTo(w, bz);
-    ctx.stroke();
-
-    ctx.fillStyle = '#fff040';
-    ctx.beginPath();
-    ctx.arc(bx, bz, 4.2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.arc(bx, bz, 2.0, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.fillStyle = '#fff040'; ctx.beginPath(); ctx.arc(bx, bz, 4.0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(bx, bz, 1.8, 0, Math.PI * 2); ctx.fill();
   }
 }
