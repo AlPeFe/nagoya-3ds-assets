@@ -1,0 +1,74 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/scene_shibuya_to01/scene_shibuya_to01.glb" id="1_city"]
+[ext_resource type="PackedScene" path="res://assets/street_golf/golfer_shibuya_psx3ds.glb" id="2_golfer"]
+[ext_resource type="PackedScene" path="res://assets/street_golf/golf_ball.glb" id="3_ball"]
+[ext_resource type="Texture2D" path="res://assets/scene_sakae_pilot/textures/sky_nagoya_day_sunflowers_2k.hdr" id="4_sky"]
+[ext_resource type="Script" path="res://godot/street_golf_controller.gd" id="5_ctrl"]
+[ext_resource type="Script" path="res://godot/street_golf_audio.gd" id="6_audio"]
+[ext_resource type="Script" path="res://godot/street_golf_hud.gd" id="7_hud"]
+
+[sub_resource type="PanoramaSkyMaterial" id="PanoramaSkyMaterial_1"]
+panorama = ExtResource("4_sky")
+energy_multiplier = 1.25
+
+[sub_resource type="Sky" id="Sky_1"]
+sky_material = SubResource("PanoramaSkyMaterial_1")
+
+[sub_resource type="Environment" id="Environment_1"]
+background_mode = 2
+sky = SubResource("Sky_1")
+ambient_light_source = 2
+ambient_light_color = Color(0.58, 0.68, 0.80, 1)
+ambient_light_energy = 0.72
+tonemap_mode = 3
+tonemap_exposure = 0.96
+fog_enabled = true
+fog_mode = 1
+fog_light_color = Color(0.76, 0.83, 0.90, 1)
+fog_density = 0.0018
+fog_depth_begin = 95.0
+fog_depth_end = 360.0
+
+[node name="ShibuyaStreetGolf" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_1")
+
+[node name="SunShibuya" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.829, -0.389, 0.402, 0, 0.719, 0.695, -0.559, -0.576, 0.596, 0, 48, 0)
+light_color = Color(1.0, 0.96, 0.90, 1)
+light_energy = 1.38
+shadow_enabled = true
+shadow_bias = 0.03
+shadow_normal_bias = 1.2
+directional_shadow_mode = 2
+directional_shadow_max_distance = 190.0
+
+[node name="ShibuyaCity" parent="." instance=ExtResource("1_city")]
+
+[node name="CourseProps" type="Node3D" parent="."]
+
+[node name="GolferHero" parent="." instance=ExtResource("2_golfer")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.0, 0.02, -26.0)
+
+[node name="GolfBall" parent="." instance=ExtResource("3_ball")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4, 0.16, -26.0)
+
+[node name="ShibuyaTraffic" type="Node3D" parent="."]
+
+[node name="SpectatorCrowd" type="Node3D" parent="."]
+
+[node name="GolfAudio" type="Node" parent="."]
+script = ExtResource("6_audio")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+script = ExtResource("7_hud")
+
+[node name="GolfController" type="Node3D" parent="."]
+script = ExtResource("5_ctrl")
+
+[node name="Camera3D" type="Camera3D" parent="GolfController"]
+fov = 44.0
+near = 0.1
+far = 550.0
