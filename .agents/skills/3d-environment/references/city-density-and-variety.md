@@ -242,6 +242,32 @@ assert total_unique_signs(block) >= 6
 - **Huecos**: aparcamientos puntuales, parques infantiles, templos con árboles, patios con
   tendedero; dan respiración y contraste.
 
+### 4.1 Densidad de mundo vivo (no densidad artificial)
+
+En un videojuego, poblar una calle **no** significa pegar ruido aleatorio ni sobrecargar cajas:
+significa construir un **mundo habitable, funcional y legible** donde arquitectura, mobiliario
+urbano, comercios, instalaciones técnicas y personas encajan con lógica cotidiana (manteniendo
+el **mix sobrio PSX / Dreamcast × 3DS** previo al test Dreamcast puro: texturas envejecidas,
+sombras reales y `DIFFUSE_BURLEY`).
+
+Aplicar siempre estas **4 capas integradas**:
+1. **Mobiliario urbano con propósito real:** líneas de bolardos en aceras/esquinas, grupos de
+   bicicletas aparcadas justo frente a konbinis y tiendas, parejas de expendedoras distintas,
+   buzones, rejillas de desagüe, contenedores con cajas/conos y postes *denchū* con placas y
+   bandas de aviso.
+2. **Micro-escenas vivas en planta baja (cero fachadas muertas):** comercios de esquina con
+   mercancía visible (*yaoya* con cajas de cartón/plástico y fruta low-poly, mostradores
+   abiertos de comida preparada), accesos de *zakkyo-biru* con escalera partida (subida a 2F y
+   bajada a sótano B1 forrada de pequeños rótulos de inquilinos y buzones), y pasos bajo
+   viaductos con vigas remachadas y mazos de tuberías vistas.
+3. **Infraestructura técnica y cartelería en 3 planos de profundidad:** racimos de unidades A/C
+   (*shitsugaiki*) con conductos 3D serpenteando por cornisas, cajas de contadores eléctricos,
+   pósters callejeros/electorales en pilares, cajas luminosas cúbicas perpendiculares y
+   letreros grandes de azotea en avenidas principales.
+4. **Gente y tráfico integrados en el espacio:** ciudadanos que interactúan con ese mobiliario
+   (esperando en paradas, paseando junto a tiendas, cruzando pasos) y tráfico variado dando
+   pulso continuo al entorno.
+
 ---
 
 ## 5. Luz, clima y época
