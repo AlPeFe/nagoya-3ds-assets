@@ -1,20 +1,12 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="PackedScene" path="res://assets/scene_shibuya_to01/scene_shibuya_to01.glb" id="1_city"]
 [ext_resource type="PackedScene" path="res://assets/bus_toei_u23/toei_bus_blue_ribbon_2005.glb" id="2_bus"]
-[ext_resource type="PackedScene" path="res://assets/vehicles_jp_3ds/veh_jp_taxi_crown_3ds.glb" id="3_taxi"]
-[ext_resource type="PackedScene" path="res://assets/vehicles_jp_3ds/veh_jp_lapin_3ds.glb" id="4_lapin"]
-[ext_resource type="PackedScene" path="res://assets/vehicles_jp_3ds/veh_jp_crown_sedan_3ds.glb" id="5_crown"]
-[ext_resource type="PackedScene" path="res://assets/npc_nagoya_adult_psx3ds/npc_nagoya_adult_psx3ds.glb" id="6_adult"]
-[ext_resource type="PackedScene" path="res://assets/npc_nagoya_woman_psx3ds/npc_nagoya_woman_psx3ds.glb" id="7_woman"]
-[ext_resource type="PackedScene" path="res://assets/npc_jp_student_psx3ds/npc_jp_student_psx3ds.glb" id="8_student"]
-[ext_resource type="PackedScene" path="res://assets/npc_jp_shopper_psx3ds/npc_jp_shopper_psx3ds.glb" id="9_shopper"]
-[ext_resource type="PackedScene" path="res://assets/npc_jp_elder_psx3ds/npc_jp_elder_psx3ds.glb" id="10_elder"]
-[ext_resource type="Texture2D" path="res://assets/scene_sakae_pilot/textures/sky_nagoya_day_sunflowers_2k.hdr" id="11_sky"]
-[ext_resource type="Script" path="res://godot/shibuya_to01_controller.gd" id="12_ctrl"]
+[ext_resource type="Texture2D" path="res://assets/scene_sakae_pilot/textures/sky_nagoya_day_sunflowers_2k.hdr" id="3_sky"]
+[ext_resource type="Script" path="res://godot/shibuya_to01_controller.gd" id="4_ctrl"]
 
 [sub_resource type="PanoramaSkyMaterial" id="PanoramaSkyMaterial_1"]
-panorama = ExtResource("11_sky")
+panorama = ExtResource("3_sky")
 energy_multiplier = 1.25
 
 [sub_resource type="Sky" id="Sky_1"]
@@ -41,68 +33,29 @@ fog_depth_end = 360.0
 environment = SubResource("Environment_1")
 
 [node name="SunShibuya" type="DirectionalLight3D" parent="."]
-transform = Transform3D(0.829, -0.389, 0.402, 0, 0.719, 0.695, -0.559, -0.576, 0.596, 0, 40, 0)
+transform = Transform3D(0.829, -0.389, 0.402, 0, 0.719, 0.695, -0.559, -0.576, 0.596, 0, 48, 0)
 light_color = Color(1.0, 0.96, 0.90, 1)
 light_energy = 1.38
 shadow_enabled = true
 shadow_bias = 0.03
 shadow_normal_bias = 1.2
 directional_shadow_mode = 2
-directional_shadow_max_distance = 180.0
+directional_shadow_max_distance = 190.0
 
 [node name="ShibuyaCity" parent="." instance=ExtResource("1_city")]
 
 [node name="ToeiBus_To01" parent="." instance=ExtResource("2_bus")]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -38, 0.02, -4.8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.8, 0.02, -46)
 
 [node name="ShibuyaTraffic" type="Node3D" parent="."]
 
-[node name="Veh_Taxi_W1" parent="ShibuyaTraffic" instance=ExtResource("3_taxi")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0.02, 4.4)
-
-[node name="Veh_Crown_W2" parent="ShibuyaTraffic" instance=ExtResource("5_crown")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 110, 1.8, 4.4)
-
-[node name="Veh_Lapin_W3" parent="ShibuyaTraffic" instance=ExtResource("4_lapin")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 175, 3.02, 2.0)
-
-[node name="Veh_Taxi_E1" parent="ShibuyaTraffic" instance=ExtResource("3_taxi")]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 45, 0.25, -1.8)
-
-[node name="Veh_Lapin_E2" parent="ShibuyaTraffic" instance=ExtResource("4_lapin")]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 130, 2.8, -1.8)
-
 [node name="ShibuyaCitizens" type="Node3D" parent="."]
 
-[node name="Wait_Stop1" parent="ShibuyaCitizens" instance=ExtResource("8_student")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.5, 0.18, -8.3)
-
-[node name="Wait_Stop2_A" parent="ShibuyaCitizens" instance=ExtResource("7_woman")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 80.2, 1.33, -8.3)
-
-[node name="Wait_Stop2_B" parent="ShibuyaCitizens" instance=ExtResource("10_elder")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 81.4, 1.36, -8.4)
-
-[node name="Wait_Stop3" parent="ShibuyaCitizens" instance=ExtResource("9_shopper")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 170.5, 3.18, -8.3)
-
-[node name="Walk_Scramble_1" parent="ShibuyaCitizens" instance=ExtResource("6_adult")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0.02, 6)
-
-[node name="Walk_Scramble_2" parent="ShibuyaCitizens" instance=ExtResource("7_woman")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0.02, -6)
-
-[node name="Walk_Miyamasu_N" parent="ShibuyaCitizens" instance=ExtResource("8_student")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 55, 0.45, -8.6)
-
-[node name="Walk_Miyamasu_S" parent="ShibuyaCitizens" instance=ExtResource("9_shopper")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 115, 2.25, 8.6)
-
 [node name="CameraRig" type="Node3D" parent="."]
-script = ExtResource("12_ctrl")
+script = ExtResource("4_ctrl")
 
 [node name="Camera3D" type="Camera3D" parent="CameraRig"]
-fov = 38.0
+fov = 40.0
 near = 0.1
 far = 550.0
 
@@ -121,5 +74,5 @@ layout_mode = 2
 
 [node name="TopLabel" type="Label" parent="HUD/TopMargin/TopPanel"]
 layout_mode = 2
-text = "東京バス案内2 (2005) — Ruta Real 都01 · 渋谷駅前 → 宮益坂 → 渋谷二丁目"
+text = "東京バス案内2 (2005) — Circuito Real 4 Cruces Shibuya · 都01"
 horizontal_alignment = 1

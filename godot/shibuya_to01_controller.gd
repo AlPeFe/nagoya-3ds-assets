@@ -1,11 +1,11 @@
 extends Node3D
-## Tokyo 2005 — Real Shibuya Bus Route Controller (Toei Bus 都01: 渋谷駅前 → 宮益坂 → 渋谷二丁目)
-## Inspired directly by PS2 Tokyo Bus Guide 2 & Dreamcast tbg-decomp:
-##   - Continuous ~260m Shibuya corridor with smooth +3.0m Miyamasuzaka uphill climb & pitch!
-##   - [P] Toggle AUTO-TOUR vs MANUAL BUS DRIVE (W/S throttle/brake, A/D steer, Q/E blinkers, Space doors)
-##   - Authentic bottom Tokyo Bus Guide 2 HUD (NEXT stop m + progress bar, km/h + gear + blinkers, TIME/NOW + 40 limit)
-##   - [C] Cycle 5 cameras (Shibuya Scramble / Cabina 3D Bus / Chase 3ª Persona / Miyamasuzaka / Hachiko)
-##   - [G] Godmode Free-Fly  |  [1-3] Día Shibuya / Ocaso Ruta 96 / Noche Neón Shibuya  |  [V] Audio  |  [R] 400x240 3DS
+## Tokyo 2005 — Real 4-Intersection Closed-Loop Shibuya City Controller (Toei Bus 都01)
+## 4 Real 90-degree turns around Shibuya:
+##   (0,-86) Shibuya Scramble -> (106,-86) Miyamasuzaka/Meiji-dori -> (106,0) Route 246 -> (0,0) Shibuya West!
+##   - [P] Toggle AUTO-LOOP (smoothly turns all 4 intersections & stops at all 4 bus stops) vs MANUAL FREE-DRIVE (WASD + Q/E + Space)
+##   - Spawns 46 animated Shibuya pedestrians (24 crossing Shibuya Scramble!) + 11 live looping 2005 Tokyo vehicles!
+##   - [C] 5 cameras (Shibuya Scramble Crowd / Cabina 3D Bus / 3ª Persona TBG2 / Meiji-dori / Route 246 Shuto Expwy)
+##   - [G] Godmode  |  [1-3] Día / Ocaso Ruta 96 / Noche Neón  |  [V] Audio  |  [R] 400x240 3DS
 
 @onready var cam: Camera3D = $Camera3D
 @onready var sun: DirectionalLight3D = get_node("../SunShibuya")
@@ -22,23 +22,31 @@ var _sky_dusk: Texture2D = preload("res://assets/scene_sakae_pilot/textures/sky_
 var _sky_night: Texture2D = preload("res://assets/scene_sakae_pilot/textures/sky_nagoya_night_kloppenheim07_2k.hdr")
 const BusEngineAudioScript := preload("res://godot/bus_engine_audio.gd")
 
-# Stops along the real Shibuya Route 都01 (Blender X = Godot X!)
-const STOPS := [
-	{"name": "渋谷駅前 (Shibuya Sta.)", "x": -26.0},
-	{"name": "宮益坂 (Miyamasuzaka)",   "x":  78.0},
-	{"name": "渋谷二丁目 (Shibuya 2)",  "x": 168.0},
+const SCENES_VEH := {
+	"bus":   preload("res://assets/bus_toei_u23/toei_bus_blue_ribbon_2005.glb"),
+	"taxi":  preload("res://assets/vehicles_jp_3ds/veh_jp_taxi_crown_3ds.glb"),
+	"crown": preload("res://assets/vehicles_jp_3ds/veh_jp_crown_sedan_3ds.glb"),
+	"lapin": preload("res://assets/vehicles_jp_3ds/veh_jp_lapin_3ds.glb"),
+}
+const SCENES_CHAR := [
+	preload("res://assets/npc_nagoya_adult_psx3ds/npc_nagoya_adult_psx3ds.glb"),
+	preload("res://assets/npc_nagoya_woman_psx3ds/npc_nagoya_woman_psx3ds.glb"),
+	preload("res://assets/npc_jp_student_psx3ds/npc_jp_student_psx3ds.glb"),
+	preload("res://assets/npc_jp_shopper_psx3ds/npc_jp_shopper_psx3ds.glb"),
+	preload("res://assets/npc_jp_elder_psx3ds/npc_jp_elder_psx3ds.glb"),
 ]
 
 const SKIP_VCOL := [
-	"TK_", "SB_", "Manhole", "Shoji", "KissaGlass", "Win2F", "OfficeGlass",
-	"SkyOfficeGlass", "Konbini", "DoorLobby", "Sign", "Plaq", "Vend", "Tenji",
-	"PoleWarn", "Lantern", "RedBeacon", "PaintWhite", "WireBlack", "Asphalt", "Sidewalk"
+	"TK_", "SB_", "PS2_Asphalt", "PS2_Sidewalk", "PS2_Paint", "Manhole", "Shoji",
+	"KissaGlass", "Win2F", "OfficeGlass", "SkyOfficeGlass", "Konbini", "DoorLobby",
+	"Sign", "Plaq", "Vend", "Tenji", "PoleWarn", "Lantern", "RedBeacon",
+	"PaintWhite", "WireBlack", "Asphalt", "Sidewalk"
 ]
 
-var target := Vector3(-12.0, 6.0, -10.0)
-var distance := 32.0
-var yaw := 0.72
-var pitch := 0.24
+var target := Vector3(-10.0, 6.5, -94.0)
+var distance := 34.0
+var yaw := 0.82
+var pitch := 0.25
 var _dragging := false
 var _cam_preset := 0
 var _time_mode := 0
@@ -47,24 +55,33 @@ var _ambient_t := 0.0
 var _hud_t := 0.0
 
 var _godmode := false
-var _god_pos := Vector3(16.0, 8.0, 14.0)
-var _god_yaw := 0.72
+var _god_pos := Vector3(16.0, 9.5, -68.0)
+var _god_yaw := 0.65
 var _god_pitch := -0.18
 var _god_speed := 18.0
 var _mouse_captured := false
 
-# Bus physics & driving state (Left-hand traffic: Eastbound curb lane Godot Z = -4.8!)
+# Smooth rounded 4-turn closed bus loop (Left-hand traffic clockwise around Shibuya!)
+var _bus_path: Array[Vector2] = []
+var _bus_cum_len: Array[float] = []
+var _bus_total_len := 1.0
+var _inner_ccw_path: Array[Vector2] = []
+var _inner_ccw_len: Array[float] = []
+var _inner_ccw_total := 1.0
+
+var _stop_s: Array[Dictionary] = []  # {"name": str, "s": float}
+
 var _manual_drive := false
 var _traffic_running := true
-var _bus_x := -48.0
-var _bus_z := -4.8
-var _bus_yaw := PI
+var _bus_s := 32.0
+var _bus_pos := Vector2(-4.8, -46.0)
+var _bus_heading := -PI * 0.5  # World XZ heading in radians (0=+X, -PI/2=-Z North)
 var _bus_speed := 7.2
 var _bus_wait := 0.0
 var _doors_open := false
 var _next_stop_idx := 0
 var _bus_depart_sfx_fired := false
-var _blinker := 0  # 0=off, -1=left, +1=right
+var _blinker := 0
 var _bus_wheels: Array[Node3D] = []
 var _bus_spin := 0.0
 var _bus_audio: Node3D = null
@@ -74,8 +91,6 @@ var _sim_clock_sec := 17 * 3600 + 10 * 60 + 20.0
 var _vehicles: Array[Dictionary] = []
 var _walkers: Array[Dictionary] = []
 
-# Bottom Tokyo Bus Guide 2 HUD labels
-var _tbg_panel: PanelContainer = null
 var _lbl_next: Label = null
 var _bar_next: ProgressBar = null
 var _lbl_speed: Label = null
@@ -84,31 +99,102 @@ var _lbl_blink_r: Label = null
 var _lbl_clock: Label = null
 var _lbl_door: Label = null
 
-static func hill_y(x: float) -> float:
-	if x <= 36.0:
-		return 0.0
-	if x >= 146.0:
-		return 3.0
-	var t := (x - 36.0) / 110.0
-	return 3.0 * (3.0 * t * t - 2.0 * t * t * t)
+func _build_rounded_loop(x_l: float, x_r: float, z_bot: float, z_top: float, r: float, cw: bool) -> Dictionary:
+	# Builds a smooth closed rectangle with circular corner arcs of radius `r` in XZ plane!
+	var pts: Array[Vector2] = []
+	var segs := 8
+	if cw:
+		# Clockwise in Godot XZ (North=-Z, East=+X, South=+Z, West=-X):
+		# NW corner (x_l+r, z_top+r) arc from PI -> 1.5*PI, etc.
+		var corners := [
+			[Vector2(x_l + r, z_top + r), PI,       1.5 * PI], # NW: heading North -> East
+			[Vector2(x_r - r, z_top + r), 1.5 * PI, 2.0 * PI], # NE: heading East -> South
+			[Vector2(x_r - r, z_bot - r), 0.0,      0.5 * PI], # SE: heading South -> West
+			[Vector2(x_l + r, z_bot - r), 0.5 * PI, PI],       # SW: heading West -> North
+		]
+		for c in corners:
+			var cen: Vector2 = c[0]
+			var a0: float = float(c[1])
+			var a1: float = float(c[2])
+			for k in range(segs + 1):
+				var a := lerpf(a0, a1, float(k) / float(segs))
+				pts.append(Vector2(cen.x + cos(a) * r, cen.y + sin(a) * r))
+	else:
+		# Counter-clockwise oncoming inner loop!
+		var corners := [
+			[Vector2(x_l + r, z_bot - r), PI,       0.5 * PI], # SW: South -> East
+			[Vector2(x_r - r, z_bot - r), 0.5 * PI, 0.0],      # SE: East -> North
+			[Vector2(x_r - r, z_top + r), 2.0 * PI, 1.5 * PI], # NE: North -> West
+			[Vector2(x_l + r, z_top + r), 1.5 * PI, PI],       # NW: West -> South
+		]
+		for c in corners:
+			var cen: Vector2 = c[0]
+			var a0: float = float(c[1])
+			var a1: float = float(c[2])
+			for k in range(segs + 1):
+				var a := lerpf(a0, a1, float(k) / float(segs))
+				pts.append(Vector2(cen.x + cos(a) * r, cen.y + sin(a) * r))
+	pts.append(pts[0])
+	var cum: Array[float] = [0.0]
+	var tot := 0.0
+	for i in range(1, pts.size()):
+		tot += pts[i - 1].distance_to(pts[i])
+		cum.append(tot)
+	return {"pts": pts, "cum": cum, "total": maxf(1.0, tot)}
 
-static func hill_slope(x: float) -> float:
-	if x <= 36.0 or x >= 146.0:
-		return 0.0
-	var t := (x - 36.0) / 110.0
-	return (3.0 / 110.0) * (6.0 * t - 6.0 * t * t)
+func _sample_loop(pts: Array[Vector2], cum: Array[float], total: float, s: float) -> Dictionary:
+	var ws := fposmod(s, total)
+	for i in range(1, cum.size()):
+		if ws <= cum[i] or i == cum.size() - 1:
+			var seg := maxf(0.0001, cum[i] - cum[i - 1])
+			var t := clampf((ws - cum[i - 1]) / seg, 0.0, 1.0)
+			var p := pts[i - 1].lerp(pts[i], t)
+			var d := (pts[i] - pts[i - 1]).normalized()
+			return {"pos": p, "heading": atan2(d.y, d.x)}
+	return {"pos": pts[0], "heading": 0.0}
+
+func _find_closest_s(pts: Array[Vector2], cum: Array[float], target_pt: Vector2) -> float:
+	var best_d := 1e9
+	var best_s := 0.0
+	for i in range(pts.size()):
+		var d := pts[i].distance_to(target_pt)
+		if d < best_d:
+			best_d = d
+			best_s = cum[i]
+	return best_s
 
 func _ready() -> void:
 	_configure_city_materials(city_node)
 	_apply_actor_materials(toei_bus)
-	_apply_actor_materials(traffic_root)
-	_apply_actor_materials(citizens_root)
 	_bus_wheels = _collect_wheels(toei_bus)
+
+	# Outer clockwise Left-Hand-Traffic Bus Loop: West X=-4.8, East X=110.8, North Z=-90.8, South Z=+4.8!
+	var bdata := _build_rounded_loop(-4.8, 110.8, 4.8, -90.8, 8.0, true)
+	_bus_path = bdata["pts"]
+	_bus_cum_len = bdata["cum"]
+	_bus_total_len = float(bdata["total"])
+
+	# Inner counter-clockwise oncoming traffic loop!
+	var idata := _build_rounded_loop(4.4, 101.6, -4.4, -81.6, 7.0, false)
+	_inner_ccw_path = idata["pts"]
+	_inner_ccw_len = idata["cum"]
+	_inner_ccw_total = float(idata["total"])
+
+	# Register all 4 real Toei Bus Stops along the closed loop!
+	_stop_s = [
+		{"name": "渋谷駅前 (Shibuya Sta.)",  "s": _find_closest_s(_bus_path, _bus_cum_len, Vector2(-4.8, -58.0))},
+		{"name": "宮益坂 (Miyamasuzaka)",    "s": _find_closest_s(_bus_path, _bus_cum_len, Vector2(68.0, -90.8))},
+		{"name": "渋谷警察署前 (Meiji-dori)", "s": _find_closest_s(_bus_path, _bus_cum_len, Vector2(110.8, -44.0))},
+		{"name": "渋谷駅西口 (Route 246)",   "s": _find_closest_s(_bus_path, _bus_cum_len, Vector2(26.0, 4.8))},
+	]
+	_stop_s.sort_custom(func(a, b): return float(a["s"]) < float(b["s"]))
+	_bus_s = fposmod(float(_stop_s[0]["s"]) - 28.0, _bus_total_len)
+
 	_setup_audio()
-	_setup_traffic()
-	_setup_citizens()
+	_spawn_live_traffic()
+	_spawn_shibuya_crowd()
 	_build_tbg2_hud()
-	_apply_bus_transform()
+	_sync_bus_from_s()
 	_apply_camera_preset(0)
 	_apply_lighting(0)
 
@@ -193,22 +279,33 @@ func _setup_audio() -> void:
 		toei_bus.add_child(_bus_audio)
 		_bus_audio.setup(0.0, 1.0)
 
-func _setup_traffic() -> void:
-	# [name, x, z, dir(-1=West, +1=East), speed, wheel_r]
+func _spawn_live_traffic() -> void:
+	# 11 Live 2005 Tokyo Vehicles driving around BOTH clockwise & counter-clockwise Shibuya loops!
 	var cfgs := [
-		["Veh_Taxi_W1",   24.0,  4.4, -1.0, 10.2, 0.33],
-		["Veh_Crown_W2", 112.0,  4.4, -1.0,  9.6, 0.33],
-		["Veh_Lapin_W3", 176.0,  2.0, -1.0,  8.8, 0.29],
-		["Veh_Taxi_E1",   46.0, -1.8,  1.0, 11.4, 0.33],
-		["Veh_Lapin_E2", 132.0, -1.8,  1.0, 10.5, 0.29],
+		["bus",   true,  0.48,  8.6, 0.48],
+		["taxi",  true,  0.22, 10.5, 0.33],
+		["crown", true,  0.72, 10.2, 0.33],
+		["lapin", true,  0.88,  9.2, 0.29],
+		["taxi",  false, 0.08, 10.4, 0.33],
+		["crown", false, 0.25,  9.8, 0.33],
+		["lapin", false, 0.42,  9.0, 0.29],
+		["taxi",  false, 0.58, 10.6, 0.33],
+		["crown", false, 0.74,  9.6, 0.33],
+		["lapin", false, 0.90,  8.8, 0.29],
 	]
-	for c in cfgs:
-		var nd := traffic_root.get_node_or_null(c[0]) as Node3D
-		if nd != null:
-			_vehicles.append({
-				"node": nd, "x": float(c[1]), "z": float(c[2]), "dir": float(c[3]),
-				"speed": float(c[4]), "radius": float(c[5]), "wheels": _collect_wheels(nd), "spin": 0.0
-			})
+	for idx in range(cfgs.size()):
+		var c: Array = cfgs[idx]
+		var ps: PackedScene = SCENES_VEH[c[0]]
+		var nd := ps.instantiate() as Node3D
+		nd.name = "LiveVeh_%d_%s" % [idx, c[0]]
+		traffic_root.add_child(nd)
+		_apply_actor_materials(nd)
+		var is_cw: bool = bool(c[1])
+		var tot := _bus_total_len if is_cw else _inner_ccw_total
+		_vehicles.append({
+			"node": nd, "cw": is_cw, "s": float(c[2]) * tot, "speed": float(c[3]),
+			"radius": float(c[4]), "wheels": _collect_wheels(nd), "spin": 0.0
+		})
 
 func _play_first_anim(ch: Node, speed_scale: float = 1.0, phase: float = 0.0) -> void:
 	var ap := ch.find_child("AnimationPlayer", true, false) as AnimationPlayer
@@ -221,26 +318,73 @@ func _play_first_anim(ch: Node, speed_scale: float = 1.0, phase: float = 0.0) ->
 				ap.play(anims[0], -1.0, speed_scale)
 				ap.seek(fposmod(phase, maxf(0.1, anim.length)), true)
 
-func _setup_citizens() -> void:
-	for cname in ["Wait_Stop1", "Wait_Stop2_A", "Wait_Stop2_B", "Wait_Stop3"]:
-		var ch := citizens_root.get_node_or_null(cname)
-		if ch != null:
-			_play_first_anim(ch, 1.0, 0.0)
-	var patrols := [
-		["Walk_Scramble_1", Vector3(-9.0, 0.02,  9.0), Vector3( 9.0, 0.02, -9.0), 0.20, 1.42, 1.08],
-		["Walk_Scramble_2", Vector3( 9.0, 0.02, -8.5), Vector3(-9.0, 0.02,  8.5), 0.35, 1.32, 1.02],
-		["Walk_Miyamasu_N", Vector3(44.0, 0.18, -8.6), Vector3(135.0, 0.18, -8.6), 0.18, 1.38, 1.04],
-		["Walk_Miyamasu_S", Vector3(50.0, 0.18,  8.6), Vector3(145.0, 0.18,  8.6), 0.65, 1.26, 0.96],
+func _spawn_shibuya_crowd() -> void:
+	# 46 Animated Shibuya Citizens: 24 crossing Shibuya Scramble + 8 Hachiko Plaza + 14 Avenues & Stops!
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2005
+	var idx := 0
+	# 1. 12 Pedestrians streaming across the diagonal Shibuya Scramble (0, -86)!
+	for k in range(12):
+		var lat := rng.randf_range(-2.2, 2.2)
+		var p0 := Vector3(-8.5 + lat, 0.02, -94.5 + lat)
+		var p1 := Vector3( 8.5 + lat, 0.02, -77.5 + lat)
+		if k % 2 == 1:
+			var tmp := p0; p0 = p1; p1 = tmp
+		_add_walker(idx, p0, p1, rng.randf(), rng.randf_range(1.18, 1.55))
+		idx += 1
+	# 2. 12 Pedestrians crossing the 4 orthogonal Shibuya Scramble zebras!
+	var ortho := [
+		[Vector3(-10.5, 0.02, -80.5), Vector3(-10.5, 0.02, -91.5)],
+		[Vector3( 10.5, 0.02, -91.5), Vector3( 10.5, 0.02, -80.5)],
+		[Vector3( -6.0, 0.02, -96.5), Vector3(  6.0, 0.02, -96.5)],
+		[Vector3(  6.0, 0.02, -75.5), Vector3( -6.0, 0.02, -75.5)],
 	]
-	for idx in range(patrols.size()):
-		var d: Array = patrols[idx]
-		var nd := citizens_root.get_node_or_null(d[0]) as Node3D
-		if nd != null:
-			_play_first_anim(nd, float(d[5]), float(idx) * 0.31)
-			_walkers.append({"node": nd, "p0": d[1], "p1": d[2], "t": float(d[3]), "dir": 1.0, "speed": float(d[4]), "dist": maxf(0.1, (d[1] as Vector3).distance_to(d[2] as Vector3))})
+	for g in ortho:
+		for m in range(3):
+			var off := Vector3(rng.randf_range(-1.1, 1.1), 0.0, rng.randf_range(-1.1, 1.1))
+			_add_walker(idx, g[0] + off, g[1] + off, float(m) / 3.0 + rng.randf_range(0.0, 0.2), rng.randf_range(1.15, 1.50))
+			idx += 1
+	# 3. 14 Pedestrians strolling Koen-dori, Miyamasuzaka, Meiji-dori & Route 246!
+	var avenues := [
+		[Vector3(-9.0, 0.18, -16.0), Vector3(-9.0, 0.18, -72.0)],
+		[Vector3( 9.0, 0.18, -50.0), Vector3( 9.0, 0.18, -16.0)],
+		[Vector3(56.0, 0.18, -94.5), Vector3(92.0, 0.18, -94.5)],
+		[Vector3(92.0, 0.18, -77.5), Vector3(56.0, 0.18, -77.5)],
+		[Vector3(114.5, 0.18, -70.0), Vector3(114.5, 0.18, -16.0)],
+		[Vector3(97.5, 0.18, -16.0), Vector3(97.5, 0.18, -70.0)],
+		[Vector3(88.0, 0.18,  8.8), Vector3(16.0, 0.18,  8.8)],
+	]
+	for av in avenues:
+		for m in range(2):
+			_add_walker(idx, av[0], av[1], float(m) * 0.5 + 0.15, rng.randf_range(1.1, 1.42))
+			idx += 1
+	# 4. 8 Stationary/Idle Citizens at Hachiko Plaza & waiting at the 4 Toei Bus Stops!
+	var idles := [
+		Vector3(17.5, 0.28, -67.2), Vector3(19.2, 0.28, -68.5), Vector3(24.5, 0.28, -69.5), Vector3(16.8, 0.28, -69.8),
+		Vector3(-8.4, 0.18, -56.5), Vector3(69.5, 0.18, -94.5), Vector3(114.5, 0.18, -42.5), Vector3(24.5, 0.18, 8.4),
+	]
+	for p in idles:
+		var ch := SCENES_CHAR[idx % SCENES_CHAR.size()].instantiate() as Node3D
+		ch.name = "IdlePed_%02d" % idx
+		ch.position = p
+		ch.rotation.y = rng.randf_range(0.0, TAU)
+		citizens_root.add_child(ch)
+		_apply_actor_materials(ch)
+		_play_first_anim(ch, 0.75, float(idx) * 0.2)
+		idx += 1
+
+func _add_walker(idx: int, p0: Vector3, p1: Vector3, t0: float, spd: float) -> void:
+	var ch := SCENES_CHAR[idx % SCENES_CHAR.size()].instantiate() as Node3D
+	ch.name = "WalkPed_%02d" % idx
+	citizens_root.add_child(ch)
+	_apply_actor_materials(ch)
+	_play_first_anim(ch, spd * 0.82, float(idx) * 0.19)
+	ch.position = p0.lerp(p1, t0)
+	var dv := (p1 - p0).normalized()
+	ch.rotation.y = atan2(dv.x, dv.z)
+	_walkers.append({"node": ch, "p0": p0, "p1": p1, "t": t0, "dir": 1.0, "speed": spd, "dist": maxf(0.5, p0.distance_to(p1))})
 
 func _build_tbg2_hud() -> void:
-	# Authentic PS2 Tokyo Bus Guide 2 Bottom Dashboard Bar!
 	var bm := MarginContainer.new()
 	bm.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	bm.offset_top = -82
@@ -249,7 +393,7 @@ func _build_tbg2_hud() -> void:
 	bm.add_theme_constant_override("margin_bottom", 10)
 	hud_layer.add_child(bm)
 
-	_tbg_panel = PanelContainer.new()
+	var panel := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.08, 0.10, 0.13, 0.84)
 	sb.border_color = Color(0.90, 0.52, 0.12, 0.95)
@@ -260,19 +404,17 @@ func _build_tbg2_hud() -> void:
 	sb.content_margin_right = 14
 	sb.content_margin_top = 8
 	sb.content_margin_bottom = 8
-	_tbg_panel.add_theme_stylebox_override("panel", sb)
-	bm.add_child(_tbg_panel)
+	panel.add_theme_stylebox_override("panel", sb)
+	bm.add_child(panel)
 
 	var hbox := HBoxContainer.new()
 	hbox.add_theme_constant_override("separation", 20)
-	_tbg_panel.add_child(hbox)
+	panel.add_child(hbox)
 
-	# 1. Stop request + NEXT distance progress bar
 	var v_left := VBoxContainer.new()
 	v_left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hbox.add_child(v_left)
 	_lbl_next = Label.new()
-	_lbl_next.text = "NEXT  ---.--m  ·  渋谷駅前"
 	_lbl_next.add_theme_color_override("font_color", Color(0.98, 0.95, 0.86))
 	v_left.add_child(_lbl_next)
 	_bar_next = ProgressBar.new()
@@ -282,46 +424,35 @@ func _build_tbg2_hud() -> void:
 	_bar_next.custom_minimum_size = Vector2(210, 14)
 	v_left.add_child(_bar_next)
 
-	# 2. Blinker L + Speedometer/Gear + Blinker R
 	var h_mid := HBoxContainer.new()
 	h_mid.add_theme_constant_override("separation", 12)
 	hbox.add_child(h_mid)
-	_lbl_blink_l = Label.new()
-	_lbl_blink_l.text = "◀"
-	_lbl_blink_l.add_theme_font_size_override("font_size", 22)
-	h_mid.add_child(_lbl_blink_l)
-	_lbl_speed = Label.new()
-	_lbl_speed.text = "  0 km/h | N "
-	_lbl_speed.add_theme_font_size_override("font_size", 20)
-	_lbl_speed.add_theme_color_override("font_color", Color(0.56, 0.98, 0.64))
-	h_mid.add_child(_lbl_speed)
-	_lbl_blink_r = Label.new()
-	_lbl_blink_r.text = "▶"
-	_lbl_blink_r.add_theme_font_size_override("font_size", 22)
-	h_mid.add_child(_lbl_blink_r)
+	_lbl_blink_l = Label.new(); _lbl_blink_l.text = "◀"; _lbl_blink_l.add_theme_font_size_override("font_size", 22); h_mid.add_child(_lbl_blink_l)
+	_lbl_speed = Label.new(); _lbl_speed.add_theme_font_size_override("font_size", 20); _lbl_speed.add_theme_color_override("font_color", Color(0.56, 0.98, 0.64)); h_mid.add_child(_lbl_speed)
+	_lbl_blink_r = Label.new(); _lbl_blink_r.text = "▶"; _lbl_blink_r.add_theme_font_size_override("font_size", 22); h_mid.add_child(_lbl_blink_r)
 
-	# 3. Doors / Drive Mode + TIME / NOW + 40 km/h limit
 	var v_right := VBoxContainer.new()
 	v_right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hbox.add_child(v_right)
-	_lbl_clock = Label.new()
-	_lbl_clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_lbl_clock.add_theme_color_override("font_color", Color(0.98, 0.82, 0.34))
-	v_right.add_child(_lbl_clock)
-	_lbl_door = Label.new()
-	_lbl_door.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_lbl_door.add_theme_color_override("font_color", Color(0.76, 0.88, 0.98))
-	v_right.add_child(_lbl_door)
+	_lbl_clock = Label.new(); _lbl_clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; _lbl_clock.add_theme_color_override("font_color", Color(0.98, 0.82, 0.34)); v_right.add_child(_lbl_clock)
+	_lbl_door = Label.new(); _lbl_door.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; _lbl_door.add_theme_color_override("font_color", Color(0.76, 0.88, 0.98)); v_right.add_child(_lbl_door)
+
+func _heading_to_model_yaw(heading_xz: float) -> float:
+	# Bus/Vehicle GLB local -X = forward!
+	# In Godot Y-rotation: local -X maps to (-cos(ry), 0, +sin(ry)) -> matches (cos(h), sin(h)) when ry = PI - h!
+	return PI - heading_xz
+
+func _sync_bus_from_s() -> void:
+	var smp := _sample_loop(_bus_path, _bus_cum_len, _bus_total_len, _bus_s)
+	_bus_pos = smp["pos"]
+	_bus_heading = float(smp["heading"])
+	_apply_bus_transform()
 
 func _apply_bus_transform() -> void:
 	if toei_bus != null:
-		var y := hill_y(_bus_x)
-		var slope_rad := atan(hill_slope(_bus_x))
 		var bob := sin(_ambient_t * 10.0) * (0.004 if absf(_bus_speed) > 0.3 else 0.001)
-		toei_bus.position = Vector3(_bus_x, y + 0.02 + bob, _bus_z)
-		# Local -X is front; yaw=PI heads East (+X); positive Z pitch lifts -X nose uphill!
-		toei_bus.rotation_order = EULER_ORDER_YXZ
-		toei_bus.rotation = Vector3(0.0, _bus_yaw, -slope_rad)
+		toei_bus.position = Vector3(_bus_pos.x, 0.02 + bob, _bus_pos.y)
+		toei_bus.rotation = Vector3(0.0, _heading_to_model_yaw(_bus_heading), 0.0)
 
 func _process(delta: float) -> void:
 	_ambient_t += delta
@@ -329,35 +460,25 @@ func _process(delta: float) -> void:
 	var inst_spd := 0.0
 
 	if _manual_drive:
-		# Manual Tokyo Bus Guide 2 driving!
+		# Real 2D steerable bus driving around ALL 4 Shibuya intersections!
 		var thr := (1.0 if Input.is_key_pressed(KEY_W) else 0.0)
 		var brk := (1.0 if Input.is_key_pressed(KEY_S) else 0.0)
-		var str_in := (1.0 if Input.is_key_pressed(KEY_A) else 0.0) - (1.0 if Input.is_key_pressed(KEY_D) else 0.0)
+		var str_in := (1.0 if Input.is_key_pressed(KEY_D) else 0.0) - (1.0 if Input.is_key_pressed(KEY_A) else 0.0)
 		if _doors_open:
 			_bus_speed = lerpf(_bus_speed, 0.0, minf(1.0, delta * 8.0))
 		else:
-			if thr > 0.0:
-				_bus_speed = minf(14.5, _bus_speed + 3.8 * delta)
-			elif brk > 0.0:
-				_bus_speed = maxf(-3.0, _bus_speed - 6.2 * delta)
-			else:
-				_bus_speed = lerpf(_bus_speed, 0.0, minf(1.0, delta * 0.55))
+			if thr > 0.0: _bus_speed = minf(14.0, _bus_speed + 4.0 * delta)
+			elif brk > 0.0: _bus_speed = maxf(-3.5, _bus_speed - 6.5 * delta)
+			else: _bus_speed = lerpf(_bus_speed, 0.0, minf(1.0, delta * 0.6))
 			if absf(_bus_speed) > 0.15 and str_in != 0.0:
-				_bus_z = clampf(_bus_z - str_in * 2.4 * delta * signf(_bus_speed), -5.6, -1.2)
+				_bus_heading += str_in * clampf(absf(_bus_speed) * 0.14, 0.35, 1.05) * delta * signf(_bus_speed)
 		var ds := _bus_speed * delta
-		_bus_x += ds
-		if _bus_x > 202.0:
-			_bus_x = -56.0
-			_next_stop_idx = 0
-		elif _bus_x < -60.0:
-			_bus_x = -60.0
-			_bus_speed = 0.0
+		_bus_pos += Vector2(cos(_bus_heading), sin(_bus_heading)) * ds
 		inst_spd = absf(_bus_speed)
 		_bus_spin = fposmod(_bus_spin + ds / 0.48, TAU)
 		_apply_bus_transform()
 		_spin_wheels(_bus_wheels, _bus_spin)
 	elif _traffic_running:
-		# Auto-Tour stopping smoothly at all 3 real Shibuya Toei 都01 stops!
 		var ds := 0.0
 		if _bus_wait > 0.0:
 			_bus_wait -= delta
@@ -365,77 +486,61 @@ func _process(delta: float) -> void:
 			_bus_speed = lerpf(_bus_speed, 0.0, minf(1.0, delta * 9.0))
 			if not _bus_depart_sfx_fired and _bus_wait <= 1.25 and _bus_wait > 0.0:
 				_bus_depart_sfx_fired = true
-				_blinker = 1  # Right turn-signal pulling back into lane!
-				if _bus_audio != null:
-					_bus_audio.trigger_departure_sequence()
+				_blinker = 1
+				if _bus_audio != null: _bus_audio.trigger_departure_sequence()
 		else:
 			_doors_open = false
 			_bus_depart_sfx_fired = false
-			var tgt_spd := 9.2
-			if _next_stop_idx < STOPS.size():
-				var st_x: float = float(STOPS[_next_stop_idx]["x"])
-				var dist := st_x - _bus_x
-				if dist < 24.0 and dist > 0.0:
-					_blinker = -1  # Left signal pulling into bus stop!
-					tgt_spd = clampf(dist * 0.48, 0.8, 9.2)
-				else:
-					_blinker = 0
-				if dist <= 0.12:
-					_bus_x = st_x
-					_bus_speed = 0.0
-					_bus_wait = 4.2
-					_doors_open = true
-					_next_stop_idx += 1
-					if _bus_audio != null:
-						_bus_audio.trigger_stop_arrival()
-			if _bus_wait <= 0.0:
-				_bus_speed = lerpf(_bus_speed, tgt_spd, minf(1.0, delta * 2.4))
+			var tgt_s: float = float(_stop_s[_next_stop_idx]["s"])
+			var dist := fposmod(tgt_s - _bus_s, _bus_total_len)
+			var tgt_spd := 8.8
+			if dist < 20.0:
+				_blinker = -1
+				tgt_spd = clampf(dist * 0.50, 0.8, 8.8)
+			else:
+				_blinker = 0
+			if dist < 0.45:
+				_bus_s = tgt_s
+				_bus_speed = 0.0
+				_bus_wait = 4.0
+				_doors_open = true
+				_next_stop_idx = (_next_stop_idx + 1) % _stop_s.size()
+				if _bus_audio != null: _bus_audio.trigger_stop_arrival()
+			else:
+				_bus_speed = lerpf(_bus_speed, tgt_spd, minf(1.0, delta * 2.5))
 				ds = _bus_speed * delta
-				_bus_x += ds
-				_bus_z = lerpf(_bus_z, -4.8, minf(1.0, delta * 2.0))
-				if _bus_x > 198.0:
-					_bus_x = -54.0
-					_next_stop_idx = 0
-					_bus_speed = 7.5
+				_bus_s = fposmod(_bus_s + ds, _bus_total_len)
 		inst_spd = ds / maxf(0.0001, delta)
 		_bus_spin = fposmod(_bus_spin + ds / 0.48, TAU)
-		_apply_bus_transform()
+		_sync_bus_from_s()
 		_spin_wheels(_bus_wheels, _bus_spin)
 
 	if _bus_audio != null:
 		_bus_audio.update_powertrain(delta, inst_spd, false, _doors_open or _bus_wait > 0.0 or (not _traffic_running and not _manual_drive))
 
-	# Live Shibuya traffic climbing & descending Miyamasuzaka smoothly!
 	if _traffic_running:
 		for v in _vehicles:
+			var is_cw: bool = bool(v["cw"])
+			var pts := _bus_path if is_cw else _inner_ccw_path
+			var cum := _bus_cum_len if is_cw else _inner_ccw_len
+			var tot := _bus_total_len if is_cw else _inner_ccw_total
 			var step := float(v["speed"]) * delta
-			var dir: float = float(v["dir"])
-			var nx: float = float(v["x"]) + dir * step
-			if dir < 0.0 and nx < -58.0:
-				nx = 200.0
-			elif dir > 0.0 and nx > 200.0:
-				nx = -58.0
-			v["x"] = nx
+			v["s"] = fposmod(float(v["s"]) + step, tot)
+			var smp := _sample_loop(pts, cum, tot, float(v["s"]))
+			var p2: Vector2 = smp["pos"]
 			var nd: Node3D = v["node"]
-			var sl := atan(hill_slope(nx))
-			nd.position = Vector3(nx, hill_y(nx) + 0.02, float(v["z"]))
-			nd.rotation_order = EULER_ORDER_YXZ
-			nd.rotation = Vector3(0.0, PI if dir > 0.0 else 0.0, -sl if dir > 0.0 else sl)
+			nd.position = Vector3(p2.x, 0.02, p2.y)
+			nd.rotation = Vector3(0.0, _heading_to_model_yaw(float(smp["heading"])), 0.0)
 			v["spin"] = fposmod(float(v["spin"]) + step / float(v["radius"]), TAU)
 			_spin_wheels(v["wheels"], float(v["spin"]))
 
-	# Walking Shibuya Scramble & Miyamasuzaka citizens!
 	for w in _walkers:
 		var nt: float = w["t"] + (w["speed"] / w["dist"]) * delta * w["dir"]
-		if nt >= 1.0:
-			nt = 1.0; w["dir"] = -1.0
-		elif nt <= 0.0:
-			nt = 0.0; w["dir"] = 1.0
+		if nt >= 1.0: nt = 1.0; w["dir"] = -1.0
+		elif nt <= 0.0: nt = 0.0; w["dir"] = 1.0
 		w["t"] = nt
 		var nd: Node3D = w["node"]
-		var pos := (w["p0"] as Vector3).lerp(w["p1"] as Vector3, nt)
-		pos.y = hill_y(pos.x) + (0.02 if absf(pos.z) < 7.0 else 0.18)
-		nd.position = pos
+		nd.position = (w["p0"] as Vector3).lerp(w["p1"] as Vector3, nt)
 		var dv: Vector3 = ((w["p1"] as Vector3) - (w["p0"] as Vector3)) * w["dir"]
 		nd.rotation.y = lerp_angle(nd.rotation.y, atan2(dv.x, dv.z), minf(1.0, delta * 7.0))
 
@@ -451,16 +556,16 @@ func _process(delta: float) -> void:
 				_god_pos.y = clampf(_god_pos.y, 0.5, 110.0)
 				_apply_god_camera()
 	elif _cam_preset == 1:
-		# Cabina 3D Bus 都01 (sitting inside driver seat behind steering wheel!)
-		var by := hill_y(_bus_x)
-		var sl := hill_slope(_bus_x)
-		cam.global_position = Vector3(_bus_x + 4.35, by + 2.18 + sin(_ambient_t * 9.0) * 0.006, _bus_z + 0.58)
-		cam.look_at(Vector3(_bus_x + 32.0, by + 2.15 + sl * 28.0, _bus_z - 0.15), Vector3.UP)
+		# Cabina 3D Bus 都01 rotating cleanly with ALL 4 turns!
+		var fwd := Vector3(cos(_bus_heading), 0.0, sin(_bus_heading))
+		var right := Vector3(-sin(_bus_heading), 0.0, cos(_bus_heading))
+		cam.global_position = Vector3(_bus_pos.x, 2.22, _bus_pos.y) + fwd * 4.35 + right * 0.55
+		cam.look_at(cam.global_position + fwd * 28.0 + Vector3(0.0, -0.3, 0.0), Vector3.UP)
 	elif _cam_preset == 2:
-		# Classic Tokyo Bus Guide 3rd-Person Chase Cam!
-		var by := hill_y(_bus_x)
-		cam.global_position = Vector3(_bus_x - 12.5, by + 4.6, _bus_z + 1.8)
-		cam.look_at(Vector3(_bus_x + 8.0, by + 2.2, _bus_z), Vector3.UP)
+		# Classic Tokyo Bus Guide 3rd-Person Chase Cam rotating cleanly around all 4 turns!
+		var fwd := Vector3(cos(_bus_heading), 0.0, sin(_bus_heading))
+		cam.global_position = Vector3(_bus_pos.x, 4.8, _bus_pos.y) - fwd * 13.5
+		cam.look_at(Vector3(_bus_pos.x, 2.2, _bus_pos.y) + fwd * 6.0, Vector3.UP)
 
 	_hud_t += delta
 	if _hud_t >= 0.12:
@@ -494,8 +599,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_P:
 				_manual_drive = not _manual_drive
 				if _manual_drive:
-					_godmode = false
-					_apply_camera_preset(1)
+					_godmode = false; _apply_camera_preset(1)
 				_refresh_hud()
 			KEY_Q:
 				if _manual_drive: _blinker = 0 if _blinker == -1 else -1
@@ -510,8 +614,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_G:
 				_godmode = not _godmode
 				if _godmode:
-					_manual_drive = false
-					_god_pos = cam.global_position
+					_manual_drive = false; _god_pos = cam.global_position
 					var e := cam.global_basis.get_euler()
 					_god_yaw = e.y; _god_pitch = clampf(e.x, -1.48, 1.48)
 					cam.fov = 50.0; _apply_god_camera()
@@ -546,11 +649,11 @@ func _apply_god_camera() -> void:
 func _apply_camera_preset(p: int) -> void:
 	_cam_preset = p
 	match p:
-		0: target = Vector3(-14.0, 6.2, -12.0); distance = 36.0; yaw = 0.85; pitch = 0.24; cam.fov = 40.0
-		1: cam.fov = 52.0
+		0: target = Vector3(-12.0, 7.0, -96.0); distance = 36.0; yaw = 0.78; pitch = 0.24; cam.fov = 42.0
+		1: cam.fov = 54.0
 		2: cam.fov = 46.0
-		3: target = Vector3(115.0, 6.5, -5.5); distance = 58.0; yaw = -1.42; pitch = 0.08; cam.fov = 38.0
-		4: target = Vector3(4.0, 3.0, 14.0); distance = 22.0; yaw = -0.62; pitch = 0.14; cam.fov = 40.0
+		3: target = Vector3(106.0, 6.0, -24.0); distance = 52.0; yaw = 0.04; pitch = 0.08; cam.fov = 40.0
+		4: target = Vector3(42.0, 5.5, 0.0); distance = 46.0; yaw = 1.48; pitch = 0.06; cam.fov = 42.0
 	if p != 1 and p != 2:
 		_update_camera()
 	if _bus_audio != null:
@@ -572,13 +675,11 @@ func _apply_lighting(m: int) -> void:
 		env.fog_light_color = Color(0.76, 0.83, 0.90, 1); env.tonemap_exposure = 0.96
 		sun.light_energy = 1.38; sun.light_color = Color(1.0, 0.96, 0.90); sun.rotation_degrees = Vector3(-44.0, -34.0, 0.0)
 	elif m == 1:
-		# Iconic PS2 Tokyo Bus Guide 2 Route 96 Sunset!
 		sky.panorama = _sky_dusk; sky.energy_multiplier = 1.05
 		env.ambient_light_color = Color(0.60, 0.44, 0.36, 1); env.ambient_light_energy = 0.56
 		env.fog_light_color = Color(0.84, 0.52, 0.32, 1); env.tonemap_exposure = 0.95
 		sun.light_energy = 1.15; sun.light_color = Color(1.0, 0.60, 0.32); sun.rotation_degrees = Vector3(-14.0, -48.0, 0.0)
 	else:
-		# Iconic Neon Shibuya Night!
 		sky.panorama = _sky_night; sky.energy_multiplier = 0.34
 		env.ambient_light_color = Color(0.18, 0.24, 0.42, 1); env.ambient_light_energy = 0.28
 		env.fog_light_color = Color(0.08, 0.11, 0.20, 1); env.tonemap_exposure = 1.08
@@ -597,18 +698,15 @@ func _apply_res(r: int) -> void:
 	_refresh_hud()
 
 func _refresh_hud() -> void:
-	if top_label == null:
-		return
-	var cnames := ["Shibuya Scramble", "Cabina Bus 都01", "3ª Persona (TBG2)", "Miyamasuzaka", "Plaza Hachiko"]
+	if top_label == null: return
+	var cnames := ["Shibuya Scramble (Crowd)", "Cabina Bus 都01", "3ª Persona (TBG2)", "Meiji-dori", "Route 246 / Shuto 3"]
 	var tnames := ["Día Shibuya", "Ocaso Ruta 96", "Noche Neón"]
 	var rnames := ["1080p", "720p", "400x240 3DS"]
-	var mode_str: String = "MANUAL [WASD+QE+Space]" if _manual_drive else ("GODMODE [WASD+QE]" if _godmode else "AUTO-RUTA")
-	top_label.text = "東京バス案内2 · 都01 渋谷駅前→宮益坂→渋谷二丁目  |  %s  |  %s  |  Cám: %s  |  %s  |  [P] Conducir  [C] Cám  [1-3] Luz  [G] Godmode" % [mode_str, tnames[_time_mode], cnames[_cam_preset], rnames[_res_mode]]
-
+	var mode_str: String = "MANUAL [WASD+QE+Space]" if _manual_drive else ("GODMODE [WASD+QE]" if _godmode else "AUTO-CIRCUITO 4 CRUCES")
+	top_label.text = "東京バス案内2 · 都01 Shibuya 4-Intersection Loop  |  %s  |  %s  |  Cám: %s  |  %s  |  [P] Conducir [C] Cám [1-3] Luz" % [mode_str, tnames[_time_mode], cnames[_cam_preset], rnames[_res_mode]]
 	if _lbl_next != null:
-		var st_idx := clampi(_next_stop_idx, 0, STOPS.size() - 1)
-		var st_name: String = str(STOPS[st_idx]["name"])
-		var dist: float = maxf(0.0, float(STOPS[st_idx]["x"]) - _bus_x)
+		var st_name: String = str(_stop_s[_next_stop_idx]["name"])
+		var dist: float = fposmod(float(_stop_s[_next_stop_idx]["s"]) - _bus_s, _bus_total_len)
 		_lbl_next.text = "NEXT  %6.1fm  ·  %s" % [dist, st_name]
 		_bar_next.value = clampf((1.0 - dist / 100.0) * 100.0, 0.0, 100.0)
 	if _lbl_speed != null:
