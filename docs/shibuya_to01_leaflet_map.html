@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tokyo Bus Guide 2005 — Ruta Real Toei 都01 (Shibuya Scramble → Miyamasuzaka → Aoyama-dori)</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: "Noto Sans JP", system-ui, -apple-system, sans-serif; background: #141920; color: #eceae2; height: 100vh; display: flex; flex-direction: column; }
+    header { background: linear-gradient(90deg, #1b4e2b, #23384a); padding: 10px 18px; display: flex; align-items: center; justify-content: space-between; border-bottom: 3px solid #e6821e; }
+    header h1 { font-size: 16px; letter-spacing: 0.4px; }
+    header .badge { background: #e6821e; color: #111; font-weight: 800; padding: 2px 8px; border-radius: 4px; margin-right: 8px; font-size: 13px; }
+    header .meta { font-size: 12px; color: #c7d6d0; }
+    .layout { flex: 1; display: grid; grid-template-columns: 330px 1fr; min-height: 0; }
+    aside { background: #1b222c; border-right: 1px solid #2d3846; padding: 14px; overflow-y: auto; }
+    aside h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: #91b89e; margin: 12px 0 8px; }
+    .card { background: #232c38; border: 1px solid #324052; border-radius: 6px; padding: 9px 11px; margin-bottom: 8px; cursor: pointer; transition: border-color 0.15s; }
+    .card:hover { border-color: #e6821e; }
+    .card strong { display: block; font-size: 13px; color: #fff; }
+    .card span { font-size: 11px; color: #a7b6c4; display: block; margin-top: 2px; }
+    .coords { font-family: monospace; font-size: 10px; color: #7fd49a; margin-top: 4px; }
+    #map { width: 100%; height: 100%; background: #1a212b; }
+    .legend { position: absolute; bottom: 16px; right: 16px; z-index: 900; background: rgba(20,25,32,0.92); border: 1px solid #384658; border-radius: 6px; padding: 10px 12px; font-size: 11px; line-height: 1.7; }
+    .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1><span class="badge">都01</span>東京バス案内 (2005) — Ruta Real Shibuya Scramble → Miyamasuzaka → Aoyama-dori</h1>
+    <div class="meta">Referencia geográfica OSM + mapeo 1:1 a Blender/Godot (circulación por la izquierda)</div>
+  </header>
+  <div class="layout">
+    <aside>
+      <h2>Paradas Activas (Toei Bus 都01)</h2>
+      <div id="stops-list"></div>
+      <h2>Hitos 3D Modelados en Blender</h2>
+      <div id="landmarks-list"></div>
+    </aside>
+    <div style="position:relative; width:100%; height:100%;">
+      <div id="map"></div>
+      <div class="legend">
+        <div><span class="dot" style="background:#26a64c"></span>Parada Toei Bus 都01</div>
+        <div><span class="dot" style="background:#e6821e"></span>Trazado Ruta Bus (Oeste → Este)</div>
+        <div><span class="dot" style="background:#3da9fc"></span>Edificio Héroe / Cruce 3D</div>
+      </div>
+    </div>
+  </div>
+  <script>
+    const ROUTE_DATA = {
+      origin: [35.65948, 139.70055],
+      polyline: [
+        [35.65895, 139.69890],
+        [35.65948, 139.70055],
+        [35.65978, 139.70165],
+        [35.65988, 139.70280],
+        [35.65985, 139.70385],
+        [35.65965, 139.70520],
+        [35.65945, 139.70665],
+        [35.65925, 139.70820]
+      ],
+      stops: [
+        { name: "① 渋谷駅前 (Shibuya Station)", sub: "Terminal Hachiko · Inicio ruta", lat: 35.65895, lon: 139.70095, world: "X=-26m, Z=0.0m" },
+        { name: "② 宮益坂 (Miyamasuzaka)", sub: "Avenida en pendiente + Konbini 24H", lat: 35.65985, lon: 139.70385, world: "X=+78m, Z=+1.45m" },
+        { name: "③ 渋谷二丁目 (Shibuya 2-chome)", sub: "Cruce Aoyama-dori / Shuto Expwy 3", lat: 35.65945, lon: 139.70665, world: "X=+168m, Z=+3.0m" }
+      ],
+      landmarks: [
+        { name: "SHIBUYA 109", sub: "Torre cilíndrica escalonada + corona roja 109", lat: 35.65952, lon: 139.69872, world: "X=-48m, Y=+20m" },
+        { name: "QFRONT / TSUTAYA", sub: "Fachada curva acristalada + pantalla LED gigante", lat: 35.65982, lon: 139.70038, world: "X=-6m, Y=+22m" },
+        { name: "渋谷センター街 (Center-Gai)", sub: "Arco neón + calle comercial densa", lat: 35.66010, lon: 139.69965, world: "X=-24m, Y=+20m" },
+        { name: "Shibuya Scramble Crossing", sub: "Cruce icónico de 5 pasos + diagonal central", lat: 35.65948, lon: 139.70055, world: "X=0m, Y=0m" },
+        { name: "Plaza Hachiko & Aogaeru 5000", sub: "Tranvía verde histórico de 2005 + arboleda", lat: 35.65902, lon: 139.70062, world: "X=+4m, Y=-18.5m" },
+        { name: "Viaducto JR Yamanote Line", sub: "Puente ferroviario de acero + tren E231 verde", lat: 35.65978, lon: 139.70165, world: "X=+27m, Z=+6.2m" },
+        { name: "Viaducto Shuto Expressway 3", sub: "Autopista elevada en horizonte Aoyama-dori", lat: 35.65930, lon: 139.70740, world: "X=+196m, Z=+9.5m" }
+      ]
+    };
+
+    const map = L.map("map", { zoomControl: true }).setView([35.65955, 139.7028], 17);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: "&copy; OpenStreetMap contributors · Tokyo Bus Guide 2005 Route Reference"
+    }).addTo(map);
+
+    // Draw real Toei Bus To-01 route line
+    L.polyline(ROUTE_DATA.polyline, { color: "#e6821e", weight: 6, opacity: 0.92 }).addTo(map);
+    L.polyline(ROUTE_DATA.polyline, { color: "#26a64c", weight: 2, dashArray: "8 6" }).addTo(map);
+
+    const stopsList = document.getElementById("stops-list");
+    ROUTE_DATA.stops.forEach((s) => {
+      const m = L.circleMarker([s.lat, s.lon], { radius: 9, fillColor: "#26a64c", color: "#fff", weight: 2, fillOpacity: 1 })
+        .addTo(map)
+        .bindPopup(`<b>${s.name}</b><br>${s.sub}<br><code>${s.world}</code>`);
+      const el = document.createElement("div");
+      el.className = "card";
+      el.innerHTML = `<strong>${s.name}</strong><span>${s.sub}</span><div class="coords">${s.lat.toFixed(5)}, ${s.lon.toFixed(5)} · ${s.world}</div>`;
+      el.onclick = () => { map.flyTo([s.lat, s.lon], 18); m.openPopup(); };
+      stopsList.appendChild(el);
+    });
+
+    const lmList = document.getElementById("landmarks-list");
+    ROUTE_DATA.landmarks.forEach((l) => {
+      const m = L.circleMarker([l.lat, l.lon], { radius: 7, fillColor: "#3da9fc", color: "#fff", weight: 2, fillOpacity: 0.95 })
+        .addTo(map)
+        .bindPopup(`<b>${l.name}</b><br>${l.sub}<br><code>${l.world}</code>`);
+      const el = document.createElement("div");
+      el.className = "card";
+      el.innerHTML = `<strong>${l.name}</strong><span>${l.sub}</span><div class="coords">${l.world}</div>`;
+      el.onclick = () => { map.flyTo([l.lat, l.lon], 18); m.openPopup(); };
+      lmList.appendChild(el);
+    });
+  </script>
+</body>
+</html>

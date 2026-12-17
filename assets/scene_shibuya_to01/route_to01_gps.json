@@ -1,0 +1,64 @@
+{
+  "route_code": "都01",
+  "route_name_ja": "都営バス 都01（グリーンシャトル）渋谷駅前 → 宮益坂 → 青山通り",
+  "route_name_en": "Toei Bus To-01 (Green Shuttle): Shibuya Station -> Miyamasuzaka -> Aoyama-dori",
+  "era": "Tokyo 2005",
+  "origin_gps": {
+    "lat": 35.65948,
+    "lon": 139.70055,
+    "name": "Shibuya Scramble Crossing Center (0, 0)"
+  },
+  "scale_note": "1:1 real-world meters at Shibuya Scramble; compressed slightly along Miyamasuzaka hill (~260m playable corridor) while preserving real landmarks, left-hand traffic, gradient (+3.0m climb), and real stop sequence.",
+  "stops": [
+    {
+      "id": "stop_01_shibuya",
+      "name_ja": "渋谷駅前",
+      "name_en": "Shibuya Station (Hachiko)",
+      "lat": 35.65895,
+      "lon": 139.70095,
+      "world_blender": [-26.0, 2.6, 0.0],
+      "world_godot": [-26.0, 0.0, -2.6],
+      "elevation_m": 0.0
+    },
+    {
+      "id": "stop_02_miyamasuzaka",
+      "name_ja": "宮益坂",
+      "name_en": "Miyamasuzaka",
+      "lat": 35.65985,
+      "lon": 139.70385,
+      "world_blender": [78.0, 2.6, 1.45],
+      "world_godot": [78.0, 1.45, -2.6],
+      "elevation_m": 1.45
+    },
+    {
+      "id": "stop_03_shibuya2",
+      "name_ja": "渋谷二丁目",
+      "name_en": "Shibuya 2-chome (Aoyama-dori)",
+      "lat": 35.65945,
+      "lon": 139.70665,
+      "world_blender": [168.0, 2.6, 3.0],
+      "world_godot": [168.0, 3.0, -2.6],
+      "elevation_m": 3.0
+    }
+  ],
+  "landmarks": [
+    { "id": "lm_109", "name": "SHIBUYA 109 (Cylindrical Tower)", "lat": 35.65952, "lon": 139.69872, "world_blender": [-48.0, 20.0, 0.0] },
+    { "id": "lm_qfront", "name": "QFRONT / TSUTAYA (Curved Jumbotron)", "lat": 35.65982, "lon": 139.70038, "world_blender": [-6.0, 22.0, 0.0] },
+    { "id": "lm_centergai", "name": "Shibuya Center-Gai Neon Arch", "lat": 35.66010, "lon": 139.69965, "world_blender": [-24.0, 20.0, 0.0] },
+    { "id": "lm_scramble", "name": "Shibuya Scramble 5-Way Crossing", "lat": 35.65948, "lon": 139.70055, "world_blender": [0.0, 0.0, 0.0] },
+    { "id": "lm_hachiko", "name": "Hachiko Plaza & Green Aogaeru 5000 Tram", "lat": 35.65902, "lon": 139.70062, "world_blender": [4.0, -18.5, 0.0] },
+    { "id": "lm_yamanote", "name": "JR Yamanote Line Steel Viaduct & E231 Train", "lat": 35.65978, "lon": 139.70165, "world_blender": [27.0, 0.0, 6.2] },
+    { "id": "lm_miyamasu_hill", "name": "Miyamasuzaka Slope (3.0m Uphill Climb)", "lat": 35.65988, "lon": 139.70340, "world_blender": [82.0, 0.0, 1.5] },
+    { "id": "lm_aoyama_shuto", "name": "Aoyama-dori & Shuto Expressway Route 3 Viaduct", "lat": 35.65930, "lon": 139.70740, "world_blender": [196.0, 0.0, 3.0] }
+  ],
+  "route_polyline_gps": [
+    [35.65895, 139.69890],
+    [35.65948, 139.70055],
+    [35.65978, 139.70165],
+    [35.65988, 139.70280],
+    [35.65985, 139.70385],
+    [35.65965, 139.70520],
+    [35.65945, 139.70665],
+    [35.65925, 139.70820]
+  ]
+}
