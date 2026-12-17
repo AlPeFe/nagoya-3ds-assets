@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SHIBUYA STREET GOLFER — Urban Tokyo Arcade Golf (Three.js)</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.min.js",
+        "three/addons/": "./vendor/"
+      }
+    }
+  </script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #0d1612; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; color: #f2fff4; }
+    #viewport { position: fixed; inset: 0; }
+    #viewport canvas { display: block; width: 100%; height: 100%; }
+
+    /* PS2 Street Golfer Metallic Emerald Glass HUD */
+    .ps2-panel {
+      background: linear-gradient(180deg, rgba(16, 68, 32, 0.86), rgba(6, 30, 15, 0.90));
+      border: 2px solid #48e878;
+      border-radius: 8px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(180, 255, 200, 0.35);
+      backdrop-filter: blur(4px);
+    }
+
+    #hud-tl { position: fixed; top: 14px; left: 14px; display: flex; flex-direction: column; gap: 8px; z-index: 10; }
+    #hole-header { display: flex; align-items: center; gap: 12px; padding: 6px 14px; }
+    #hud-hole-num { font-size: 34px; font-weight: 900; font-style: italic; letter-spacing: 1px; color: #ffffff; text-shadow: 0 2px 4px #000; }
+    #hud-hole-meta { font-size: 13px; font-weight: 800; line-height: 1.2; color: #d6ffe0; text-shadow: 0 1px 2px #000; }
+    #map-box { padding: 6px; position: relative; }
+    #map-label { font-size: 11px; font-weight: 900; letter-spacing: 2px; color: #6eff94; margin-bottom: 3px; text-shadow: 0 1px 2px #000; }
+    #minimap-canvas { display: block; border-radius: 5px; border: 1px solid rgba(72, 232, 120, 0.5); }
+
+    .hole-tabs { display: flex; gap: 6px; }
+    .hole-btn {
+      flex: 1; padding: 5px 8px; border-radius: 6px; border: 1px solid #3ec868;
+      background: rgba(8, 32, 18, 0.85); color: #b8ffd0; font-size: 11px; font-weight: 800; cursor: pointer;
+    }
+    .hole-btn.active { background: #26b852; color: #051c0c; border-color: #b4ffca; }
+
+    #hud-tr { position: fixed; top: 14px; right: 14px; z-index: 10; padding: 8px 16px; min-width: 220px; text-align: right; }
+    .tr-top { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+    .badge-1p { font-size: 20px; font-weight: 900; font-style: italic; color: #b8ff64; text-shadow: 0 2px 3px #000; }
+    #hud-score-rel { font-size: 22px; font-weight: 900; color: #ffffff; }
+    #hud-shot-num { font-size: 16px; font-weight: 800; color: #fff278; }
+    .tr-sub { display: flex; justify-content: space-between; margin-top: 4px; font-size: 12px; font-weight: 800; color: #8cf8ff; }
+
+    #hud-bl { position: fixed; left: 14px; bottom: 26px; z-index: 10; padding: 8px 16px; min-width: 210px; }
+    #hud-lie { font-size: 14px; font-weight: 800; color: #e2ffe8; letter-spacing: 1px; }
+    #hud-rest { font-size: 22px; font-weight: 900; font-style: italic; color: #fff460; text-shadow: 0 2px 4px #000; }
+
+    #hud-bc { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 10; width: min(500px, 56vw); text-align: center; }
+    #hud-dist {
+      font-size: 24px; font-weight: 900; font-style: italic; letter-spacing: 2px; color: #ffffff;
+      text-shadow: 0 2px 6px #000, 0 0 12px rgba(60, 255, 130, 0.6); margin-bottom: 6px; transition: opacity 0.2s;
+    }
+    #power-wrap {
+      position: relative; height: 24px; border-radius: 12px; overflow: hidden;
+      background: rgba(6, 18, 12, 0.90); border: 2px solid #48e878;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+    }
+    #power-wrap.turbo { border-color: #ffcf33; box-shadow: 0 0 18px rgba(255, 200, 40, 0.7); }
+    #power-sweet {
+      position: absolute; left: 78.5%; width: 14.2%; top: 0; bottom: 0;
+      background: rgba(255, 224, 56, 0.38); border-left: 2px solid #ffe444; border-right: 2px solid #ffe444;
+    }
+    #power-over {
+      position: absolute; left: 92.7%; right: 0; top: 0; bottom: 0;
+      background: rgba(255, 58, 40, 0.38);
+    }
+    #power-fill {
+      position: absolute; left: 0; top: 2px; bottom: 2px; width: 0%;
+      background: linear-gradient(90deg, #1fd462, #8aff48 75%, #ffe038 90%, #ff4628);
+      border-radius: 10px;
+    }
+    #power-needle {
+      position: absolute; top: 0; bottom: 0; left: 0%; width: 5px; transform: translateX(-2px);
+      background: #ffffff; box-shadow: 0 0 8px #fff;
+    }
+    #hud-prompt {
+      margin-top: 5px; font-size: 11px; font-weight: 800; letter-spacing: 0.4px;
+      color: #e4ffee; text-shadow: 0 1px 3px #000;
+    }
+
+    #hud-br { position: fixed; right: 14px; bottom: 26px; z-index: 10; display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+    #hud-turbo {
+      padding: 4px 12px; font-size: 13px; font-weight: 900; font-style: italic;
+      color: #ffe848; letter-spacing: 1px;
+    }
+    #hud-turbo.armed { background: linear-gradient(90deg, #ff7a18, #e8243c); color: #ffffff; border-color: #fff278; }
+    #br-card { display: flex; align-items: center; gap: 10px; padding: 8px 12px; }
+    #spin-canvas { cursor: crosshair; }
+    .br-info { display: flex; flex-direction: column; gap: 5px; min-width: 112px; }
+    .wind-row { display: flex; align-items: center; justify-content: space-between; font-size: 14px; font-weight: 900; color: #88f6ff; }
+    #hud-wind-arrow { display: inline-block; font-size: 18px; color: #ffe444; transition: transform 0.1s linear; }
+    .club-row { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+    .club-btn {
+      width: 24px; height: 24px; border-radius: 4px; border: 1px solid #4ce87c;
+      background: rgba(12, 48, 24, 0.9); color: #fff; font-weight: 900; cursor: pointer;
+    }
+    #hud-club { font-size: 16px; font-weight: 900; font-style: italic; color: #fff468; }
+
+    #hud-callout {
+      position: fixed; top: 82px; left: 50%; transform: translateX(-50%); z-index: 20;
+      font-size: 38px; font-weight: 900; font-style: italic; letter-spacing: 2px;
+      text-shadow: 0 4px 12px #000, -2px -2px 0 #071e0f, 2px 2px 0 #071e0f;
+      pointer-events: none; opacity: 0; transition: opacity 0.25s, transform 0.15s;
+      white-space: nowrap;
+    }
+
+    #modal {
+      position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center;
+      background: rgba(4, 14, 8, 0.58); backdrop-filter: blur(4px);
+    }
+    #modal.hidden { display: none; }
+    .modal-card { padding: 26px 38px; text-align: center; max-width: 520px; border-color: #ffe444; }
+    #modal-title { font-size: 46px; font-weight: 900; font-style: italic; color: #ffe848; text-shadow: 0 3px 10px #000; }
+    .m-sub { font-size: 18px; font-weight: 800; margin-top: 8px; color: #d8ffe2; }
+    .m-stats { font-size: 15px; margin-top: 10px; color: #9cf6ff; }
+    .m-hint { font-size: 13px; margin-top: 18px; color: #ffffff; opacity: 0.92; }
+
+    #loading {
+      position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; background: #0a1c12; gap: 10px;
+    }
+    #loading.hidden { display: none; }
+    #loading h1 { font-size: 34px; font-style: italic; color: #68ff92; letter-spacing: 2px; }
+    #loading p { font-size: 14px; color: #b8e8c4; }
+  </style>
+</head>
+<body>
+  <div id="viewport"></div>
+
+  <div id="loading">
+    <h1>SHIBUYA STREET GOLFER</h1>
+    <p>Cargando calle Shibuya Park St., golfista 3D y público...</p>
+  </div>
+
+  <!-- TOP-LEFT: HOLE HEADER + 2D RADAR MAP + STAGE SWITCH -->
+  <div id="hud-tl">
+    <div id="hole-header" class="ps2-panel">
+      <div id="hud-hole-num">01</div>
+      <div id="hud-hole-meta">215 Y<br>PAR 4</div>
+    </div>
+    <div id="map-box" class="ps2-panel">
+      <div id="map-label">MAP</div>
+      <canvas id="minimap-canvas" width="136" height="196"></canvas>
+    </div>
+    <div class="hole-tabs">
+      <button id="btn-hole-1" class="hole-btn active">01 SHIBUYA</button>
+      <button id="btn-hole-2" class="hole-btn">02 DOTONBORI</button>
+    </div>
+  </div>
+
+  <!-- TOP-RIGHT: 1P SCOREBOARD + SPEED TIMER + COMBO -->
+  <div id="hud-tr" class="ps2-panel">
+    <div class="tr-top">
+      <span class="badge-1p">1P</span>
+      <span id="hud-score-rel">±0</span>
+      <span id="hud-shot-num">0 SHOT</span>
+    </div>
+    <div class="tr-sub">
+      <span id="hud-timer">TIME 00:00.0</span>
+      <span id="hud-combo">PTS 0 · x1</span>
+    </div>
+  </div>
+
+  <!-- BOTTOM-LEFT: ELEVATION / LIE + REST YARDAGE -->
+  <div id="hud-bl" class="ps2-panel">
+    <div id="hud-lie">0.0Y ASPHALT</div>
+    <div id="hud-rest">REST 215.0Y</div>
+  </div>
+
+  <!-- BOTTOM-CENTER: FAST HOLD-TO-SWING POWER BAR + LIVE FLIGHT DISTANCE -->
+  <div id="hud-bc">
+    <div id="hud-dist">DISTANCE 0.0 YARD</div>
+    <div id="power-wrap">
+      <div id="power-sweet"></div>
+      <div id="power-over"></div>
+      <div id="power-fill"></div>
+      <div id="power-needle"></div>
+    </div>
+    <div id="hud-prompt">MANTÉN [SPACE] o [CLIC] PARA CARGAR Y SUELTA</div>
+  </div>
+
+  <!-- BOTTOM-RIGHT: TURBO + INTERACTIVE SPIN BALL + WIND + CLUB -->
+  <div id="hud-br">
+    <div id="hud-turbo" class="ps2-panel">TURBO 100% [T]</div>
+    <div id="br-card" class="ps2-panel">
+      <canvas id="spin-canvas" width="76" height="76" title="Arrastra para elegir Spin (o IJKL)"></canvas>
+      <div class="br-info">
+        <div class="wind-row">
+          <span id="hud-wind">1.2 m/s</span>
+          <span id="hud-wind-arrow">▲</span>
+        </div>
+        <div class="club-row">
+          <button id="btn-club-prev" class="club-btn">◀</button>
+          <span id="hud-club">4W 200Y</span>
+          <button id="btn-club-next" class="club-btn">▶</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="hud-callout"></div>
+
+  <div id="modal" class="hidden">
+    <div class="ps2-panel modal-card">
+      <div id="modal-title">BIRDIE!</div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
