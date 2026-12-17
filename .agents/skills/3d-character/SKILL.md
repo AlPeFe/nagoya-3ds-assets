@@ -2,17 +2,32 @@
 name: 3d-character
 description: >-
   End-to-end pipeline for creating grounded, human-looking semi-chibi 3D NPCs in the
-  PSX / Dreamcast (Tokyo Bus Guide, Shenmue) x Nintendo 3DS style using image-generator
-  orthographic textures, Blender 5.3 anatomical low-poly sculpting, calibrated UV projection,
-  Cycles visual QA, and Godot 4 integration. Use this skill whenever the user asks to create
-  a new human character or NPC matching the Nagoya PSX/3DS realistic-face semi-chibi aesthetic.
+  PSX / Dreamcast / PS2 (Tokyo Bus Annai 2, Tokyo Bus Guide, Shenmue) x Nintendo 3DS
+  style using image-generator orthographic textures, Blender 5.3 anatomical low-poly
+  sculpting, calibrated UV projection, Cycles visual QA, and Godot 4 integration. Use
+  whenever the user asks to create a new human character, crowd or NPC matching the
+  project's semi-chibi realistic-face aesthetic (point-5 canon).
 ---
 
-# PSX / Tokyo Bus Guide × Nintendo 3DS Human Character Pipeline
+# PSX / Tokyo Bus Annai 2 × Nintendo 3DS Human Character Pipeline
 
 Creates low-poly, semi-chibi (~4.6–4.9 heads tall) human NPCs with genuinely human
 semi-polygonal faces and hand-painted realistic textures — avoiding plastic dolls,
 cartoon circle faces, and ball-jointed limbs.
+
+## Canon & non-goals (read first)
+
+- **This is the only character canon of the project (point 5):** grounded PSX/Dreamcast ×
+  Nintendo 3DS semi-chibi humans with a sculpted realistic-anime face, continuous body,
+  hand-painted textures, `DIFFUSE_BURLEY` / `DIFFUSE_LAMBERT`-style grounded shading.
+- **Deprecated and forbidden:** the old "Pokémon 3DS" cel-shading + inverted-hull ink
+  outline style (former README section 6 / `characters_bus_wait`, `npc_bus_driver`). It
+  doubles triangles (outline hull), clashes with the serious Tokyo Bus Annai 2 environment
+  and was explicitly retired in favor of point 5. Do not use `DIFFUSE_TOON`, `Solidify`
+  outlines, circle anime eyes or chibi proportions.
+- **Target setting:** Tokyo, 2005 — a Tokyo Bus Annai 2 / Toei Bus reboot. Cast, uniforms,
+  props, era details, crowd LOD and bus-scale facts live in
+  [tokyo-bus-annai-2-cast.md](./references/tokyo-bus-annai-2-cast.md).
 
 ## Prerequisites & Tools
 - **Texture generation:** `image-generator` subagent (orthographic flat-lit diffuse maps).
@@ -20,9 +35,35 @@ cartoon circle faces, and ball-jointed limbs.
   [prep_psx3ds_textures.py](./scripts/prep_psx3ds_textures.py) (note: Blender's embedded
   Python does **not** include Pillow — always run texture prep with system `python3`).
 - **3D modeling, rigging & Cycles QA:** Blender 5.3+ (`--background --python`).
-- **Reference implementations:** `scripts/build_psx3ds_adult_npc.py` (male commuter base) and
-  `scripts/build_psx3ds_new_cast.py` (female bob + peaked-cap bus driver variants).
+- **Reference implementations:** `scripts/build_psx3ds_adult_npc.py` (male commuter base),
+  `scripts/build_psx3ds_new_cast.py` (female bob + peaked-cap bus driver variants) and
+  `scripts/build_psx3ds_city_citizens.py` (walking student/shopper/elder cast).
 - **Detailed formulas & gotchas:** [anatomy-and-uv-calibration.md](./references/anatomy-and-uv-calibration.md).
+- **Cast, uniforms, crowd LOD & 2005 Tokyo variation matrix:**
+  [tokyo-bus-annai-2-cast.md](./references/tokyo-bus-annai-2-cast.md).
+
+---
+
+## Step 0 — Cast brief & anti-clone variation matrix
+
+Before generating textures, pick the archetype from
+[tokyo-bus-annai-2-cast.md](./references/tokyo-bus-annai-2-cast.md) and define:
+
+1. **Archetype & role** (Toei driver, bus guide, salaryman, OL, student, schoolgirl,
+   shopper/housewife, ojīsan, obāsan, child, construction worker, shop clerk, koban officer…).
+2. **Variation set:** 3 face variants × 3 hair silhouettes × 3 outfit colourways × 2–3 props
+   (bag, umbrella, cap, clipboard, newspaper) × 2 body proportions within 4.6–4.9 heads.
+3. **LOD tier:** hero (2.5–5k tris, full pipeline), mid (1.2–2.5k, shared walk loop), crowd
+   card (billboard, 4–8 directions), or interior passenger (billboard/simple torso, low-fps
+   stop-motion). Tokyo Bus Guide used billboards for pedestrians/interior passengers — use
+   that budget ladder deliberately instead of making every background person a hero.
+4. **Deterministic `npc_id` seed** for choosing face/hair/outfit/prop; no two identical
+   combinations on the same screen, none within 10 m of each other, and no clones side by
+   side at a bus stop.
+5. **Era check:** 2005 Tokyo. No smartphones, modern logos or post-2005 streetwear.
+
+Record the brief in a short table (archetype, height, palette, props, LOD) and keep it next
+to the textures so QA can verify the cast against it.
 
 ---
 
@@ -131,7 +172,10 @@ Verify every item before moving to Godot (fix and re-render if any check fails):
 
 ## Step 5 — Godot 4 Integration & Headless Validation
 
-1. Reference the `.glb` in the target `.tscn` scene (e.g., `godot/pokemon_main_street.tscn`).
+1. Reference the `.glb` in the target `.tscn` scene (e.g., `godot/nagoya_district.tscn` or
+   the Tokyo Bus Annai 2 scene). Place hero/mid/crowd tiers according to
+   [tokyo-bus-annai-2-cast.md](./references/tokyo-bus-annai-2-cast.md) §3: hero within
+   25 m, crowd billboards beyond, interior passengers in low-fps stop-motion.
 2. Keep grounded semi-realistic shading (`DIFFUSE_BURLEY`, preserving `metallic` on brass/badge
    accents and `metallic = 0.0` on cloth/skin) on materials prefixed with `PSX3DS_` so scene
    controllers do not overwrite them with flat `DIFFUSE_TOON`.
@@ -142,3 +186,6 @@ Verify every item before moving to Godot (fix and re-render if any check fails):
    ```
 4. Optionally render an in-street Cycles preview next to existing props/vehicles to verify
    scale, grounding, and palette harmony before committing.
+5. Run the cast QA in [tokyo-bus-annai-2-cast.md](./references/tokyo-bus-annai-2-cast.md) §6
+   (no cel shading, no clones within 10 m, 2005 Tokyo wardrobe, Toei crew details, crowd
+   card alpha, bus scale) before closing the task.
