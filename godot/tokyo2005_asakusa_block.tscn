@@ -1,0 +1,149 @@
+[gd_scene load_steps=16 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/scene_tokyo2005_asakusa/scene_tokyo2005_asakusa.glb" id="1_block"]
+[ext_resource type="Script" path="res://godot/tokyo2005_asakusa_controller.gd" id="2_ctrl"]
+[ext_resource type="Texture2D" path="res://assets/scene_sakae_pilot/textures/sky_nagoya_day_sunflowers_2k.hdr" id="3_sky"]
+[ext_resource type="PackedScene" path="res://assets/bus_toei_u23/toei_bus_blue_ribbon_2005.glb" id="4_toei"]
+[ext_resource type="PackedScene" path="res://assets/vehicles_jp_3ds/veh_jp_taxi_crown_3ds.glb" id="5_taxi"]
+[ext_resource type="PackedScene" path="res://assets/vehicles_jp_3ds/veh_jp_lapin_3ds.glb" id="6_lapin"]
+[ext_resource type="PackedScene" path="res://assets/vehicles_jp_3ds/veh_jp_crown_sedan_3ds.glb" id="7_crown"]
+[ext_resource type="PackedScene" path="res://assets/npc_nagoya_adult_psx3ds/npc_nagoya_adult_psx3ds.glb" id="8_adult"]
+[ext_resource type="PackedScene" path="res://assets/npc_nagoya_woman_psx3ds/npc_nagoya_woman_psx3ds.glb" id="9_woman"]
+[ext_resource type="PackedScene" path="res://assets/npc_nagoya_driver_psx3ds/npc_nagoya_driver_psx3ds.glb" id="10_guide"]
+[ext_resource type="PackedScene" path="res://assets/npc_jp_student_psx3ds/npc_jp_student_psx3ds.glb" id="11_student"]
+[ext_resource type="PackedScene" path="res://assets/npc_jp_shopper_psx3ds/npc_jp_shopper_psx3ds.glb" id="12_shopper"]
+[ext_resource type="PackedScene" path="res://assets/npc_jp_elder_psx3ds/npc_jp_elder_psx3ds.glb" id="13_elder"]
+
+[sub_resource type="PanoramaSkyMaterial" id="PanoramaSkyMaterial_TK"]
+panorama = ExtResource("3_sky")
+energy_multiplier = 1.25
+
+[sub_resource type="Sky" id="Sky_TK"]
+sky_material = SubResource("PanoramaSkyMaterial_TK")
+
+[sub_resource type="Environment" id="Environment_TK"]
+background_mode = 2
+sky = SubResource("Sky_TK")
+sky_rotation = Vector3(0, 0.44, 0)
+ambient_light_source = 3
+ambient_light_sky_contribution = 0.78
+ambient_light_color = Color(0.58, 0.68, 0.80, 1)
+ambient_light_energy = 0.74
+reflected_light_source = 1
+tonemap_mode = 4
+tonemap_exposure = 0.96
+glow_enabled = true
+glow_intensity = 0.16
+glow_strength = 0.58
+glow_bloom = 0.04
+glow_hdr_threshold = 1.20
+fog_enabled = true
+fog_light_color = Color(0.76, 0.83, 0.90, 1)
+fog_light_energy = 0.96
+fog_density = 0.0022
+fog_aerial_perspective = 0.56
+fog_sky_affect = 0.28
+adjustment_enabled = true
+adjustment_brightness = 1.01
+adjustment_contrast = 1.04
+adjustment_saturation = 0.95
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_TKHUD"]
+content_margin_left = 14.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
+bg_color = Color(0.06, 0.09, 0.10, 0.82)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[node name="Tokyo2005AsakusaBlock" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_TK")
+
+[node name="SunTokyo" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.829038, -0.388502, 0.402179, 0, 0.71934, 0.694658, -0.559193, -0.575898, 0.59636, 0, 30, 0)
+light_color = Color(1, 0.96, 0.90, 1)
+light_energy = 1.38
+shadow_enabled = true
+shadow_opacity = 0.70
+shadow_bias = 0.032
+shadow_normal_bias = 1.05
+shadow_blur = 1.20
+directional_shadow_mode = 2
+directional_shadow_max_distance = 140.0
+
+[node name="AsakusaBlock" parent="." instance=ExtResource("1_block")]
+
+[node name="ToeiBus_U23" parent="." instance=ExtResource("4_toei")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -34.0, 0.02, -2.25)
+
+[node name="TokyoTraffic" type="Node3D" parent="."]
+
+[node name="TK_Taxi_West" parent="TokyoTraffic" instance=ExtResource("5_taxi")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.0, 0.02, 2.15)
+
+[node name="TK_Lapin_West" parent="TokyoTraffic" instance=ExtResource("6_lapin")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.0, 0.02, 2.15)
+
+[node name="TK_Crown_West" parent="TokyoTraffic" instance=ExtResource("7_crown")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34.0, 0.02, 2.15)
+
+[node name="TokyoCitizens" type="Node3D" parent="."]
+
+[node name="Wait_Adult" parent="TokyoCitizens" instance=ExtResource("8_adult")]
+transform = Transform3D(0.96, 0, 0.28, 0, 1, 0, -0.28, 0, 0.96, 0.55, 0.18, -5.15)
+
+[node name="Wait_Woman" parent="TokyoCitizens" instance=ExtResource("9_woman")]
+transform = Transform3D(0.94, 0, -0.34, 0, 1, 0, 0.34, 0, 0.94, -0.35, 0.18, -5.35)
+
+[node name="Wait_Guide" parent="TokyoCitizens" instance=ExtResource("10_guide")]
+transform = Transform3D(0.98, 0, 0.20, 0, 1, 0, -0.20, 0, 0.98, 1.15, 0.18, -5.25)
+
+[node name="Walk_Student_N" parent="TokyoCitizens" instance=ExtResource("11_student")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.0, 0.18, -5.6)
+
+[node name="Walk_Shopper_YK" parent="TokyoCitizens" instance=ExtResource("12_shopper")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.2, 0.02, -10.5)
+
+[node name="Walk_Elder_NE" parent="TokyoCitizens" instance=ExtResource("13_elder")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.5, 0.18, -5.4)
+
+[node name="Walk_Shopper_S" parent="TokyoCitizens" instance=ExtResource("12_shopper")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.0, 0.18, 5.4)
+
+[node name="CameraRig" type="Node3D" parent="."]
+script = ExtResource("2_ctrl")
+
+[node name="Camera3D" type="Camera3D" parent="CameraRig"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.5, 1.72, 0.8)
+current = true
+fov = 38.0
+near = 0.20
+far = 360.0
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="Margin" type="MarginContainer" parent="HUD"]
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -56.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 12
+
+[node name="Panel" type="PanelContainer" parent="HUD/Margin"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_TKHUD")
+
+[node name="StatusLabel" type="Label" parent="HUD/Margin/Panel"]
+layout_mode = 2
+text = "東京バス案内2 (2005) | 上23 浅草一丁目"
+horizontal_alignment = 1
